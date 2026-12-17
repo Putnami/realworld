@@ -72,3 +72,11 @@ Next.js today (Vercel templates, Next.js learn course, most tutorials).
 - Cost: 6 turns, ~12 minutes (diagnosis, reading `preserving-ui-state.md` and `use-router.md`, a DOM probe script, a failed workaround).
 - Workaround: First tried `app/template.tsx` dropping its children in an Effect cleanup when Activity hides the page; it works, but the hidden page is emptied up to ~0.5 s after the navigation, and Playwright fails on a strict-mode violation without retrying, so tests stayed flaky. Final: set `cacheComponents: false` (and removed `partialPrefetching`, which requires it), departing from the scaffold defaults. This also made the `instant = false` exports of F6 unnecessary.
 - Suggested fix: Offer a config switch for route preservation independent of Cache Components (or a per-segment `preserve = false`), and mention in `cacheComponents.md` that adopting it changes what DOM queries see.
+
+## F9: `next build` type-checks `playwright.config.ts`, and the shared suite outside the app cannot resolve `@playwright/test`
+- When: 2026-12-17 22:21 UTC (turn ~58)
+- Category: tooling
+- What happened: `next build` failed with `../../specs/e2e/playwright.base.ts(1,52): error TS2307: Cannot find module '@playwright/test'`. The config imports the shared base from `../../specs/e2e`, which has no `node_modules` of its own; the same resolution problem hits the Playwright runner when it loads the spec files.
+- Cost: 1 turn, ~2 minutes (the runner side was anticipated).
+- Workaround: Mapped `@playwright/test` to `./node_modules/@playwright/test` in `tsconfig.json` `paths` (type-check) and set `NODE_PATH=$PWD/node_modules` in the `test:e2e` script (runtime).
+- Suggested fix: (Spec hub) document how an implementation that vendors `specs/e2e` outside its package resolves `@playwright/test`; (Next.js) say in the TypeScript docs that `next build` type-checks every file the `tsconfig.json` includes, test configs too.
