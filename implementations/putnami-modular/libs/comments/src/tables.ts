@@ -71,7 +71,9 @@ export class CommentRepository extends Repository<typeof CommentsTable> {
 
   async ofArticle(articleId: string): Promise<CommentRecord[]> {
     const conn = await this.conn('read');
-    const rows = await conn<RawComment[]>`SELECT * FROM comments WHERE article_id = ${articleId} ORDER BY created_at DESC, id DESC`;
+    const rows = await conn<
+      RawComment[]
+    >`SELECT * FROM comments WHERE article_id = ${articleId} ORDER BY created_at DESC, id DESC`;
     return rows.map(toRecord);
   }
 

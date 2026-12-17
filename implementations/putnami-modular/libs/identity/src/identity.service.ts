@@ -67,7 +67,8 @@ export class IdentityService {
     if (blank(input.email)) errors['email'] = ["can't be blank"];
     else if (!EMAIL.test(String(input.email).trim())) errors['email'] = ['is invalid'];
     if (blank(input.password)) errors['password'] = ["can't be blank"];
-    else if (String(input.password).length < MIN_PASSWORD) errors['password'] = [`is too short (minimum is ${MIN_PASSWORD} characters)`];
+    else if (String(input.password).length < MIN_PASSWORD)
+      errors['password'] = [`is too short (minimum is ${MIN_PASSWORD} characters)`];
     if (Object.keys(errors).length > 0) throw invalid(errors);
 
     const username = String(input.username).trim();

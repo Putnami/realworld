@@ -9,3 +9,5 @@ __pycache__
 .DS_Store
 .env.local.yaml
 .env.prod.yaml
+playwright-report
+test-results

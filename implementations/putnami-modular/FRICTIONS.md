@@ -33,7 +33,7 @@
 - Suggested fix: make `infra/requirements.json` an input of the `test` task (it decides whether a database is provisioned), or at least of the replay check.
 
 ## F5: a module's `require()` is not satisfied by a sibling module's public provider; the fix the error names is the wrong one
-- When: 2026-12-17 22:33 UTC (turn ~50)
+- When: 2026-12-17 22:29 UTC (turn ~50)
 - Category: error-message
 - What happened: `application().use(identityModule).use(profilesModule)`, where `identityModule` provides `IdentityService` with `visibility: 'public'` and `profilesModule` declares `.require(IdentityService)`, failed at start: `Module 'profiles' requires IdentityService but it is not available in the parent container. Fix: add .provide(IdentityService) to your application before .use(profiles)`. "Public" means visible to the parent, not to siblings; following the suggested fix would register a second `IdentityService` outside its module, bypassing its private repository. The right tool, `composeModules([identityModule, profilesModule])`, is mentioned once in `AI.md` and in `doc/plugins.md`, not in the error.
 - Cost: 2 turns, 3 minutes
@@ -87,3 +87,43 @@
 - Cost: 3 turns, 4 minutes
 - Workaround: installed Hurl 8.1.0 as `~/.local/bin/hurl` (7.1.0 kept as `hurl-7.1.0`); the suite itself is unmodified.
 - Suggested fix: the brief and `specs/api/README.md` should name the minimum Hurl version (8.x).
+
+## F12: serving a file from outside the workspace: an ignored option, then a silent 404
+- When: 2026-12-17 22:38 UTC (turn ~110)
+- Category: doc
+- What happened: the brief requires `assets/theme/styles.css` (outside the workspace) at `/styles.css`, and the E2E suite needs `default-avatar.svg`. The static-files guide says a folder can be "copied into `.gen/public/` by `options.generate.assets`", without the shape of that option. `options.generate.assets` in `putnami.json` was silently ignored (no warning, nothing copied). The shape that works is in `llms-full.txt` only, under "Build-time assets": `package.json` `putnami.application.assets: [{ from, to }]`. Then `staticFiles()` answered 404 for both files, with only a serve-log warning `StaticPlugin: no static routes registered (static loader missing); files under the public folder will 404`: the static loader is generated only when the project has a `public/` folder, even when every file comes from `.gen/public/`.
+- Cost: 6 turns, 8 minutes
+- Workaround: `package.json` `"putnami": { "application": { "assets": [{ "from": "../../../../assets/theme/styles.css", "to": "public/styles.css" }, ...] } }`, plus an empty `apps/conduit/public/.gitkeep`.
+- Suggested fix: validate `putnami.json` options against the schema and warn on unknown keys; document the asset copy where `static-files.md` mentions it; generate the static loader when `.gen/public/` holds copied assets.
+
+## F13: `<Style href>` renders a `<style href>` element, not a stylesheet link
+- When: 2026-12-17 22:39 UTC (turn ~125)
+- Category: doc
+- What happened: `doc/document-management.md`, section "Stylesheets / Adding Styles", shows `<Style href="/styles.css" />` to add a stylesheet. The server rendered `<style href="/styles.css"></style>` in `<head>`, which the browser ignores: the page was unstyled. `<HeaderLink rel="stylesheet" href="..." />` (only named in a list at the end of the same page, with no example) renders the `<link>`.
+- Cost: 2 turns, 3 minutes
+- Workaround: `<HeaderLink rel='stylesheet' href='/styles.css' />` in the root layout.
+- Suggested fix: make `<Style href>` render `<link rel="stylesheet">` (or reject `href`), and fix the example.
+
+## F14: where to widen the Content-Security-Policy of the pages
+- When: 2026-12-17 22:42 UTC (turn ~140)
+- Category: doc
+- What happened: the default CSP of the pages (`img-src 'self' data:`, `style-src 'self' 'unsafe-inline'`) blocks the Ionicons and Google Fonts stylesheets the RealWorld head loads and every user avatar on another host. `doc/configuration.md` of `@putnami/web` lists `securityHeaders` among the options of `react()`; `react({ securityHeaders: { contentSecurityPolicy } })` broke generation: `Config validation failed for 'putnami.react': putnami.react.securityHeaders must be of type boolean`. The option that works is on the server, `http({ securityHeaders: { contentSecurityPolicy } })`, and the page nonce is still appended to `script-src`, which no page says.
+- Cost: 3 turns, 4 minutes
+- Workaround: `http({ securityHeaders: { contentSecurityPolicy: CSP } })` with the hosts the templates need.
+- Suggested fix: document, next to the security headers, how a page's CSP is customized and that the script nonce is appended to a custom `script-src`.
+
+## F15: running the shared Playwright suite from a workspace project
+- When: 2026-12-17 22:46 UTC (turn ~160)
+- Category: tooling
+- What happened: the E2E suite lives outside the workspace (`specs/e2e`) and imports `@playwright/test`, which nothing above `specs/e2e` installs. Three separate problems followed: `npx playwright` picked the machine's global Playwright, which could not load an ESM config (`Cannot use 'import.meta' outside a module`); with the project's own binary, `specs/e2e/playwright.base.ts` failed with `MODULE_NOT_FOUND: @playwright/test` (Node resolves from the file's own folder); and once the suite ran, `putnami test --projects conduit` failed in its `types` step on `../../../../specs/e2e/playwright.base.ts: Cannot find module '@playwright/test'`, because the type-check follows the config's import out of the workspace.
+- Cost: 5 turns, 8 minutes
+- Workaround: `putnami deps add @playwright/test@1.63.0 --projects conduit` (the version of the installed browsers); run `NODE_PATH=apps/conduit/node_modules apps/conduit/node_modules/.bin/playwright test -c apps/conduit/playwright.config.ts`; in `apps/conduit/tsconfig.json`, `paths: { "@playwright/test": ["./node_modules/@playwright/test"] }` and `rootDir` widened to the repository.
+- Suggested fix: a documented way to run an external Playwright suite against a served workload (for example a `putnami e2e` task, or a template with a `playwright.config.ts`), and a way to keep a config file out of the `types` step.
+
+## F16: the workspace does not stop a domain from importing another domain's internals
+- When: 2026-12-17 22:52 UTC (turn ~170)
+- Category: missing-feature
+- What happened: the addendum asks to enforce that a domain uses another only through its public services. An import of a project that is not declared fails the type-check (each project only sees its own `node_modules`), which is good. But a declared dependency can be reached past its entry point: `import type { ArticleRecord } from 'articles/src/tables'` in `libs/comments` built without a warning, because the library template's `package.json` has `main` and no `exports`. Neither `putnami.json` nor the CLI has a notion of a project's public surface or of allowed edges between projects (layers, tags), and `projects sync` only warns on declared edges that no import backs.
+- Cost: 2 turns, 4 minutes
+- Workaround: `"exports": { ".": "./src/index.ts" }` in each library's `package.json`, so the resolver refuses deep imports; inside a module, `visibility: 'private'` keeps repositories out of the container's public view.
+- Suggested fix: write `exports` in the library template; offer edge rules in the workspace (for example tags with allowed dependencies, checked by `putnami lint`), and report deep imports into another project.

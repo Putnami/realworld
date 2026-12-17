@@ -163,7 +163,8 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
   }
 
   async touch(id: string, fields: { slug: string; title: string; description: string; body: string }): Promise<void> {
-    await this.sql`UPDATE articles SET slug = ${fields.slug}, title = ${fields.title}, description = ${fields.description},
+    await this
+      .sql`UPDATE articles SET slug = ${fields.slug}, title = ${fields.title}, description = ${fields.description},
       body = ${fields.body}, updated_at = clock_timestamp() WHERE id = ${id}`;
   }
 

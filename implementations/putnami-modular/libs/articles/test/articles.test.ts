@@ -3,7 +3,7 @@ import { application, composeModules } from '@putnami/application';
 import { createTestApp, type TestApp } from '@putnami/application/testing';
 import { provision, sql } from '@putnami/database';
 import { IdentityService, identityModule } from 'identity';
-import { DomainError } from 'kernel';
+import type { DomainError } from 'kernel';
 import { ProfileService, profilesModule } from 'profiles';
 import { ArticleEvents, ArticleService, articlesModule } from '../src';
 
@@ -34,7 +34,11 @@ afterAll(async () => {
   await db?.cleanup();
 });
 
-const errorOf = (promise: Promise<unknown>) => promise.then(() => undefined, (e: unknown) => e as DomainError);
+const errorOf = (promise: Promise<unknown>) =>
+  promise.then(
+    () => undefined,
+    (e: unknown) => e as DomainError,
+  );
 
 describe('ArticleService', () => {
   it('creates, reads, updates and deletes an article', async () => {
@@ -81,15 +85,26 @@ describe('ArticleService', () => {
 
   it('lists, filters, favorites and builds the feed', async () => {
     const author = await identity.register({ username: 'linus', email: 'linus@example.com', password: 'password123' });
-    const reader = await identity.register({ username: 'reader', email: 'reader@example.com', password: 'password123' });
-    const first = await articles.create(author.id, { title: 'First', description: 'd', body: 'b', tagList: ['kernel'] });
+    const reader = await identity.register({
+      username: 'reader',
+      email: 'reader@example.com',
+      password: 'password123',
+    });
+    const first = await articles.create(author.id, {
+      title: 'First',
+      description: 'd',
+      body: 'b',
+      tagList: ['kernel'],
+    });
     await articles.create(author.id, { title: 'Second', description: 'd', body: 'b' });
 
     const byAuthor = await articles.list({ author: 'linus', limit: 1, offset: 0 });
     expect(byAuthor.articlesCount).toBe(2);
     expect(byAuthor.articles[0]?.title).toBe('Second');
     expect((await articles.list({ author: 'linus', limit: 1, offset: 1 })).articles[0]?.title).toBe('First');
-    expect((await articles.list({ tag: 'kernel', limit: 20, offset: 0 })).articles.map((a) => a.slug)).toEqual([first.slug]);
+    expect((await articles.list({ tag: 'kernel', limit: 20, offset: 0 })).articles.map((a) => a.slug)).toEqual([
+      first.slug,
+    ]);
     expect(await articles.tags()).toContain('kernel');
 
     const favorited = await articles.favorite(reader.id, first.slug);

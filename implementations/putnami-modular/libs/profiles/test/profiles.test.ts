@@ -14,7 +14,10 @@ let profiles: ProfileService;
 beforeAll(async () => {
   db = await provision();
   testApp = await createTestApp({
-    app: () => application().use(sql({ autoApply: true })).use(composeModules([identityModule, profilesModule])),
+    app: () =>
+      application()
+        .use(sql({ autoApply: true }))
+        .use(composeModules([identityModule, profilesModule])),
   });
   const context = testApp.app.getActiveContext()!;
   identity = context.get(IdentityService);

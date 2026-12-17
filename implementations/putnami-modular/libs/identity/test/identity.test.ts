@@ -44,13 +44,19 @@ describe('IdentityService', () => {
   });
 
   it('answers the RealWorld validation errors', async () => {
-    expect((await rejection(identity.register({ username: '', email: 'x@y.z', password: 'password123' }))).errors).toEqual({
+    expect(
+      (await rejection(identity.register({ username: '', email: 'x@y.z', password: 'password123' }))).errors,
+    ).toEqual({
       username: ["can't be blank"],
     });
-    expect((await rejection(identity.register({ username: 'x', email: 'nope', password: 'password123' }))).errors).toEqual({
+    expect(
+      (await rejection(identity.register({ username: 'x', email: 'nope', password: 'password123' }))).errors,
+    ).toEqual({
       email: ['is invalid'],
     });
-    const taken = await rejection(identity.register({ username: 'ada', email: 'other@example.com', password: 'password123' }));
+    const taken = await rejection(
+      identity.register({ username: 'ada', email: 'other@example.com', password: 'password123' }),
+    );
     expect(taken.statusCode).toBe(409);
     expect(taken.errors).toEqual({ username: ['has already been taken'] });
     const wrong = await rejection(identity.login({ email: 'ada@example.com', password: 'wrong-password' }));

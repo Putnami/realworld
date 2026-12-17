@@ -33,7 +33,11 @@ afterAll(async () => {
   await db?.cleanup();
 });
 
-const errorOf = (promise: Promise<unknown>) => promise.then(() => undefined, (e: unknown) => e as DomainError);
+const errorOf = (promise: Promise<unknown>) =>
+  promise.then(
+    () => undefined,
+    (e: unknown) => e as DomainError,
+  );
 
 describe('CommentService', () => {
   it('adds, lists and deletes comments, with their authors', async () => {
@@ -46,9 +50,11 @@ describe('CommentService', () => {
     expect(comment.author.username).toBe('ada');
     expect((await comments.list(article.slug)).map((c) => c.body)).toEqual(['First!']);
 
-    expect((await errorOf(comments.add(ada.id, article.slug, { body: '' })))?.errors).toEqual({ body: ["can't be blank"] });
+    expect((await errorOf(comments.add(ada.id, article.slug, { body: '' })))?.errors).toEqual({
+      body: ["can't be blank"],
+    });
     expect((await errorOf(comments.delete(alan.id, article.slug, comment.id)))?.statusCode).toBe(403);
-    expect((await errorOf(comments.delete(ada.id, article.slug, 99999)))?.errors).toEqual({ comment: ['not found'] });
+    expect((await errorOf(comments.delete(ada.id, article.slug, 99_999)))?.errors).toEqual({ comment: ['not found'] });
     expect((await errorOf(comments.list('no-such-article')))?.errors).toEqual({ article: ['not found'] });
 
     await comments.delete(ada.id, article.slug, comment.id);

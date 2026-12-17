@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@playwright/test": "catalog:",
     "@putnami/application": "catalog:",
     "@putnami/database": "catalog:",
     "@putnami/runtime": "catalog:",
@@ -20,6 +21,7 @@
     "comments": "workspace:*",
     "identity": "workspace:*",
     "kernel": "workspace:*",
+    "marked": "catalog:",
     "profiles": "workspace:*",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
@@ -30,5 +32,19 @@
     "@types/react-dom": "^19.2.3",
     "react-refresh": "^0.18.0",
     "typescript": "^6.0.2"
+  },
+  "putnami": {
+    "application": {
+      "assets": [
+        {
+          "from": "../../../../assets/theme/styles.css",
+          "to": "public/styles.css"
+        },
+        {
+          "from": "../../../../assets/media/default-avatar.svg",
+          "to": "public/default-avatar.svg"
+        }
+      ]
+    }
   }
 }

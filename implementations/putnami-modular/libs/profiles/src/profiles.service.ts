@@ -39,7 +39,12 @@ export class ProfileService {
   /** The profiles of several users at once, keyed by user id, as `viewerId` sees them. */
   async profilesOf(userIds: string[], viewerId?: string): Promise<Map<string, Profile>> {
     const users = await this.identity.findByIds(userIds);
-    const followed = viewerId ? await this.follows.followedAmong(viewerId, users.map((u) => u.id)) : new Set<string>();
+    const followed = viewerId
+      ? await this.follows.followedAmong(
+          viewerId,
+          users.map((u) => u.id),
+        )
+      : new Set<string>();
     return new Map(users.map((user) => [user.id, toProfile(user, followed.has(user.id))]));
   }
 

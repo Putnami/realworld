@@ -12,10 +12,9 @@ export { AuthConfig } from './tokens';
  * The identity domain: users, registration, login, password hashing and tokens.
  * Its table, repository and hasher stay private; `IdentityService` is its public contract.
  */
-export const identityModule =
-  module('identity')
-    .use(identityMigrations)
-    .provide(UserRepository, { visibility: 'private' })
-    .provide(PasswordHasher, { visibility: 'private' })
-    .provide(TokenService, { visibility: 'private' })
-    .provide(IdentityService, { deps: [UserRepository, PasswordHasher, TokenService], visibility: 'public' });
+export const identityModule = module('identity')
+  .use(identityMigrations)
+  .provide(UserRepository, { visibility: 'private' })
+  .provide(PasswordHasher, { visibility: 'private' })
+  .provide(TokenService, { visibility: 'private' })
+  .provide(IdentityService, { deps: [UserRepository, PasswordHasher, TokenService], visibility: 'public' });

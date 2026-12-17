@@ -56,7 +56,9 @@ export class FollowRepository extends Repository<typeof FollowsTable> {
 
   async followeesOf(followerId: string): Promise<string[]> {
     const conn = await this.conn('read');
-    const rows = await conn<{ followeeId: string }[]>`SELECT followee_id FROM follows WHERE follower_id = ${followerId}`;
+    const rows = await conn<
+      { followeeId: string }[]
+    >`SELECT followee_id FROM follows WHERE follower_id = ${followerId}`;
     return rows.map((row) => row.followeeId);
   }
 }
