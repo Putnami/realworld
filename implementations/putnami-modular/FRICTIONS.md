@@ -127,3 +127,11 @@
 - Cost: 2 turns, 4 minutes
 - Workaround: `"exports": { ".": "./src/index.ts" }` in each library's `package.json`, so the resolver refuses deep imports; inside a module, `visibility: 'private'` keeps repositories out of the container's public view.
 - Suggested fix: write `exports` in the library template; offer edge rules in the workspace (for example tags with allowed dependencies, checked by `putnami lint`), and report deep imports into another project.
+
+## F17: `--impacted` sees no tracked change when the workspace is a subfolder of the git repository
+- When: 2026-12-17 22:54 UTC (turn ~185)
+- Category: tooling
+- What happened: to check the report's claim about impact, I appended a comment to `libs/comments/src/index.ts` and ran `putnami test --impacted --baseline HEAD --dry-run`: `No impacted projects found against HEAD`. The only change it noticed was the untracked `REPORT.md` ("changed at the workspace root and belong to no project"). Staging the file, or diffing against `origin/work/adoring-thompson-4y8k45` (which lacks the whole workspace), gave the same empty plan. Without `--baseline`, it could not resolve one and selected every project. The workspace lives in `implementations/putnami-modular/` of the repository; tracked paths seem to be compared without that prefix. `--debug` shows nothing about the diff.
+- Cost: 4 turns, 6 minutes
+- Workaround: select by graph instead: `putnami projects deps <p> --dependents --transitive`, then `--projects <p>,<dependents>`; the cache still skips what did not change.
+- Suggested fix: compute changed paths relative to the workspace root (`git diff --relative` from it), and say in `--debug` which paths the diff produced and how they were mapped.
