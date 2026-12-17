@@ -18,7 +18,7 @@ Docker), Hurl 8.1.0, Playwright 1.63.0.
 Commands (from the repository root, server on port 3000):
 
 ```bash
-# API: the Hurl files already prefix /api, so HOST is the origin (see FRICTIONS F9)
+# API: the Hurl files already prefix /api, so HOST is the origin, as the corrected brief says
 HOST=http://localhost:3000 specs/api/run-api-tests-hurl.sh
 # E2E
 cd implementations/putnami-modular/apps/conduit
@@ -33,7 +33,7 @@ NODE_PATH=$PWD/node_modules TEST_MODE=ssr API_BASE=http://localhost:3000/api \
 | Start | 22:23:44 |
 | First source file written (`libs/kernel/src/index.ts`) | 22:26 |
 | First page served (`GET /api/tags` through `putnami serve`) | 22:33 |
-| First Hurl file green (all 13 at once, once Hurl 8.1 replaced 7.1) | 22:34 |
+| First Hurl file green (all 13 at once, with Hurl 8.1; 7.1, named by the first brief, cannot parse the suite) | 22:34 |
 | Hurl fully green | 22:34 |
 | First HTML page served (home) | 22:37 |
 | E2E fully green (development server) | 22:47 |
@@ -216,7 +216,7 @@ Run commands: E2E with `NODE_PATH=$PWD/node_modules TEST_MODE=ssr
 API_BASE=http://localhost:3000/api node_modules/.bin/playwright test -c
 playwright.evolution.config.ts` from `apps/conduit`, Hurl with `hurl --test
 --variable host=http://localhost:3000 --variable uid=$(date +%s)
-experiments/next-vs-putnami/evolution/bookmarks.hurl` (E1).
+experiments/next-vs-putnami/evolution/bookmarks.hurl`.
 
 ### What the tooling re-ran
 

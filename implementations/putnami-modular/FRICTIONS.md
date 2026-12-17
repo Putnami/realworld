@@ -64,13 +64,8 @@
 - Workaround: put `Viewer` in a small `session` module that `.require(IdentityService)`, composed with the domain modules.
 - Suggested fix: resolve root providers' deps against the public providers of mounted modules as routes do, or say so in the error ("IdentityService is public in module 'identity': move Viewer into a module composed with it").
 
-## F9: the API test command of the spec doubles the `/api` prefix
-- When: 2026-12-17 22:33 UTC (turn ~76)
-- Category: spec
-- What happened: the brief, the repository's root guide and `specs/api/README.md` say `HOST=http://localhost:<port>/api specs/api/run-api-tests-hurl.sh`, but every request of `specs/api/hurl/*.hurl` is `{{host}}/api/...`, so the suite requested `http://localhost:3000/api/api/users` and got 405 everywhere.
-- Cost: 1 turn, 2 minutes
-- Workaround: run the unmodified suite with `HOST=http://localhost:3000` (the API is served under `/api` as the spec requires).
-- Suggested fix: fix the documented command, or drop `/api` from the Hurl files.
+## F9: withdrawn (the documented Hurl command doubled `/api`)
+- Not a framework friction: an error of the brief, corrected during the run by the session that started it (the brief now names Hurl 8.0.0 and `HOST=http://localhost:<port>` without `/api`). Kept as a placeholder so the other numbers do not move.
 
 ## F10: a scoped provider declared in a module resolves its deps in the root container
 - When: 2026-12-17 22:33 UTC (turn ~80)
@@ -80,13 +75,8 @@
 - Workaround: replace the scoped provider by a singleton `Session` (deps `[IdentityService]`) whose methods read the request from `useContext<HttpRequestContext>()` at call time.
 - Suggested fix: resolve a scoped provider in the container of the module that declares it, as singletons are, or reject the graph at start instead of at the first request.
 
-## F11: Hurl 7.1.0, the version the brief names, cannot parse the spec's assertions
-- When: 2026-12-17 22:34 UTC (turn ~84)
-- Category: environment
-- What happened: every Hurl file failed with `error: Invalid JSONPath ... JSONPath expression '$[?count($.*) == 1]' is not valid`. The assertion added by the spec commit "specs: now checking no additional keys are passed by the backend" uses an RFC 9535 function (`count()`), which Hurl 7.1.0 does not support. Hurl 8.1.0 parses it.
-- Cost: 3 turns, 4 minutes
-- Workaround: installed Hurl 8.1.0 as `~/.local/bin/hurl` (7.1.0 kept as `hurl-7.1.0`); the suite itself is unmodified.
-- Suggested fix: the brief and `specs/api/README.md` should name the minimum Hurl version (8.x).
+## F11: withdrawn (Hurl 7.1.0 could not parse the suite)
+- Not a framework friction: an error of the brief, corrected during the run by the session that started it (the brief now names Hurl 8.0.0 and `HOST=http://localhost:<port>` without `/api`). Kept as a placeholder so the other numbers do not move.
 
 ## F12: serving a file from outside the workspace: an ignored option, then a silent 404
 - When: 2026-12-17 22:38 UTC (turn ~110)
@@ -136,13 +126,8 @@
 - Workaround: select by graph instead: `putnami projects deps <p> --dependents --transitive`, then `--projects <p>,<dependents>`; the cache still skips what did not change.
 - Suggested fix: compute changed paths relative to the workspace root (`git diff --relative` from it), and say in `--debug` which paths the diff produced and how they were mapped.
 
-## E1: the evolution's Hurl command expands `$HOST` before setting it, and doubles `/api`
-- When: 2026-12-17 22:57 UTC (turn ~205)
-- Category: spec
-- What happened: `HOST=http://localhost:<port>/api hurl --test --variable host=$HOST ...` from `EVOLUTION.md` sends `invalid URL </api/users> (Missing scheme ...)`: the shell expands `$HOST` before the `HOST=` prefix applies, so `host` is empty. With the value fixed, `bookmarks.hurl`, like the main suite, already writes `{{host}}/api/...`, so `host` must be the origin (F9).
-- Cost: 1 turn, 1 minute
-- Workaround: `hurl --test --variable host=http://localhost:3000 --variable uid=$(date +%s) experiments/next-vs-putnami/evolution/bookmarks.hurl`.
-- Suggested fix: `export HOST=http://localhost:<port>` on its own line, without `/api`.
+## E1: withdrawn (the evolution's Hurl command)
+- Not a framework friction: an error of the brief, corrected during the run by the session that started it (the brief now names Hurl 8.0.0 and `HOST=http://localhost:<port>` without `/api`). Kept as a placeholder so the other numbers do not move.
 
 ## E2: a build fails on regenerated `http-routes.json`, then reruns itself
 - When: 2026-12-17 22:56 UTC (turn ~200)
