@@ -1,0 +1,15 @@
+node_modules
+dist
+.putnami
+coverage
+.gen
+.generated
+__pycache__
+*.egg-info
+.DS_Store
+.env.local.yaml
+.env.prod.yaml
+
+# Agent-specific copies Putnami regenerates (putnami context generate); AGENTS.md and .agents/ are kept
+CLAUDE.md
+.claude/
