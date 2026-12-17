@@ -36,7 +36,7 @@ article object of the RealWorld API (the Hurl suite checks its exact keys).
 
 ## Done means
 
-- `HOST=http://localhost:<port>/api hurl --test --variable host=$HOST --variable uid=$(date +%s) experiments/next-vs-putnami/evolution/bookmarks.hurl` passes.
+- `HOST=http://localhost:<port> hurl --test --variable host=$HOST --variable uid=$(date +%s) experiments/next-vs-putnami/evolution/bookmarks.hurl` passes.
 - `experiments/next-vs-putnami/evolution/bookmarks.spec.ts` passes: add a
   `playwright.evolution.config.ts` beside your `playwright.config.ts` that
   extends it with `testDir` set to this folder; resolve `@playwright/test`
