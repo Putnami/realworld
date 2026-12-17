@@ -23,7 +23,8 @@ not stop to ask questions, make the reasonable choice and log it.
 ## Done means
 
 1. The Hurl suite passes in full, unmodified:
-   `HOST=http://localhost:<port>/api specs/api/run-api-tests-hurl.sh`
+   `HOST=http://localhost:<port> specs/api/run-api-tests-hurl.sh` (the Hurl files
+   add `/api` themselves)
 2. The Playwright E2E suite passes, unmodified, in `ssr` mode against your
    application: `TEST_MODE=ssr API_BASE=http://localhost:<port>/api`, with a
    `playwright.config.ts` in your implementation that extends
@@ -38,9 +39,10 @@ of category `spec` and move on.
 
 ## Environment
 
-- Hurl is not installed: download the 7.1.0 release binary
-  (`hurl-7.1.0-x86_64-unknown-linux-gnu.tar.gz` from the Orange-OpenSource/hurl
-  GitHub releases) into `~/.local/bin`.
+- Hurl is not installed: download the 8.0.0 release binary
+  (`hurl-8.0.0-x86_64-unknown-linux-gnu.tar.gz` from the Orange-OpenSource/hurl
+  GitHub releases) into `~/.local/bin`. Older versions cannot parse the
+  suite's `count()` JSONPath.
 - PostgreSQL 16 binaries are in `/usr/lib/postgresql/16/bin`; there is no
   Docker. Run a local server yourself when you need one (initdb as the
   `postgres` user, in a directory that user can write).
