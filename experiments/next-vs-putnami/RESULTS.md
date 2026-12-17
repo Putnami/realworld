@@ -31,7 +31,7 @@ self-reported costs disagreed with the commit times in at least one run.
 | Cache reads | 36.2 M | 27.1 M | 88.4 M, with evolution |
 | List cost | $11.67 | $9.57 | $24.97, with evolution |
 | Hand-written lines | ~2,330 | ~2,030 | ~3,390 (402 of tests) |
-| Frictions (framework or tooling) | 7 | 7 | 16 |
+| Frictions (framework or tooling) | 7 | 7 | 15 |
 | Frictions caused by the brief | 2 | 2 | 2 (and 2 more in the evolution) |
 
 ## Evolution: article bookmarks
