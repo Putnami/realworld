@@ -32,7 +32,7 @@ self-reported costs disagreed with the commit times in at least one run.
 | List cost | $11.67 | $9.57 | $24.97, with evolution |
 | Hand-written lines | ~2,330 | ~2,030 | ~3,390 (402 of tests) |
 | Frictions (framework or tooling) | 7 | 7 | 15 |
-| Frictions caused by the brief | 2 | 2 | 2 (and 2 more in the evolution) |
+| Frictions caused by the brief | 2 | 2 | 2 (and 1 more in the evolution) |
 
 ## Evolution: article bookmarks
 
