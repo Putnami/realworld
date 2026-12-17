@@ -1,0 +1,50 @@
+# Frictions: RealWorld with Next.js
+
+Package manager: **npm** (the one bundled with Node 22, `create-next-app --use-npm`).
+Chosen because it needs no extra setup, runs dependency install scripts without an
+approval step (pnpm 10 blocks them, which matters for Prisma), and is the default in
+the Next.js docs. The rest of this repository uses bun, but the implementation is a
+standalone Next.js app.
+
+ORM / migrations: **Prisma** (`prisma migrate`), judged the most common choice with
+Next.js today (Vercel templates, Next.js learn course, most tutorials).
+
+## F1: Cache Components and Partial Prefetching are on by default in a fresh app
+- When: 2026-12-17 22:06 UTC (turn ~10)
+- Category: convention
+- What happened: `create-next-app@16.5.3` wrote `cacheComponents: true` and `partialPrefetching: true` into `next.config.ts` without any prompt (the `--cache-components` flag in `--help` suggests it is opt-in). With Cache Components, reading `cookies()` outside a `<Suspense>` boundary is a build error, and `GET` route handlers are prerendered at build time unless they touch request data. For an app where every page depends on the session cookie, this changes how every page and handler must be written.
+- Cost: ~3 turns, ~6 minutes reading `caching.md`, `cacheComponents.md`, `partialPrefetching.md`, `authentication-with-cache-components.md`, `instant-navigation.md` before writing code.
+- Workaround: Kept the defaults (the brief says "as create-next-app sets it up"); planned to put session reads behind `<Suspense>` and to call `connection()` in route handlers that read no request data.
+- Suggested fix: `create-next-app --help` should say the flag is now a default (and offer `--no-cache-components`); the authentication guide should start with a minimal "cookie session + Suspense" layout example rather than iron-session + `use cache: private`.
+
+## F2: npm `latest` tag of `prisma` points at a release candidate
+- When: 2026-12-17 22:07 UTC (turn ~12)
+- Category: tooling
+- What happened: `npm view prisma version` returns `8.0.0-rc.45` (published the same day); `dist-tags.latest` is an RC, so `npm i prisma` would install a pre-release major.
+- Cost: 1 turn, ~1 minute.
+- Workaround: Pinned the last stable line, `prisma@7.10.1`, `@prisma/client@7.10.1`, `@prisma/adapter-pg@7.10.1`.
+- Suggested fix: (Prisma) keep `latest` on the stable line and publish RCs under `next` only.
+
+## F3: `prisma init` writes `prisma7.config.ts` and ignores `--url`
+- When: 2026-12-17 22:07 UTC (turn ~13)
+- Category: tooling
+- What happened: `npx prisma init --datasource-provider postgresql --url postgresql://postgres@localhost:5432/conduit` created `prisma7.config.ts` (not the documented `prisma.config.ts`) and still wrote the placeholder `DATABASE_URL="postgresql://johndoe:randompassword@localhost:5432/mydb"` into `.env`. The generated config also needs `dotenv`, which is not a dependency of the project (it was only present transitively).
+- Cost: 1 turn, ~2 minutes.
+- Workaround: Renamed the file to `prisma.config.ts`, fixed `.env` by hand, added `dotenv` as an explicit dev dependency.
+- Suggested fix: (Prisma) honour `--url`, generate `prisma.config.ts`, and add `dotenv` to the install hint or avoid it.
+
+## F4: `HOST` in the brief and CLAUDE.md includes `/api`, but the Hurl files append it
+- When: 2026-12-17 22:10 UTC (turn ~25)
+- Category: spec
+- What happened: The brief and the repository CLAUDE.md say `HOST=http://localhost:<port>/api ./run-api-tests-hurl.sh`, but every request in `specs/api/hurl/*.hurl` is `{{host}}/api/...`, so that value targets `/api/api/...` and every file fails with 404/500.
+- Cost: 1 turn, ~1 minute.
+- Workaround: Ran with `HOST=http://localhost:3000`.
+- Suggested fix: Fix the command in CLAUDE.md (and in the brief) to `HOST=http://localhost:3000`, or make the Hurl files use `{{host}}/users`.
+
+## F5: The Hurl suite cannot pass on Hurl 7.1.0: `$[?count($.*) == 1]` is rejected
+- When: 2026-12-17 22:11 UTC (turn ~27)
+- Category: spec
+- What happened: Commit 4248dbe ("checking no additional keys") added `jsonpath "$[?count($.*) == 1]" exists` to almost every request. Hurl 7.1.0, the version the brief prescribes, fails each file at the first such line with `error: Invalid JSONPath ... JSONPath expression '$[?count($.*) == 1]' is not valid` (RFC 9535 function extensions are not supported). Result with the prescribed binary: 13/13 files fail, whatever the backend does. Releases 8.0.0 and 8.1.0 exist on GitHub; running the suite with another binary than the brief prescribes was not allowed in this run.
+- Cost: 3 turns, ~4 minutes.
+- Workaround: Kept Hurl 7.1.0 for the official run and reported it as is. To still verify the backend, ran a copy of the suite in a scratch directory (outside `specs/`) with only that line filtered out: 13/13 files and 157/157 requests pass. The filtered assertion (exactly one top-level key) holds by construction: every handler returns `{user}`, `{profile}`, `{article}`, `{articles, articlesCount}`, `{comment}`, `{comments}`, `{tags}` or `{errors}`.
+- Suggested fix: Pin the Hurl version the suite needs in `specs/api/README.md` and in CI (a version that supports RFC 9535 `count()`), or express the check as `jsonpath "$.*" count == 1`, which Hurl 7.1.0 accepts.
