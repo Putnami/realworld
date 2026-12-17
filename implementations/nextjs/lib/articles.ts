@@ -68,8 +68,8 @@ function toArticle(row: ArticleRow): ArticleDto {
 }
 
 function toPreview(row: ArticleRow): ArticlePreviewDto {
-  const { body: _, ...preview } = toArticle(row);
-  return preview;
+  const { slug, title, description, tagList, createdAt, updatedAt, favorited, favoritesCount, author } = toArticle(row);
+  return { slug, title, description, tagList, createdAt, updatedAt, favorited, favoritesCount, author };
 }
 
 async function listWhere(where: Prisma.ArticleWhereInput, viewerId: number | null, limit: number, offset: number) {

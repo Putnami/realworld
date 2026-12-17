@@ -75,7 +75,13 @@ export async function login(body: unknown): Promise<{ user: UserRecord; token: s
   if (!found || !(await verifyPassword(password, found.passwordHash))) {
     throw new ApiError(401, { credentials: ["invalid"] });
   }
-  const { passwordHash: _, createdAt: __, ...user } = found;
+  const user: UserRecord = {
+    id: found.id,
+    username: found.username,
+    email: found.email,
+    bio: found.bio,
+    image: found.image,
+  };
   return { user, token: await signToken(user.id) };
 }
 

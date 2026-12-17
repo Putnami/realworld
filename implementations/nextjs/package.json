@@ -12,7 +12,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "test:e2e": "NODE_PATH=$PWD/node_modules playwright test",
+    "test": "vitest run"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -25,13 +27,17 @@
     "react-markdown": "10.1.0"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "17.4.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "prisma": "7.10.1",
-    "typescript": "^5"
+    "tsx": "4.23.16",
+    "typescript": "^5",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   }
 }

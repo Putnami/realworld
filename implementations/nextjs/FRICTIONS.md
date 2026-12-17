@@ -48,3 +48,27 @@ Next.js today (Vercel templates, Next.js learn course, most tutorials).
 - Cost: 3 turns, ~4 minutes.
 - Workaround: Kept Hurl 7.1.0 for the official run and reported it as is. To still verify the backend, ran a copy of the suite in a scratch directory (outside `specs/`) with only that line filtered out: 13/13 files and 157/157 requests pass. The filtered assertion (exactly one top-level key) holds by construction: every handler returns `{user}`, `{profile}`, `{article}`, `{articles, articlesCount}`, `{comment}`, `{comments}`, `{tags}` or `{errors}`.
 - Suggested fix: Pin the Hurl version the suite needs in `specs/api/README.md` and in CI (a version that supports RFC 9535 `count()`), or express the check as `jsonpath "$.*" count == 1`, which Hurl 7.1.0 accepts.
+
+## F6: The documented "session behind `<Suspense>`" pattern leaves the fallback header in the DOM after `load`
+- When: 2026-12-17 22:20 UTC (turn ~55)
+- Category: doc
+- What happened: Following `authentication-with-cache-components.md` ("A component that reads the session must sit behind a `<Suspense>` boundary"), the root layout rendered `<Suspense fallback={<NavBar user={undefined} />}><Header /></Suspense>`. The resolved header streams into a `<div hidden>` and React swaps it in later than the `load` event (observed ~1–3 s, and never within 10 s during a Playwright run). Meanwhile the page has two `a.navbar-brand` elements, so the E2E health check fails on a strict-mode violation. Nothing in the error or the docs hints that a fallback can outlive the `load` event.
+- Cost: 4 turns, ~8 minutes (DOM inspection script, reading `messages/blocking-prerender-dynamic.md`).
+- Workaround: `export const instant = false` on the root layout and on every page ("Allow blocking route"), and read the session directly in the layout with no `<Suspense>`: each request renders fully on the server, like a classic SSR app.
+- Suggested fix: The authentication guides should present `instant = false` as the first-class option for apps whose every page depends on the session, and say that streamed fallbacks are revealed after `load`, which matters for tests and for no-JS clients.
+
+## F7: `create-next-app` pins `@types/node@^20`, which blocks installing Vitest
+- When: 2026-12-17 22:19 UTC (turn ~62)
+- Category: tooling
+- What happened: `npm i -D vitest vite-tsconfig-paths` failed with `ERESOLVE could not resolve ... While resolving: vitest@5.1.2 Found: @types/node@20.19.43`: the scaffold pins `@types/node` to `^20` while Vitest 5 wants a newer one. The Vitest guide's install line does include `@types/node@24`, which is easy to miss.
+- Cost: 1 turn, ~1 minute.
+- Workaround: Installed `@types/node@24` together with Vitest, as the guide's first command does.
+- Suggested fix: Scaffold with the `@types/node` major that matches the supported Node LTS, or call out the peer conflict in the Vitest guide.
+
+## F8: Cache Components keeps left pages in the DOM (hidden `<Activity>`), breaking selector-based tests; no way to turn it off on its own
+- When: 2026-12-17 22:26 UTC (turn ~70)
+- Category: missing-feature
+- What happened: First full E2E run: 6 failures, all strict-mode violations or wrong counts caused by elements of pages the browser had left: `a[href="/login"]` matched the visible navbar link and the hidden register page's "Have an account?"; `.tag-list .tag-default:has-text("test")` matched the article's tag and the hidden editor's tag pill; `.article-preview` counted 3 on the Favorited tab (1 visible + 2 from the hidden My Articles page). With `cacheComponents`, Next.js wraps visited routes in React `<Activity mode="hidden">` instead of unmounting them. `guides/preserving-ui-state.md` documents this and recommends changing the tests (`getByRole`, `.filter({ visible: true })`), which is not possible when the test suite is a shared contract. There is no config option to disable route preservation or to cap it at zero.
+- Cost: 6 turns, ~12 minutes (diagnosis, reading `preserving-ui-state.md` and `use-router.md`, a DOM probe script, a failed workaround).
+- Workaround: First tried `app/template.tsx` dropping its children in an Effect cleanup when Activity hides the page; it works, but the hidden page is emptied up to ~0.5 s after the navigation, and Playwright fails on a strict-mode violation without retrying, so tests stayed flaky. Final: set `cacheComponents: false` (and removed `partialPrefetching`, which requires it), departing from the scaffold defaults. This also made the `instant = false` exports of F6 unnecessary.
+- Suggested fix: Offer a config switch for route preservation independent of Cache Components (or a per-segment `preserve = false`), and mention in `cacheComponents.md` that adopting it changes what DOM queries see.
