@@ -67,7 +67,7 @@
 ## F9: the API test command of the spec doubles the `/api` prefix
 - When: 2026-12-17 22:33 UTC (turn ~76)
 - Category: spec
-- What happened: the brief, `CLAUDE.md` and `specs/api/README.md` say `HOST=http://localhost:<port>/api specs/api/run-api-tests-hurl.sh`, but every request of `specs/api/hurl/*.hurl` is `{{host}}/api/...`, so the suite requested `http://localhost:3000/api/api/users` and got 405 everywhere.
+- What happened: the brief, the repository's root guide and `specs/api/README.md` say `HOST=http://localhost:<port>/api specs/api/run-api-tests-hurl.sh`, but every request of `specs/api/hurl/*.hurl` is `{{host}}/api/...`, so the suite requested `http://localhost:3000/api/api/users` and got 405 everywhere.
 - Cost: 1 turn, 2 minutes
 - Workaround: run the unmodified suite with `HOST=http://localhost:3000` (the API is served under `/api` as the spec requires).
 - Suggested fix: fix the documented command, or drop `/api` from the Hurl files.
