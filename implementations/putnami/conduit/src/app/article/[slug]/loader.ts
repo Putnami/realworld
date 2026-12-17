@@ -1,6 +1,6 @@
 import { NotFoundException } from '@putnami/application';
 import { loader } from '@putnami/web';
-import { article, comments } from '../../../server/conduit';
+import { article, comments, isBookmarked } from '../../../server/conduit';
 import { renderMarkdown } from '../../../server/markdown';
 import { attempt, viewer } from '../../../server/web';
 
@@ -14,6 +14,7 @@ export default loader(async (ctx) => {
     article: value,
     html: renderMarkdown(value.body ?? ''),
     comments: await comments(slug, viewerId),
+    bookmarked: await isBookmarked(slug, viewerId),
     viewer: user ? { username: user.username, image: user.image } : null,
   };
 });

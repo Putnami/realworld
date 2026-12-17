@@ -92,6 +92,17 @@ export const conduitMigrations = {
           ON CONFLICT DO NOTHING;`,
           down: "DELETE FROM users WHERE username = 'johndoe';",
         },
+        {
+          name: '20261217000300-create-bookmarks',
+          sql: `CREATE TABLE bookmarks (
+            user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            article_id INT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+            PRIMARY KEY (user_id, article_id)
+          );
+          CREATE INDEX bookmarks_user_created_idx ON bookmarks(user_id, created_at DESC);`,
+          down: 'DROP TABLE bookmarks;',
+        },
       ],
     }),
   ],

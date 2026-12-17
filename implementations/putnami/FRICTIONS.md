@@ -71,3 +71,19 @@
 - Cost: none in practice (read the Hurl files before running), noted for the comparison.
 - Workaround: `HOST=http://localhost:3000`.
 - Suggested fix: fix the documented `HOST` value (or strip a trailing `/api` in the script).
+
+## E1: `--impacted` finds no baseline on a work branch, and its dry run cannot say what the cache will serve
+- When: 2026-12-17 22:28 UTC (evolution, turn ~3)
+- Category: tooling
+- What happened: `putnami lint,test,build --impacted --dry-run`, the command `AGENTS.md` asks for before declaring work complete, printed `--impacted could not compute the change set (resolve git baseline: no explicit baseline, origin/HEAD, origin/main, origin/master, local main/master, or usable upstream tracking ref was found (a branch is never measured against itself))` and selected every project: the clone only has the `work/*` branches, and the branch's own upstream is refused as a baseline. With `--baseline origin/work/adoring-thompson-4y8k45-putnami` it diffed correctly, but the plan still showed 11 of 14 tasks as `UNKNOWN: depends on the build stamps this run rewrites first`, so the dry run did not answer "what will re-run". The real run then reported `12 miss` and a useful change summary (`20 files +550 -13`).
+- Cost: 2 turns, ~2 minutes.
+- Workaround: `--baseline origin/<base or pushed branch>`.
+- Suggested fix: fall back to the merge base with the remote branch a PR targets (or the upstream's last pushed commit) before giving up; say which tasks will run for sure (the changed project's) instead of `UNKNOWN` for all downstream tasks.
+
+## E2: `putnami lint` reformats source files in place
+- When: 2026-12-17 22:28 UTC (evolution, turn ~4)
+- Category: convention
+- What happened: `lint~format` rewrote `src/app/article/[slug]/page.tsx` (it broke a one-line parameter list onto several lines) as part of `putnami lint,test,build`. A scripted edit I made right after matched only half of the old text, and the type-check then failed with `Cannot find name 'testId'`. Nothing in the output says which files the format step changed.
+- Cost: 1 turn, ~1 minute.
+- Workaround: re-read the file and edit it again.
+- Suggested fix: list the files `lint~format` rewrote, or offer a check-only mode for `lint` (format on `--fix`).

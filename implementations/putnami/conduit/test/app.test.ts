@@ -79,6 +79,20 @@ describe('api', () => {
     expect(list.json.articles[0].body).toBeUndefined();
   });
 
+  it('keeps bookmarks private and idempotent', async () => {
+    const login = await api('/users/login', {
+      method: 'POST',
+      body: { user: { email: 'ada@example.com', password: 'password123' } },
+    });
+    const token = login.json.user.token;
+    const first = await api('/articles/welcome-to-conduit/bookmark', { method: 'POST', token });
+    const again = await api('/articles/welcome-to-conduit/bookmark', { method: 'POST', token });
+    expect(again.json.bookmark).toEqual(first.json.bookmark);
+    expect((await api('/user/bookmarks', { token })).json.articlesCount).toBe(1);
+    expect((await api('/articles/welcome-to-conduit', { token })).json.article.bookmarked).toBeUndefined();
+    expect((await api('/user/bookmarks')).status).toBe(401);
+  });
+
   it('serves the seeded demo user', async () => {
     const profile = await api('/profiles/johndoe');
     expect(profile.json.profile.username).toBe('johndoe');

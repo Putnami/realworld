@@ -98,3 +98,75 @@ and three articles.
   the work landed in fewer, later commits than the brief's milestones.
 - Not committed: `CLAUDE.md` and `.claude/`, agent-specific copies that
   Putnami regenerates from `AGENTS.md` and `.agents/`, which are committed.
+
+## Evolution
+
+The bookmarks task of `experiments/next-vs-putnami/evolution/EVOLUTION.md`,
+after merging the base branch.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `bookmarks.hurl` | 1 / 1 file, 22 / 22 requests, green on its first run |
+| `bookmarks.spec.ts` (`playwright.evolution.config.ts`) | 2 / 2 passed, on its first run |
+| Full Hurl suite | 13 / 13 files, 157 / 157 requests |
+| Full E2E suite, `ssr` | 92 passed, 0 failed, 48 skipped (unchanged) |
+| `putnami lint,test,build --impacted` | 13 / 13 tasks, 8 / 8 unit tests (one added) |
+| `putnami build --types --compile` | pass; the suites above ran against it |
+
+### Timeline (UTC, 2026-12-17)
+
+| Checkpoint | Time |
+|---|---|
+| Start of the task (base merged, `EVOLUTION.md` read) | 22:27 |
+| First file edited (`src/db/schema.ts`) | 22:27 |
+| Hurl bookmarks green | 22:28 |
+| Bookmarks E2E green | 22:28 |
+| All suites green again | 22:31 |
+
+### Files edited or created (project `conduit`, lines added / removed)
+
+| Area | File | + / - |
+|---|---|---|
+| Database | `src/db/schema.ts` (migration `20261217000300-create-bookmarks`) | 11 / 0 |
+| Service | `src/server/conduit.ts` (`bookmark`, `unbookmark`, `isBookmarked`, `bookmarks`) | 50 / 0 |
+| API | `src/api/articles/[slug]/bookmark/post.ts`, `delete.ts`, `src/api/user/bookmarks/get.ts` (new) | 25 / 0 |
+| Frontend | `src/app/article/[slug]/{action,loader,page}` | 30 / 3 |
+| Frontend | `src/app/bookmarks/loader.ts`, `page.tsx` (new), `src/app/layout.tsx` | 43 / 0 |
+| Tests | `test/app.test.ts` | 14 / 0 |
+| Config | `playwright.evolution.config.ts` (new), `tsconfig.json` | 17 / 1 |
+| Generated | `schema/http-routes.json` (the build regenerates it) | 58 / 0 |
+
+No existing component needed a change: the bookmarks page reuses
+`ArticleList`, the API reuses the article list query and its item shape.
+
+### What the tooling re-ran
+
+`putnami lint,test,build --impacted --dry-run` could not find a baseline on
+its own (E1). With `--baseline origin/work/adoring-thompson-4y8k45-putnami`,
+before the commit, it planned:
+
+```
+  conduit
+    lint~format                     MISS
+    lint~check                      UNKNOWN: depends on conduit lint~format
+    test~generate … test~types      UNKNOWN: depends on the build stamps this run rewrites first
+    test~test-env, test~test-env-teardown   NO-CACHE
+    build~generate … build~infra    UNKNOWN
+  14 jobs  ·  38 edges  ·  1 projects
+  cache: 1 miss · 11 unknown until an upstream task runs · 2 no cache
+  by command: build 5, lint 2, test 7
+```
+
+The real run re-ran everything of the one project (`13 succeeded`, `Cache: 0
+local hit · 12 miss`), in 3.9 s, and summarized the change: `20 files +550
+-13 (code 15 files +375 -4 · tests 1 file +57 -0 · docs 4 files +118 -9)`.
+The workspace has one project, so "impacted" is the whole workspace either way.
+The E2E and Hurl suites are outside Putnami's task graph: I re-ran them by hand
+against a fresh production build (about 3 minutes, mostly the E2E suite).
+
+### What broke on the way
+
+No existing test broke. One type error of my own: `lint~format` had
+reformatted a file between two of my edits, so one edit applied only half (E2).

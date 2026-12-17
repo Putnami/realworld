@@ -6,6 +6,7 @@ interface ArticleData {
   article: ArticleDto;
   html: string;
   comments: CommentDto[];
+  bookmarked: boolean;
   viewer: { username: string; image: string | null } | null;
 }
 
@@ -14,11 +15,13 @@ function IntentButton({
   className,
   children,
   extra,
+  testId,
 }: {
   intent: string;
   className: string;
   children: React.ReactNode;
   extra?: Record<string, string>;
+  testId?: string;
 }) {
   return (
     <form method='post' style={{ display: 'inline' }}>
@@ -27,7 +30,7 @@ function IntentButton({
       {Object.entries(extra ?? {}).map(([name, value]) => (
         <input key={name} type='hidden' name={name} value={value} />
       ))}
-      <button type='submit' className={className}>
+      <button type='submit' className={className} data-testid={testId}>
         {children}
       </button>
     </form>
@@ -143,6 +146,15 @@ export default page().render(function ArticlePage() {
         <div className='container'>
           <h1>{article.title}</h1>
           <ArticleMeta data={data} />
+          {viewer ? (
+            <IntentButton
+              intent={data.bookmarked ? 'unbookmark' : 'bookmark'}
+              className={`btn btn-sm ${data.bookmarked ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              testId='bookmark-button'
+            >
+              {data.bookmarked ? 'Unbookmark' : 'Bookmark'}
+            </IntentButton>
+          ) : null}
         </div>
       </div>
       <div className='container page'>

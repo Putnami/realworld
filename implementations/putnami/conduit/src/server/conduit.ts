@@ -464,6 +464,56 @@ export async function tags(limit?: number): Promise<string[]> {
   return rows.map((row: Row) => row.tag as string);
 }
 
+// ---------------------------------------------------------------- bookmarks
+
+export interface BookmarkDto {
+  slug: string;
+  createdAt: string;
+}
+
+/** Bookmarks an article for the user, once: a second call answers the first bookmark. */
+export async function bookmark(slug: string, userId: number): Promise<BookmarkDto> {
+  const id = await articleId(slug);
+  const sql = await db();
+  await sql.unsafe('INSERT INTO bookmarks (user_id, article_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [userId, id]);
+  const [row] = await sql.unsafe(
+    'SELECT created_at AS "createdAt" FROM bookmarks WHERE user_id = $1 AND article_id = $2',
+    [userId, id],
+  );
+  return { slug, createdAt: iso(row.createdAt) };
+}
+
+/** Removes the user's bookmark of an article, if any. */
+export async function unbookmark(slug: string, userId: number): Promise<void> {
+  const id = await articleId(slug);
+  const sql = await db();
+  await sql.unsafe('DELETE FROM bookmarks WHERE user_id = $1 AND article_id = $2', [userId, id]);
+}
+
+export async function isBookmarked(slug: string, userId: number | undefined): Promise<boolean> {
+  if (!userId) return false;
+  const sql = await db();
+  const [row] = await sql.unsafe(
+    'SELECT 1 FROM bookmarks b JOIN articles a ON a.id = b.article_id WHERE a.slug = $1 AND b.user_id = $2',
+    [slug, userId],
+  );
+  return Boolean(row);
+}
+
+/** The user's bookmarked articles, newest bookmark first, in the list item shape. */
+export async function bookmarks(userId: number, page: { limit?: number; offset?: number }): Promise<ArticleList> {
+  const limit = clamp(page.limit, 20, 1, 100);
+  const offset = clamp(page.offset, 0, 0, Number.MAX_SAFE_INTEGER);
+  const sql = await db();
+  const rows = await sql.unsafe(
+    `${ARTICLE_SELECT} JOIN bookmarks b ON b.article_id = a.id AND b.user_id = $1
+     ORDER BY b.created_at DESC, a.id DESC LIMIT ${limit} OFFSET ${offset}`,
+    [userId],
+  );
+  const [count] = await sql.unsafe('SELECT count(*)::int AS n FROM bookmarks WHERE user_id = $1', [userId]);
+  return { articles: rows.map((row: Row) => toArticleDto(row, false)), articlesCount: Number(count?.n ?? 0) };
+}
+
 // ---------------------------------------------------------------- comments
 
 const COMMENT_SELECT = `

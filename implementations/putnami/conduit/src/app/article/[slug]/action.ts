@@ -1,6 +1,14 @@
 import { action } from '@putnami/web';
 import { currentUserId } from '../../../server/auth';
-import { addComment, deleteArticle, deleteComment, favorite, follow } from '../../../server/conduit';
+import {
+  addComment,
+  bookmark,
+  deleteArticle,
+  deleteComment,
+  favorite,
+  follow,
+  unbookmark,
+} from '../../../server/conduit';
 import { attempt, formFields, safeReturn, seeOther } from '../../../server/web';
 
 /** Every form of the article page, and the favorite buttons of the lists, post here with an intent. */
@@ -21,6 +29,12 @@ export default action(async (ctx) => {
     case 'unfollow':
       await attempt(() => follow(fields['username'] ?? '', userId, fields['intent'] === 'follow'));
       return seeOther(back);
+    case 'bookmark':
+      await attempt(() => bookmark(slug, userId));
+      return seeOther(here);
+    case 'unbookmark':
+      await attempt(() => unbookmark(slug, userId));
+      return seeOther(here);
     case 'delete':
       await attempt(() => deleteArticle(slug, userId));
       return seeOther('/');
