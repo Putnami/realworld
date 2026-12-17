@@ -1,0 +1,24 @@
+{
+  "name": "putnami-modular",
+  "private": true,
+  "workspaces": [
+    "apps/conduit",
+    "libs/articles",
+    "libs/comments",
+    "libs/identity",
+    "libs/kernel",
+    "libs/profiles"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/bun": "^1.4.0",
+    "typescript": "^6.0.2"
+  },
+  "catalog": {
+    "@putnami/application": "latest",
+    "@putnami/database": "latest",
+    "@putnami/runtime": "latest",
+    "@putnami/web": "latest"
+  },
+  "packageManager": "bun@1.4.5"
+}
