@@ -170,3 +170,121 @@ Gain:
   cookie, and every test that reads them is skipped by the suite in this mode.
 - The Ionicons and Google Fonts stylesheets of the templates are linked and
   allowed by the CSP, but whether they load depends on the network.
+
+## Evolution: article bookmarks
+
+### Timeline (UTC, 2026-12-17)
+
+| Milestone | Time |
+|---|---|
+| Start of the task (read `EVOLUTION.md`, the Hurl file and the spec) | 22:55:20 |
+| First file edited (`putnami projects create bookmarks`, then `libs/articles/src/tables.ts`) | 22:55:34 |
+| Domain tests green (`articles`, `bookmarks`) | 22:56 |
+| Hurl bookmarks green (22 requests, first run) | 22:57 |
+| Bookmarks E2E green (2 / 2, first run) | 22:57 |
+| All suites green again (Hurl 13 / 13, E2E 92 passed with no flaky test, lint, test, build) | 23:05 |
+
+### Where the change went
+
+A new domain library, `bookmarks`, like `comments`: it owns its table and
+reaches articles only through their public services. The articles domain
+gained one public method, `ArticleService.byIds()`, so that another domain can
+show its own list of articles in the RealWorld list shape; deletion goes
+through the existing `ArticleEvents`. The article object and the articles
+tables are unchanged.
+
+| Project / folder | File | Lines (+/-) |
+|---|---|---|
+| `libs/bookmarks` (new) | `src/tables.ts` (table, migration, repository) | +77 |
+| | `src/bookmarks.service.ts` | +43 |
+| | `src/index.ts` (module) | +15 |
+| | `test/bookmarks.test.ts` | +80 |
+| | `package.json`, `putnami.json`, `tsconfig.json`, `README.md` (template), `infra/requirements.json` (generated) | +54 |
+| `libs/articles` | `src/tables.ts` (`byIds` query) | +13 |
+| | `src/articles.service.ts` (`byIds`) | +17 |
+| | `test/articles.test.ts` | +16 |
+| `apps/conduit` API | `src/api/articles/[slug]/bookmark/post.ts`, `delete.ts`, `src/api/user/bookmarks/get.ts` | +43 |
+| `apps/conduit` pages | `src/app/bookmarks/{loader,action,page}` | +64 |
+| | `src/app/article/[slug]/{loader,action,page}` | +31 / -6 |
+| | `src/ui/BookmarkButton.tsx` (new), `Shell.tsx` (nav link), `ArticleList.tsx` (empty-state class) | +28 / -2 |
+| | `src/main.ts` (compose the module) | +2 / -1 |
+| `apps/conduit` config | `playwright.evolution.config.ts` (new), `playwright.config.ts` (artifact folders, E3), `tsconfig.json`, `package.json` | +24 / -3 |
+| Workspace | `putnami.workspace.json`, `package.json`, `bun.lock` (written by the CLI), `schema/http-routes.json` (generated) | +90 |
+
+Hand-written: about 450 lines added, 12 removed, in 3 projects (one new).
+Run commands: E2E with `NODE_PATH=$PWD/node_modules TEST_MODE=ssr
+API_BASE=http://localhost:3000/api node_modules/.bin/playwright test -c
+playwright.evolution.config.ts` from `apps/conduit`, Hurl with `hurl --test
+--variable host=http://localhost:3000 --variable uid=$(date +%s)
+experiments/next-vs-putnami/evolution/bookmarks.hurl` (E1).
+
+### What the tooling re-ran
+
+`putnami lint,test,build --impacted --dry-run`, before the commit:
+
+```
+putnami: --impacted could not compute the change set (resolve git baseline: no explicit
+baseline, origin/HEAD, origin/main, origin/master, local main/master, or usable upstream
+tracking ref was found ...) — selecting EVERY project.
+  78 jobs · 226 edges · 7 projects
+  cache: 66 unknown until an upstream task runs · 12 no cache
+  by command: build 23, lint 14, test 41
+```
+
+With an explicit baseline, `putnami lint,test,build --impacted --baseline HEAD --dry-run`:
+
+```
+  --impacted: diffs against HEAD at 10a714f (from --baseline).
+  35 jobs · 108 edges · 7 projects (2 selected · 5 dependency builds)
+  selected: conduit (lint, test, build), bookmarks (lint, test, build);
+  articles, comments, identity, kernel, profiles: generate steps only
+```
+
+It selected `conduit` and `bookmarks`, which hold new untracked files, but not
+`articles`, whose tracked files changed, nor `comments`, which depends on
+`articles` (F17). I verified with the whole workspace instead.
+
+The real run, `putnami lint,test,build --all`, re-ran every task: `65
+succeeded, 7 cached`. Adding a project and a dependency rewrites the root
+`package.json`, `bun.lock` and `putnami.workspace.json`, which are inputs of
+every project, so even `kernel` and `identity`, untouched, ran again. The run
+after that (only `playwright.config.ts` changed) re-ran the 18 tasks of
+`conduit` and served 50 from the cache.
+
+Commands and durations: domain tests `putnami test --projects articles,bookmarks`
+(about 2 s); `putnami lint,build --projects conduit` (2.3 s, with the
+`http-routes.json` refresh of E2); `putnami lint,test,build --all` (7.4 s cold,
+2.4 s warm); Hurl suite 2.5 s, bookmarks Hurl 0.3 s; E2E suite 2.5 min,
+bookmarks E2E 3.5 s.
+
+### Existing tests that broke
+
+None of the existing unit, Hurl or E2E tests failed because of the change.
+One E2E run reported two flaky tests (register, then `waitForURL('/')`): the
+development server restarted six times during the run because Playwright wrote
+its artifacts under `apps/conduit/` (E3). With the artifacts moved under
+`.putnami/e2e/`, the full suite ran green with no restart: 92 passed, 0 failed,
+0 flaky, 48 skipped.
+
+### Results after the change
+
+| Check | Result |
+|---|---|
+| `bookmarks.hurl` | 1 / 1 file, 22 / 22 requests |
+| `bookmarks.spec.ts` (`playwright.evolution.config.ts`) | 2 / 2 passed |
+| Hurl suite | 13 / 13 files, 157 / 157 requests |
+| E2E suite, `ssr` | 92 passed, 0 failed, 48 skipped |
+| `putnami lint,test,build --all` | green; bookmarks 2 tests, articles 4 |
+| Production build | `putnami build --projects conduit --types --compile` |
+
+### What the modular structure did for the change
+
+The graph after the change (`putnami projects deps`): `bookmarks -> articles,
+identity*, kernel, profiles*` (`*` for its tests), and `conduit` now also
+depends on `bookmarks`. The feature was a new module, one public method on
+`articles` and a thin layer in the application; no other domain was edited,
+and the cascade on article deletion needed no change in `articles` thanks to
+`ArticleEvents`. The cost was the project setup again (create, eight `deps
+add`, the `exports` field, `infra/requirements.json` generated by the first
+test run), and a full re-run of every project's tasks because the workspace
+manifests changed.

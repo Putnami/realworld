@@ -2,6 +2,7 @@ import { api, application, composeModules, http, logger, module, staticFiles } f
 import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
 import { articlesModule } from 'articles';
+import { bookmarksModule } from 'bookmarks';
 import { commentsModule } from 'comments';
 import { IdentityService, identityModule } from 'identity';
 import { profilesModule } from 'profiles';
@@ -39,7 +40,7 @@ export const app = () =>
     .use(http({ securityHeaders: { contentSecurityPolicy: CSP } }))
     .use(sql({ autoApply: true }))
     .use(
-      composeModules([identityModule, profilesModule, articlesModule, commentsModule, sessionModule], {
+      composeModules([identityModule, profilesModule, articlesModule, commentsModule, bookmarksModule, sessionModule], {
         name: 'conduit',
       }),
     )

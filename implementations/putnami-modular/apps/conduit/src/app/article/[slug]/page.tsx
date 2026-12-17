@@ -1,13 +1,14 @@
 import { CsrfInput, page, Title, useActionData, useLoaderData } from '@putnami/web';
 import { avatar, formatDate } from '../../../lib/view';
 import { ArticleMeta } from '../../../ui/ArticleMeta';
+import { BookmarkButton } from '../../../ui/BookmarkButton';
 import { ErrorList } from '../../../ui/ErrorList';
 import { Shell } from '../../../ui/Shell';
 import type { CommentFailure } from './action';
 import type { ArticlePageData } from './loader';
 
 export default page().render(function ArticlePage() {
-  const { user, article, bodyHtml, comments } = useLoaderData<ArticlePageData>();
+  const { user, article, bodyHtml, comments, bookmarked } = useLoaderData<ArticlePageData>();
   const result = useActionData<unknown, CommentFailure>();
   const failed = result && !result.ok ? result : undefined;
   return (
@@ -18,6 +19,7 @@ export default page().render(function ArticlePage() {
           <div className='container'>
             <h1>{article.title}</h1>
             <ArticleMeta article={article} user={user} />
+            {bookmarked === null ? null : <BookmarkButton bookmarked={bookmarked} />}
           </div>
         </div>
         <div className='container page'>

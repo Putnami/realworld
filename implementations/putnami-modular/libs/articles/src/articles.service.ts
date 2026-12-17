@@ -160,6 +160,23 @@ export class ArticleService {
     return this.page({ authorIds, ...page }, viewerId);
   }
 
+  /**
+   * The articles of `ids`, in that order, as lists show them: for the domains
+   * that keep their own lists of articles. An id with no article is left out.
+   */
+  async byIds(ids: string[], viewerId?: string): Promise<Article[]> {
+    const records = await this.articles.byIds(ids, viewerId);
+    const authors = await this.profiles.profilesOf(
+      records.map((r) => r.authorId),
+      viewerId,
+    );
+    const byId = new Map(records.map((record) => [record.id, record]));
+    return ids.flatMap((id) => {
+      const record = byId.get(id);
+      return record ? [this.toArticle(record, authors.get(record.authorId))] : [];
+    });
+  }
+
   tags(): Promise<string[]> {
     return this.articles.allTags();
   }

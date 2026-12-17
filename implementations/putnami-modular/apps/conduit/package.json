@@ -18,6 +18,7 @@
     "@putnami/runtime": "catalog:",
     "@putnami/web": "catalog:",
     "articles": "workspace:*",
+    "bookmarks": "workspace:*",
     "comments": "workspace:*",
     "identity": "workspace:*",
     "kernel": "workspace:*",

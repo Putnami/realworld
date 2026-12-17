@@ -11,7 +11,9 @@ const port = Number(process.env['PORT'] ?? 3000);
 export default defineConfig({
   ...baseConfig,
   testDir: join(__dirname, '../../../../specs/e2e'),
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  // Test artifacts go outside the project: `putnami serve` restarts on any file written under it.
+  outputDir: join(__dirname, '../../.putnami/e2e/test-results'),
+  reporter: [['list'], ['html', { open: 'never', outputFolder: join(__dirname, '../../.putnami/e2e/report') }]],
   use: { ...baseConfig.use, baseURL: `http://localhost:${port}` },
   webServer: {
     command: `putnami serve conduit --port ${port} --no-watch`,

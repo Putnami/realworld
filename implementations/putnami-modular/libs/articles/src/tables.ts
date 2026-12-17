@@ -119,6 +119,19 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
     return rows[0] ? toRecord(rows[0]) : undefined;
   }
 
+  async byIds(ids: string[], viewerId?: string): Promise<ArticleRecord[]> {
+    if (ids.length === 0) return [];
+    const conn = await this.conn('read');
+    const viewer = viewerId ?? null;
+    const rows = await conn<RawArticle[]>`
+      SELECT a.*,
+        COALESCE((SELECT array_agg(t.tag ORDER BY t.position) FROM article_tags t WHERE t.article_id = a.id), '{}') AS tag_list,
+        (SELECT count(*) FROM favorites f WHERE f.article_id = a.id)::int AS favorites_count,
+        EXISTS (SELECT 1 FROM favorites f WHERE f.article_id = a.id AND f.user_id = ${viewer}::uuid) AS favorited
+      FROM articles a WHERE a.id IN ${conn(ids)}`;
+    return rows.map(toRecord);
+  }
+
   async search(query: ArticleQuery, viewerId?: string): Promise<{ records: ArticleRecord[]; total: number }> {
     if (query.authorIds && query.authorIds.length === 0) return { records: [], total: 0 };
     const conn = await this.conn('read');

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { avatar, type CurrentUser } from '../lib/view';
 
-export type NavKey = 'home' | 'login' | 'register' | 'editor' | 'settings' | 'profile' | 'none';
+export type NavKey = 'home' | 'login' | 'register' | 'editor' | 'settings' | 'bookmarks' | 'profile' | 'none';
 
 function NavItem({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
   return (
@@ -31,6 +31,10 @@ export function Shell({ user, active, children }: { user: CurrentUser | null; ac
                 <NavItem href='/editor' active={active === 'editor'}>
                   <i className='ion-compose' />
                   &nbsp;New Article
+                </NavItem>
+                <NavItem href='/bookmarks' active={active === 'bookmarks'}>
+                  <i className='ion-bookmark' />
+                  &nbsp;Bookmarks
                 </NavItem>
                 <NavItem href='/settings' active={active === 'settings'}>
                   <i className='ion-gear-a' />

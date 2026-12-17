@@ -135,3 +135,27 @@
 - Cost: 4 turns, 6 minutes
 - Workaround: select by graph instead: `putnami projects deps <p> --dependents --transitive`, then `--projects <p>,<dependents>`; the cache still skips what did not change.
 - Suggested fix: compute changed paths relative to the workspace root (`git diff --relative` from it), and say in `--debug` which paths the diff produced and how they were mapped.
+
+## E1: the evolution's Hurl command expands `$HOST` before setting it, and doubles `/api`
+- When: 2026-12-17 22:57 UTC (turn ~205)
+- Category: spec
+- What happened: `HOST=http://localhost:<port>/api hurl --test --variable host=$HOST ...` from `EVOLUTION.md` sends `invalid URL </api/users> (Missing scheme ...)`: the shell expands `$HOST` before the `HOST=` prefix applies, so `host` is empty. With the value fixed, `bookmarks.hurl`, like the main suite, already writes `{{host}}/api/...`, so `host` must be the origin (F9).
+- Cost: 1 turn, 1 minute
+- Workaround: `hurl --test --variable host=http://localhost:3000 --variable uid=$(date +%s) experiments/next-vs-putnami/evolution/bookmarks.hurl`.
+- Suggested fix: `export HOST=http://localhost:<port>` on its own line, without `/api`.
+
+## E2: a build fails on regenerated `http-routes.json`, then reruns itself
+- When: 2026-12-17 22:56 UTC (turn ~200)
+- Category: tooling
+- What happened: each time I added a route (here `api/articles/[slug]/bookmark/*` and `app/bookmarks`), `putnami lint,build --projects conduit` printed `conduit build~generate FAIL ... error: generated output "httpRoutes" at apps/conduit/schema/http-routes.json differs from the bytes present before the task ran ... commit them`, `Failed: 1/13 failed`, then `putnami: refreshed apps/conduit/schema/http-routes.json; running lint,build again on them` and `6 succeeded`, with exit code 0. It also happened during the brief, every time a page or route was added. A failure banner for a normal edit, followed by a silent retry, reads like a broken build until the last line.
+- Cost: 1 turn, 2 minutes the first time (I took it for a failure)
+- Workaround: none needed; read the last summary line.
+- Suggested fix: outside CI, report the refresh as an info line rather than a failed task; keep the failure for `--fail-on-drift` and CI.
+
+## E3: `putnami serve` restarts on files Playwright writes into the project, which made two E2E tests flaky
+- When: 2026-12-17 23:02 UTC (turn ~225)
+- Category: tooling
+- What happened: the full E2E run after the change reported `2 flaky` (register then `waitForURL('/')` timing out on `load`). The serve log showed six `[watch] restarting server...` during the run: Playwright writes `test-results/` and `playwright-report/` under `apps/conduit/`, and the watcher restarts on them although both are in `.gitignore`. Each restart drops the requests in flight. The earlier green runs had been lucky (or against the production executable).
+- Cost: 3 turns, 5 minutes and one 3.5-minute E2E rerun
+- Workaround: `outputDir` and the HTML report moved under the workspace's `.putnami/e2e/` in `playwright.config.ts`.
+- Suggested fix: make the serve watcher skip gitignored paths, or only watch the task's declared inputs.

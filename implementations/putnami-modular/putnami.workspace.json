@@ -13,6 +13,7 @@
   "includes": [
     "apps/conduit",
     "libs/articles",
+    "libs/bookmarks",
     "libs/comments",
     "libs/identity",
     "libs/kernel",

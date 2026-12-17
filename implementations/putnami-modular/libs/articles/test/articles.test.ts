@@ -120,3 +120,19 @@ describe('ArticleService', () => {
     expect(feed.articles[0]?.author.following).toBe(true);
   });
 });
+
+describe('ArticleService.byIds', () => {
+  it('answers the articles of the given ids, in their order', async () => {
+    const author = await identity.register({
+      username: 'ordered',
+      email: 'ordered@example.com',
+      password: 'password123',
+    });
+    const first = await articles.create(author.id, { title: 'Ordered one', description: 'd', body: 'b' });
+    const second = await articles.create(author.id, { title: 'Ordered two', description: 'd', body: 'b' });
+    const ids = await Promise.all([articles.idOf(second.slug), articles.idOf(first.slug)]);
+    const found = await articles.byIds([...ids, crypto.randomUUID()]);
+    expect(found.map((a) => a.slug)).toEqual([second.slug, first.slug]);
+    expect(await articles.byIds([])).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import { ArticleService } from 'articles';
+import { BookmarkService } from 'bookmarks';
 import { CommentService } from 'comments';
 import { ProfileService } from 'profiles';
 import { action, invalid } from '@putnami/web';
@@ -10,11 +11,17 @@ export interface CommentFailure {
   errors: string[];
 }
 
-/** The forms of the article page: favorite, follow, delete the article, post or delete a comment. */
+/** The forms of the article page: favorite, follow, bookmark, delete the article, post or delete a comment. */
 export default action()
   .params({ slug: String })
-  .inject({ session: Session, articles: ArticleService, profiles: ProfileService, comments: CommentService })
-  .handle(async ({ session, articles, profiles, comments }, ctx) => {
+  .inject({
+    session: Session,
+    articles: ArticleService,
+    profiles: ProfileService,
+    comments: CommentService,
+    bookmarks: BookmarkService,
+  })
+  .handle(async ({ session, articles, profiles, comments, bookmarks }, ctx) => {
     const userId = session.userId();
     if (!userId) return seeOther('/login');
     const slug = ctx.params.slug;
@@ -31,6 +38,12 @@ export default action()
         break;
       case 'unfollow':
         await profiles.unfollow(userId, field(fields, 'username'));
+        break;
+      case 'bookmark':
+        await bookmarks.bookmark(userId, slug);
+        break;
+      case 'unbookmark':
+        await bookmarks.unbookmark(userId, slug);
         break;
       case 'delete-article':
         await articles.delete(userId, slug);

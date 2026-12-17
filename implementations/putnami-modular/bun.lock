@@ -20,6 +20,7 @@
         "@putnami/runtime": "catalog:",
         "@putnami/web": "catalog:",
         "articles": "workspace:*",
+        "bookmarks": "workspace:*",
         "comments": "workspace:*",
         "identity": "workspace:*",
         "kernel": "workspace:*",
@@ -43,6 +44,19 @@
         "@putnami/application": "catalog:",
         "@putnami/database": "catalog:",
         "@putnami/runtime": "catalog:",
+        "identity": "workspace:*",
+        "kernel": "workspace:*",
+        "profiles": "workspace:*",
+      },
+    },
+    "libs/bookmarks": {
+      "name": "bookmarks",
+      "version": "0.0.1",
+      "dependencies": {
+        "@putnami/application": "catalog:",
+        "@putnami/database": "catalog:",
+        "@putnami/runtime": "catalog:",
+        "articles": "workspace:*",
         "identity": "workspace:*",
         "kernel": "workspace:*",
         "profiles": "workspace:*",
@@ -142,6 +156,8 @@
     "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
 
     "articles": ["articles@workspace:libs/articles"],
+
+    "bookmarks": ["bookmarks@workspace:libs/bookmarks"],
 
     "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
 
