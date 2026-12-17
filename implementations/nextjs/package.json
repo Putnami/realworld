@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "test:e2e": "NODE_PATH=$PWD/node_modules playwright test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e:evolution": "NODE_PATH=$PWD/node_modules playwright test -c playwright.evolution.config.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

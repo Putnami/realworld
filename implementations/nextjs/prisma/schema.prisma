@@ -18,6 +18,7 @@ model User {
   articles     Article[]
   comments     Comment[]
   favorites    Favorite[]
+  bookmarks    Bookmark[]
   following    Follow[]   @relation("follower")
   followers    Follow[]   @relation("following")
 
@@ -37,6 +38,7 @@ model Article {
   author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
   comments    Comment[]
   favorites   Favorite[]
+  bookmarks   Bookmark[]
 
   @@index([authorId])
   @@index([createdAt])
@@ -76,4 +78,18 @@ model Follow {
 
   @@id([followerId, followingId])
   @@map("follows")
+}
+
+/// A private "read later" mark. Not part of the RealWorld article object.
+model Bookmark {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  articleId Int      @map("article_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+  @@index([userId, id])
+  @@map("bookmarks")
 }

@@ -237,3 +237,42 @@ export async function deleteComment(slug: string, commentId: string | number, us
   if (comment.authorId !== userId) throw forbidden("comment");
   await prisma.comment.delete({ where: { id: comment.id } });
 }
+
+// Bookmarks: private "read later" marks; they never change the article object.
+
+export type BookmarkDto = { slug: string; createdAt: string };
+
+export async function addBookmark(slug: string, userId: number): Promise<BookmarkDto> {
+  const id = await articleId(slug);
+  const bookmark = await prisma.bookmark.upsert({
+    where: { userId_articleId: { userId, articleId: id } },
+    create: { userId, articleId: id },
+    update: {},
+  });
+  return { slug, createdAt: bookmark.createdAt.toISOString() };
+}
+
+export async function removeBookmark(slug: string, userId: number): Promise<void> {
+  const id = await articleId(slug);
+  await prisma.bookmark.deleteMany({ where: { userId, articleId: id } });
+}
+
+export async function isBookmarked(slug: string, userId: number): Promise<boolean> {
+  const count = await prisma.bookmark.count({ where: { userId, article: { slug } } });
+  return count > 0;
+}
+
+/** The user's bookmarked articles, newest bookmark first, in the list shape of GET /api/articles. */
+export async function listBookmarks(userId: number, limit: number, offset: number): Promise<ArticleList> {
+  const [rows, articlesCount] = await prisma.$transaction([
+    prisma.bookmark.findMany({
+      where: { userId },
+      include: { article: { include: articleInclude(userId) } },
+      orderBy: { id: "desc" },
+      take: limit,
+      skip: offset,
+    }),
+    prisma.bookmark.count({ where: { userId } }),
+  ]);
+  return { articles: rows.map((row) => toPreview(row.article)), articlesCount };
+}

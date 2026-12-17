@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 import { deleteArticleAction, deleteCommentAction } from "@/app/actions";
-import { FavoriteButton, FollowButton } from "@/components/Buttons";
+import { BookmarkButton, FavoriteButton, FollowButton } from "@/components/Buttons";
 import { CommentForm } from "@/components/CommentForm";
-import { getArticle, listComments, type ArticleDto } from "@/lib/articles";
+import { getArticle, isBookmarked, listComments, type ArticleDto } from "@/lib/articles";
 import { ApiError } from "@/lib/errors";
 import { avatar, formatDate } from "@/lib/format";
 import { getViewer } from "@/lib/session";
@@ -52,7 +52,11 @@ export default async function ArticlePage({ params }: PageProps<"/article/[slug]
   const slug = decodeURIComponent((await params).slug);
   const viewer = await getViewer();
   const viewerId = viewer?.id ?? null;
-  const [article, comments] = await Promise.all([getArticle(slug, viewerId), listComments(slug, viewerId)]).catch(
+  const [article, comments, bookmarked] = await Promise.all([
+    getArticle(slug, viewerId),
+    listComments(slug, viewerId),
+    viewer ? isBookmarked(slug, viewer.id) : false,
+  ]).catch(
     (e) => {
       if (e instanceof ApiError && e.status === 404) notFound();
       throw e;
@@ -65,6 +69,7 @@ export default async function ArticlePage({ params }: PageProps<"/article/[slug]
         <div className="container">
           <h1>{article.title}</h1>
           <ArticleMeta article={article} viewer={viewer} />
+          {viewer && <BookmarkButton slug={article.slug} bookmarked={bookmarked} />}
         </div>
       </div>
 

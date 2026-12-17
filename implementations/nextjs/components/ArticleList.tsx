@@ -9,14 +9,20 @@ export function ArticleList({
   page,
   pageHref,
   empty,
+  emptyClassName = "empty-feed-message",
 }: {
   list: List;
   page: number;
   pageHref: (page: number) => string;
   empty?: React.ReactNode;
+  emptyClassName?: string;
 }) {
   if (list.articles.length === 0) {
-    return <div className="empty-feed-message" style={{ padding: "1.5rem 0" }}>{empty ?? "No articles are here... yet."}</div>;
+    return (
+      <div className={emptyClassName} style={{ padding: "1.5rem 0" }}>
+        {empty ?? "No articles are here... yet."}
+      </div>
+    );
   }
   const pages = Math.ceil(list.articlesCount / PAGE_SIZE);
   return (

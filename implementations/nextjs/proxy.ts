@@ -7,6 +7,7 @@ export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const needsSession =
     pathname === "/settings" ||
+    pathname === "/bookmarks" ||
     pathname === "/editor" ||
     pathname.startsWith("/editor/") ||
     (pathname === "/" && searchParams.get("feed") === "following");
@@ -18,5 +19,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/settings", "/editor", "/editor/:path*"],
+  matcher: ["/", "/settings", "/bookmarks", "/editor", "/editor/:path*"],
 };

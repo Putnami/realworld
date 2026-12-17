@@ -1,4 +1,4 @@
-import { favoriteAction, followAction } from "@/app/actions";
+import { bookmarkAction, favoriteAction, followAction } from "@/app/actions";
 import type { ArticlePreviewDto } from "@/lib/articles";
 import type { ProfileDto } from "@/lib/users";
 
@@ -43,6 +43,23 @@ export function FollowButton({ profile, className = "" }: { profile: ProfileDto;
       >
         <i className="ion-plus-round"></i>
         &nbsp; {profile.following ? "Unfollow" : "Follow"} {profile.username}
+      </button>
+    </form>
+  );
+}
+
+/** Private bookmark toggle, shown to signed-in users on the article page only. */
+export function BookmarkButton({ slug, bookmarked }: { slug: string; bookmarked: boolean }) {
+  return (
+    <form action={bookmarkAction} style={{ display: "inline" }}>
+      <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="bookmark" value={String(!bookmarked)} />
+      <button
+        type="submit"
+        data-testid="bookmark-button"
+        className={`btn btn-sm ${bookmarked ? "btn-secondary" : "btn-outline-secondary"}`}
+      >
+        {bookmarked ? "Unbookmark" : "Bookmark"}
       </button>
     </form>
   );

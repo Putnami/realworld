@@ -40,6 +40,7 @@ Next.js today (Vercel templates, Next.js learn course, most tutorials).
 - Cost: 1 turn, ~1 minute.
 - Workaround: Ran with `HOST=http://localhost:3000`.
 - Suggested fix: Fix the command in CLAUDE.md (and in the brief) to `HOST=http://localhost:3000`, or make the Hurl files use `{{host}}/users`.
+- Resolution: an error of the brief, since corrected on the base branch (Hurl 8.0.0, `HOST` without `/api`); the unmodified suite passes with Hurl 8.0.0.
 
 ## F5: The Hurl suite cannot pass on Hurl 7.1.0: `$[?count($.*) == 1]` is rejected
 - When: 2026-12-17 22:11 UTC (turn ~27)
@@ -48,6 +49,7 @@ Next.js today (Vercel templates, Next.js learn course, most tutorials).
 - Cost: 3 turns, ~4 minutes.
 - Workaround: Kept Hurl 7.1.0 for the official run and reported it as is. To still verify the backend, ran a copy of the suite in a scratch directory (outside `specs/`) with only that line filtered out: 13/13 files and 157/157 requests pass. The filtered assertion (exactly one top-level key) holds by construction: every handler returns `{user}`, `{profile}`, `{article}`, `{articles, articlesCount}`, `{comment}`, `{comments}`, `{tags}` or `{errors}`.
 - Suggested fix: Pin the Hurl version the suite needs in `specs/api/README.md` and in CI (a version that supports RFC 9535 `count()`), or express the check as `jsonpath "$.*" count == 1`, which Hurl 7.1.0 accepts.
+- Resolution: an error of the brief, since corrected on the base branch (Hurl 8.0.0, `HOST` without `/api`); the unmodified suite passes with Hurl 8.0.0.
 
 ## F6: The documented "session behind `<Suspense>`" pattern leaves the fallback header in the DOM after `load`
 - When: 2026-12-17 22:20 UTC (turn ~55)
@@ -80,3 +82,13 @@ Next.js today (Vercel templates, Next.js learn course, most tutorials).
 - Cost: 1 turn, ~2 minutes (the runner side was anticipated).
 - Workaround: Mapped `@playwright/test` to `./node_modules/@playwright/test` in `tsconfig.json` `paths` (type-check) and set `NODE_PATH=$PWD/node_modules` in the `test:e2e` script (runtime).
 - Suggested fix: (Spec hub) document how an implementation that vendors `specs/e2e` outside its package resolves `@playwright/test`; (Next.js) say in the TypeScript docs that `next build` type-checks every file the `tsconfig.json` includes, test configs too.
+
+## E1: Two oracles in one Playwright config folder need a second config file and the same `NODE_PATH` trick
+- When: 2026-12-17 22:31 UTC (evolution, turn ~3)
+- Category: tooling
+- What happened: The evolution suite lives in `experiments/next-vs-putnami/evolution`, outside the app, like `specs/e2e`; it imports helpers from `specs/e2e` and `@playwright/test`, which do not resolve from there (same cause as F9). No new error was met because the F9 workaround was reused, but the config had to be duplicated (`playwright.evolution.config.ts` spreading `playwright.config.ts`) and another script added.
+- Cost: < 1 turn, ~1 minute.
+- Workaround: `playwright.evolution.config.ts` extends the main config with another `testDir`; `test:e2e:evolution` sets `NODE_PATH=$PWD/node_modules`.
+- Suggested fix: None needed from Next.js; the spec hub could ship a `package.json` with `@playwright/test` next to its suites.
+
+No other friction in the evolution task: the change followed the existing layering (Prisma model, domain function, route handler, Server Action, component) and every suite was green on its first run.

@@ -162,3 +162,11 @@ export async function deleteCommentAction(form: FormData) {
   await articles.deleteComment(text(form, "slug"), text(form, "id"), viewer.id);
   refreshAll();
 }
+
+export async function bookmarkAction(form: FormData) {
+  const viewer = await requireViewer();
+  const slug = text(form, "slug");
+  if (text(form, "bookmark") === "true") await articles.addBookmark(slug, viewer.id);
+  else await articles.removeBookmark(slug, viewer.id);
+  refreshAll();
+}

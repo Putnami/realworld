@@ -67,6 +67,9 @@ export function NavBar({ user }: { user: NavUser | null | undefined }) {
               <NavItem href="/editor" active={pathname === "/editor"}>
                 <i className="ion-compose"></i>&nbsp;New Article
               </NavItem>
+              <NavItem href="/bookmarks" active={pathname === "/bookmarks"}>
+                <i className="ion-bookmark"></i>&nbsp;Bookmarks
+              </NavItem>
               <NavItem href="/settings" active={pathname === "/settings"}>
                 <i className="ion-gear-a"></i>&nbsp;Settings
               </NavItem>
