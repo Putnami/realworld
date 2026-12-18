@@ -14,7 +14,8 @@ export interface HomeData {
 export function HomeView({ data }: { data: HomeData }) {
   const { list, tags, feed, tag, signedIn, path } = data;
   const pageHref = (n: number) => {
-    if (feed === 'tag') return n === 1 ? `/tag/${encodeURIComponent(tag ?? '')}` : `/tag/${encodeURIComponent(tag ?? '')}?page=${n}`;
+    if (feed === 'tag')
+      return n === 1 ? `/tag/${encodeURIComponent(tag ?? '')}` : `/tag/${encodeURIComponent(tag ?? '')}?page=${n}`;
     if (feed === 'following') return n === 1 ? '/?feed=following' : `/?feed=following&page=${n}`;
     return n === 1 ? '/' : `/?page=${n}`;
   };
@@ -31,13 +32,13 @@ export function HomeView({ data }: { data: HomeData }) {
           <div className='col-md-9'>
             <div className='feed-toggle'>
               <ul className='nav nav-pills outline-active'>
-                {signedIn && (
+                {signedIn ? (
                   <li className='nav-item'>
                     <a className={`nav-link${feed === 'following' ? ' active' : ''}`} href='/?feed=following'>
                       Your Feed
                     </a>
                   </li>
-                )}
+                ) : null}
                 <li className='nav-item'>
                   <a className={`nav-link${feed === 'global' ? ' active' : ''}`} href='/'>
                     Global Feed

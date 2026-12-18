@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createTestApp, type TestApp } from '@putnami/application/testing';
 import { provision } from '@putnami/database';
 import { app } from '../src/main';
@@ -6,10 +6,9 @@ import { app } from '../src/main';
 let db: Awaited<ReturnType<typeof provision>>;
 let testApp: TestApp;
 
-// provision() creates an isolated, migrated database; without the Putnami CLI,
-// the first run also generates the pages and the migration bundle: leave it room.
+// The whole application: every domain module, its migrations and the demo seed.
 beforeAll(async () => {
-  db = await provision();
+  db = await provision({ sources: [] });
   testApp = await createTestApp({ app });
 }, 120_000);
 
@@ -18,34 +17,110 @@ afterAll(async () => {
   await db?.cleanup();
 });
 
-/** Posts the form as a browser without JavaScript does: the CSRF cookie and its hidden field. */
-async function postForm(fields: Record<string, string>) {
-  const page = await testApp.fetch('/');
-  const token = /name="_csrf" value="([^"]+)"/.exec(await page.text())?.[1] ?? '';
-  return testApp.fetch('/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: `_csrf=${token}` },
-    body: new URLSearchParams({ ...fields, _csrf: token }),
-    redirect: 'manual',
-  });
+const json = (body: unknown, token?: string): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Token ${token}` } : {}) },
+  body: JSON.stringify(body),
+});
+
+async function register(name = `u${Math.random().toString(36).slice(2, 10)}`) {
+  const res = await testApp.fetch(
+    '/api/users',
+    json({ user: { username: name, email: `${name}@example.com`, password: 'password123' } }),
+  );
+  expect(res.status).toBe(201);
+  return { name, token: ((await res.json()) as { user: { token: string } }).user.token };
 }
 
-it('adds an item and lists it', async () => {
-  const added = await postForm({ title: 'Write the first page' });
-  expect(added.status).toBe(303);
+describe('API', () => {
+  it('registers, answers the RealWorld error body and the 401 of a missing token', async () => {
+    const { name } = await register();
+    const dup = await testApp.fetch(
+      '/api/users',
+      json({ user: { username: name, email: 'other@example.com', password: 'password123' } }),
+    );
+    expect(dup.status).toBe(409);
+    expect(await dup.json()).toEqual({ errors: { username: ['has already been taken'] } });
+    const anonymous = await testApp.fetch('/api/user');
+    expect(anonymous.status).toBe(401);
+    expect(await anonymous.json()).toEqual({ errors: { token: ['is missing'] } });
+  });
 
-  const html = await (await testApp.fetch('/')).text();
-  expect(html).toContain('<li>Write the first page</li>');
+  it('creates an article through one domain and comments on it through another', async () => {
+    const { token } = await register();
+    const created = await testApp.fetch(
+      '/api/articles',
+      json({ article: { title: 'Modular', description: 'd', body: 'b', tagList: ['x'] } }, token),
+    );
+    expect(created.status).toBe(201);
+    const { article } = (await created.json()) as { article: { slug: string } };
+    const comment = await testApp.fetch(
+      `/api/articles/${article.slug}/comments`,
+      json({ comment: { body: 'nice' } }, token),
+    );
+    expect(comment.status).toBe(201);
+    const del = await testApp.fetch(`/api/articles/${article.slug}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Token ${token}` },
+    });
+    expect(del.status).toBe(204);
+    expect((await testApp.fetch(`/api/articles/${article.slug}/comments`)).status).toBe(404);
+  });
+
+  it('serves the seeded demo user', async () => {
+    const res = await testApp.fetch('/api/profiles/johndoe');
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { profile: { username: string } }).profile.username).toBe('johndoe');
+  });
 });
 
-it('answers an empty title with the form and its message', async () => {
-  const refused = await postForm({ title: ' ' });
-  expect(refused.status).toBe(422);
-  expect(await refused.text()).toContain('A title is required.');
-});
+describe('pages', () => {
+  it('renders the home page with the theme and the seeded articles', async () => {
+    const html = await (await testApp.fetch('/')).text();
+    expect(html).toContain('<link rel="stylesheet" href="/styles.css"/>');
+    expect(html).toContain('class="article-preview"');
+    expect(html).toContain('Global Feed');
+  });
 
-it('answers an unknown path with the not-found page', async () => {
-  const missing = await testApp.fetch('/no-such-page');
-  expect(missing.status).toBe(404);
-  expect(await missing.text()).toContain('Page not found');
+  it('signs up through the form and sets the session cookie', async () => {
+    const name = `p${Math.random().toString(36).slice(2, 10)}`;
+    const res = await testApp.submitForm('/register', {
+      username: name,
+      email: `${name}@example.com`,
+      password: 'password123',
+    });
+    expect(res.status).toBe(303);
+    expect(res.headers.get('set-cookie')).toContain('jwt=');
+    const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const home = await (await testApp.fetch('/', { headers: { Cookie: cookie } })).text();
+    expect(home).toContain(`href="/profile/${name}"`);
+  });
+
+  it('shows the form errors of a bad sign-in', async () => {
+    const res = await testApp.submitForm('/login', { email: 'nobody@example.com', password: 'wrong-password' });
+    expect(res.status).toBe(422);
+    expect(await res.text()).toContain('credentials invalid');
+  });
+
+  it('redirects the editor and the following feed to the login page when signed out', async () => {
+    expect((await testApp.fetch('/editor', { redirect: 'manual' })).headers.get('location')).toBe('/login');
+    expect((await testApp.fetch('/?feed=following', { redirect: 'manual' })).headers.get('location')).toBe('/login');
+  });
+
+  it('renders the markdown body with raw HTML escaped', async () => {
+    const { token } = await register();
+    const created = await testApp.fetch(
+      '/api/articles',
+      json({ article: { title: 'MD', description: 'd', body: '# Title\n\n<script>alert(1)</script>' } }, token),
+    );
+    const { article } = (await created.json()) as { article: { slug: string } };
+    const html = await (await testApp.fetch(`/article/${article.slug}`)).text();
+    expect(html).toContain('<h1>Title</h1>');
+    expect(html).not.toContain('<script>alert(1)</script>');
+  });
+
+  it('answers an unknown article with the not-found page', async () => {
+    const res = await testApp.fetch('/article/no-such-article');
+    expect(res.status).toBe(404);
+  });
 });

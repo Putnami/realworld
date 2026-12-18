@@ -8,7 +8,10 @@ export function FollowButton({ profile, action }: { profile: ProfileView; action
       <CsrfInput />
       <input type='hidden' name='intent' value={profile.following ? 'unfollow' : 'follow'} />
       <input type='hidden' name='username' value={profile.username} />
-      <button type='submit' className={`btn btn-sm action-btn ${profile.following ? 'btn-secondary' : 'btn-outline-secondary'}`}>
+      <button
+        type='submit'
+        className={`btn btn-sm action-btn ${profile.following ? 'btn-secondary' : 'btn-outline-secondary'}`}
+      >
         <i className='ion-plus-round' />
         &nbsp; {profile.following ? `Unfollow ${profile.username}` : `Follow ${profile.username}`}
       </button>

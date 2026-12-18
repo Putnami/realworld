@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { baseConfig } from '../../../../specs/e2e/playwright.base';
 
-const port = Number(process.env.PORT ?? 3000);
+const port = Number(process.env['PORT'] ?? 3000);
 const baseURL = `http://localhost:${port}`;
 
 /**

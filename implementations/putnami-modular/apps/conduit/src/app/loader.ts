@@ -15,7 +15,9 @@ export default loader()
     if (following && viewer === undefined) throw redirect('/login', 302);
     const page = pageNumber(q.page);
     const result =
-      following && viewer !== undefined ? await articles.feed(viewer, paging(page)) : await articles.list({}, paging(page), viewer);
+      following && viewer !== undefined
+        ? await articles.feed(viewer, paging(page))
+        : await articles.list({}, paging(page), viewer);
     const url = new URL(ctx.req.url);
     return {
       list: listData(result, page),

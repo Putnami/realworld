@@ -1,7 +1,7 @@
-import { ArticleService } from 'articles';
+import type { ArticleService } from 'articles';
 import { DomainError } from 'kernel';
-import { type Profile, ProfileService } from 'profiles';
-import { type CommentRecord, CommentsRepository } from './comments.repository';
+import type { Profile, ProfileService } from 'profiles';
+import type { CommentRecord, CommentsRepository } from './comments.repository';
 
 export interface Comment {
   id: number;

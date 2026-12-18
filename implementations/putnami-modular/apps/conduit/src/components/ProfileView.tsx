@@ -22,7 +22,7 @@ export function ProfileView({ data }: { data: ProfilePageData }) {
         <div className='container'>
           <div className='row'>
             <div className='col-xs-12 col-md-10 offset-md-1'>
-              <img src={avatar(profile.image)} className='user-img' alt='' />
+              <img src={avatar(profile.image)} className='user-img' alt='' width={100} height={100} />
               <h4>{profile.username}</h4>
               <p>{profile.bio ?? ''}</p>
               {isSelf ? (
@@ -54,7 +54,12 @@ export function ProfileView({ data }: { data: ProfilePageData }) {
                 </li>
               </ul>
             </div>
-            <ArticleList data={list} pageHref={(n) => (n === 1 ? tabBase : `${tabBase}?page=${n}`)} returnTo={path} signedIn={signedIn} />
+            <ArticleList
+              data={list}
+              pageHref={(n) => (n === 1 ? tabBase : `${tabBase}?page=${n}`)}
+              returnTo={path}
+              signedIn={signedIn}
+            />
           </div>
         </div>
       </div>

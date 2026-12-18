@@ -45,11 +45,17 @@ describe('registration', () => {
   });
 
   it('refuses blank fields, a malformed email and duplicates', async () => {
-    expect((await rejection(identity.register({ username: '', email: 'a@b.co', password: 'x' }))).detail).toBe("can't be blank");
-    expect((await rejection(identity.register({ username: uid(), email: 'nope', password: 'password123' }))).field).toBe('email');
+    expect((await rejection(identity.register({ username: '', email: 'a@b.co', password: 'x' }))).detail).toBe(
+      "can't be blank",
+    );
+    expect(
+      (await rejection(identity.register({ username: uid(), email: 'nope', password: 'password123' }))).field,
+    ).toBe('email');
     const name = uid();
     await identity.register({ username: name, email: `${name}@example.com`, password: 'password123' });
-    const dup = await rejection(identity.register({ username: name, email: `${uid()}@example.com`, password: 'password123' }));
+    const dup = await rejection(
+      identity.register({ username: name, email: `${uid()}@example.com`, password: 'password123' }),
+    );
     expect([dup.kind, dup.field]).toEqual(['conflict', 'username']);
   });
 });
@@ -59,7 +65,9 @@ describe('login and update', () => {
     const name = uid();
     await identity.register({ username: name, email: `${name}@example.com`, password: 'password123' });
     expect((await identity.login({ email: `${name}@example.com`, password: 'password123' })).username).toBe(name);
-    expect((await rejection(identity.login({ email: `${name}@example.com`, password: 'wrong-one' }))).kind).toBe('unauthorized');
+    expect((await rejection(identity.login({ email: `${name}@example.com`, password: 'wrong-one' }))).kind).toBe(
+      'unauthorized',
+    );
   });
 
   it('normalizes empty bio and image to null and checks the password length', async () => {

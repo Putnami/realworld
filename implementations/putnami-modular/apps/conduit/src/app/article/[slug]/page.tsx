@@ -29,7 +29,7 @@ export default page().render(function ArticlePage() {
           <h1>{article.title}</h1>
           <div className='article-meta'>
             <a href={`/profile/${article.author.username}`}>
-              <img src={avatar(article.author.image)} alt='' />
+              <img src={avatar(article.author.image)} alt='' width={32} height={32} />
             </a>
             <div className='info'>
               <a href={`/profile/${article.author.username}`} className='author'>
@@ -93,7 +93,7 @@ export default page().render(function ArticlePage() {
                   <textarea className='form-control' name='body' placeholder='Write a comment...' rows={3} />
                 </div>
                 <div className='card-footer'>
-                  <img src={avatar(viewer.image)} className='comment-author-img' alt='' />
+                  <img src={avatar(viewer.image)} className='comment-author-img' alt='' width={30} height={30} />
                   <button type='submit' className='btn btn-sm btn-primary'>
                     Post Comment
                   </button>
@@ -112,7 +112,13 @@ export default page().render(function ArticlePage() {
                 </div>
                 <div className='card-footer'>
                   <a href={`/profile/${comment.author.username}`} className='comment-author'>
-                    <img src={avatar(comment.author.image)} className='comment-author-img' alt='' />
+                    <img
+                      src={avatar(comment.author.image)}
+                      className='comment-author-img'
+                      alt=''
+                      width={20}
+                      height={20}
+                    />
                   </a>
                   &nbsp;
                   <a href={`/profile/${comment.author.username}`} className='comment-author'>
@@ -125,7 +131,11 @@ export default page().render(function ArticlePage() {
                         <CsrfInput />
                         <input type='hidden' name='intent' value='delete-comment' />
                         <input type='hidden' name='commentId' value={comment.id} />
-                        <button type='submit' aria-label='Delete comment' style={{ border: 0, background: 'none', padding: 0, color: 'inherit' }}>
+                        <button
+                          type='submit'
+                          aria-label='Delete comment'
+                          style={{ border: 0, background: 'none', padding: 0, color: 'inherit' }}
+                        >
                           <i className='ion-trash-a' />
                         </button>
                       </form>

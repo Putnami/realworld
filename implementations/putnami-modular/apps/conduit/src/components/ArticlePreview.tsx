@@ -2,12 +2,20 @@ import { CsrfInput } from '@putnami/web';
 import { avatar, formatDate } from '../lib/format';
 import type { ArticleView } from '../lib/types';
 
-export function ArticlePreview({ article, returnTo, signedIn }: { article: ArticleView; returnTo: string; signedIn: boolean }) {
+export function ArticlePreview({
+  article,
+  returnTo,
+  signedIn,
+}: {
+  article: ArticleView;
+  returnTo: string;
+  signedIn: boolean;
+}) {
   return (
     <div className='article-preview'>
       <div className='article-meta'>
         <a href={`/profile/${article.author.username}`}>
-          <img src={avatar(article.author.image)} alt='' />
+          <img src={avatar(article.author.image)} alt='' width={32} height={32} />
         </a>
         <div className='info'>
           <a href={`/profile/${article.author.username}`} className='author'>

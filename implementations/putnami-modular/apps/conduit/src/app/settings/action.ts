@@ -18,7 +18,12 @@ export default action()
     const form = (await ctx.body<SettingsForm>()) ?? {};
     if (form.intent === 'logout') return redirectWithCookie('/', clearSessionCookie());
     const userId = requireViewerOrLogin(ctx);
-    const patch: UserPatch = { image: form.image ?? '', username: form.username, bio: form.bio ?? '', email: form.email };
+    const patch: UserPatch = {
+      image: form.image ?? '',
+      username: form.username,
+      bio: form.bio ?? '',
+      email: form.email,
+    };
     if (form.password) patch.password = form.password;
     try {
       const session = await identity.update(userId, patch);
@@ -27,4 +32,3 @@ export default action()
       return invalid({ errors: formErrors(error) });
     }
   });
-

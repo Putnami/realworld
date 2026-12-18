@@ -1,6 +1,6 @@
 import { DomainError } from 'kernel';
-import { TokenService } from './token.service';
-import { UsersRepository } from './users.repository';
+import type { TokenService } from './token.service';
+import type { UsersRepository } from './users.repository';
 import type { UserRow } from './users.table';
 
 /** A user as other domains and the application see it: never the password hash. */
@@ -90,7 +90,8 @@ export class IdentityService {
     }
     if ('password' in patch) {
       const password = required(patch.password, 'password');
-      if (password.length < MIN_PASSWORD) throw DomainError.invalid('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
+      if (password.length < MIN_PASSWORD)
+        throw DomainError.invalid('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
       fields.passwordHash = await Bun.password.hash(password);
     }
     if ('bio' in patch) fields.bio = optional(patch.bio, 'bio');

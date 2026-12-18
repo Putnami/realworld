@@ -73,3 +73,27 @@ CLI `putnami 0.7.2-20261218162135-a9356ad1d` (canary). Times are UTC.
 - Cost: 3 turns, 4 minutes
 - Workaround: run the executable from `apps/conduit/`, where the build left `.gen/public`.
 - Suggested fix: print the executable's path at the end of a `--compile` build; resolve `.gen/public` beside the executable (or embed the assets) and fail at startup, not per request, when the folder is missing.
+
+## F10: the test type-check reads `playwright.config.ts` although the project's tsconfig `include` leaves it out
+- When: 17:04 (turn ~112)
+- Category: tooling
+- What happened: `putnami test --projects conduit` failed in `test~types` with `playwright.config.ts:5 ... index signature` and `../../../../specs/e2e/playwright.base.ts:1: Cannot find module '@playwright/test'`. The tsconfig's `include` lists only `src/` and `test/`; adding `"exclude": ["playwright.config.ts"]` changed nothing. The E2E config has to sit in the implementation and import the shared base from `specs/e2e/`, a folder with no `node_modules`.
+- Cost: 3 turns, 4 minutes
+- Workaround: `compilerOptions.paths: { "@playwright/test": ["./node_modules/@playwright/test"] }` in the app's tsconfig, so the file type-checks.
+- Suggested fix: honor the tsconfig `include`/`exclude` in `test~types`, or document which files it checks and how to leave one out.
+
+## F11: `putnami lint` rewrites files, a vendored stylesheet included
+- When: 17:05 (turn ~116)
+- Category: tooling
+- What happened: the first `putnami lint` ran the formatter in write mode ("lint --fix rewrote 2 files in articles; review the change and commit it") and reformatted `apps/conduit/public/styles.css`, the RealWorld theme copied byte for byte (1310 lines changed), then failed on its `!important` rules. A check command that edits the tree, vendored files included, is a surprise.
+- Cost: 2 turns, 3 minutes
+- Workaround: restored the file and added `"includes": ["**", "!**/public"]` to `biome.json`.
+- Suggested fix: leave `public/` (static assets) out of the default Biome scope, and keep `lint` read-only unless `--fix` is given, or say on the first line that it writes.
+
+## F12: no rule says which project may depend on which, and `deps add` writes a cycle before refusing it
+- When: 17:08 (turn ~124)
+- Category: missing-feature
+- What happened: the brief asks to enforce the domain boundaries with what the workspace offers. What holds: an import of a project that is not declared fails to resolve (`Cannot find module 'comments'`, isolated installs), a deep import fails once each domain's `package.json` has `"exports": {".": "./src/index.ts"}`, and repositories are `visibility: 'private'` in their module. What is missing: a rule on the allowed edges (tags exist, `putnami projects tag`, but nothing reads them as constraints, as Nx's module boundaries do), so `putnami deps add comments --projects profiles` is accepted. It edits the manifest, then warns "dependency cycle detected: /domains/articles → /domains/profiles → /domains/comments → /domains/articles" and leaves the workspace index stale until the edge is removed by hand. The docs index (putnami.dev/llms.txt) has "Architecture rules" only for ArchUnit, deptrac and import-linter reports.
+- Cost: 4 turns, 5 minutes to find out
+- Workaround: `exports` in each domain manifest, declared edges only, private repositories; the allowed graph is written in `REPORT.md`, not checked.
+- Suggested fix: refuse a `deps add` that closes a cycle before editing the manifest; add a tag-based dependency rule (`"dependsOn": { "domain": ["domain", "kernel"] }`) that `putnami lint` checks.

@@ -8,5 +8,8 @@
     "@putnami/database": "catalog:",
     "@putnami/runtime": "catalog:",
     "kernel": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }

@@ -1,7 +1,12 @@
 import { Marked } from 'marked';
 
 const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 const SAFE_URL = /^(https?:|mailto:|\/|#)/i;
 
@@ -13,7 +18,9 @@ const marked = new Marked({
       return escapeHtml(text);
     },
     link({ href, text }) {
-      return SAFE_URL.test(href) ? `<a href="${escapeHtml(href)}" rel="nofollow noopener">${escapeHtml(text)}</a>` : escapeHtml(text);
+      return SAFE_URL.test(href)
+        ? `<a href="${escapeHtml(href)}" rel="nofollow noopener">${escapeHtml(text)}</a>`
+        : escapeHtml(text);
     },
     image({ href, text }) {
       return SAFE_URL.test(href) ? `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}">` : escapeHtml(text);

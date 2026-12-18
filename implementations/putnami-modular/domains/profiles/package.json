@@ -9,5 +9,8 @@
     "@putnami/runtime": "catalog:",
     "identity": "workspace:*",
     "kernel": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }

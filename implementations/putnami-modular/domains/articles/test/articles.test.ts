@@ -3,7 +3,7 @@ import { composeModules } from '@putnami/application';
 import { createTestApp, type TestApp } from '@putnami/application/testing';
 import { provision, sql } from '@putnami/database';
 import { IdentityService, identityModule } from 'identity';
-import { DomainError, pageRequest } from 'kernel';
+import { type DomainError, pageRequest } from 'kernel';
 import { ProfileService, profilesModule } from 'profiles';
 import { ArticleService, articlesModule } from '../src';
 
@@ -16,7 +16,10 @@ let articles: ArticleService;
 beforeAll(async () => {
   db = await provision({ sources: [] });
   testApp = await createTestApp({
-    plugins: [sql({ autoApply: true }), composeModules([identityModule(), profilesModule(), articlesModule()], { name: 'test' })],
+    plugins: [
+      sql({ autoApply: true }),
+      composeModules([identityModule(), profilesModule(), articlesModule()], { name: 'test' }),
+    ],
   });
   const container = testApp.app.getActiveContext()!;
   identity = container.get(IdentityService);
@@ -34,12 +37,21 @@ const user = async () => {
   return identity.register({ username: name, email: `${name}@example.com`, password: 'password123' });
 };
 
-const fail = (p: Promise<unknown>) => p.then(() => undefined, (e) => e as DomainError);
+const fail = (p: Promise<unknown>) =>
+  p.then(
+    () => undefined,
+    (e) => e as DomainError,
+  );
 
 describe('articles', () => {
   it('creates an article with its tags in order and lists it without its body', async () => {
     const author = await user();
-    const created = await articles.create(author.id, { title: 'Hello World', description: 'd', body: 'b', tagList: ['zeta', 'alpha'] });
+    const created = await articles.create(author.id, {
+      title: 'Hello World',
+      description: 'd',
+      body: 'b',
+      tagList: ['zeta', 'alpha'],
+    });
     expect(created.slug).toStartWith('hello-world-');
     expect(created.tagList).toEqual(['zeta', 'alpha']);
     expect(created.author.username).toBe(author.username);

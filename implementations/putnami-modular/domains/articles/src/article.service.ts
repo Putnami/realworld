@@ -1,6 +1,6 @@
 import { DomainError, type Page, type PageRequest } from 'kernel';
-import { type Profile, ProfileService } from 'profiles';
-import { type ArticleRecord, ArticlesRepository } from './articles.repository';
+import type { Profile, ProfileService } from 'profiles';
+import type { ArticleRecord, ArticlesRepository } from './articles.repository';
 
 export interface Article {
   slug: string;
@@ -57,7 +57,10 @@ export class ArticleService {
     const description = required(input.description, 'description');
     const body = required(input.body, 'body');
     const tags = tagList(input.tagList ?? []);
-    const id = await this.articles.insert({ slug: await this.freshSlug(title), title, description, body, authorId }, tags);
+    const id = await this.articles.insert(
+      { slug: await this.freshSlug(title), title, description, body, authorId },
+      tags,
+    );
     return this.byId(id, authorId);
   }
 
@@ -155,7 +158,12 @@ export class ArticleService {
       rows.map((row) => row.authorId),
       viewerId,
     );
-    const favorited = viewerId ? await this.articles.favoritedAmong(viewerId, rows.map((row) => row.id)) : new Set<number>();
+    const favorited = viewerId
+      ? await this.articles.favoritedAmong(
+          viewerId,
+          rows.map((row) => row.id),
+        )
+      : new Set<number>();
     return rows.map((row) => ({
       slug: row.slug,
       title: row.title,

@@ -37,7 +37,11 @@ const user = async () => {
   const name = Math.random().toString(36).slice(2, 10);
   return identity.register({ username: name, email: `${name}@example.com`, password: 'password123' });
 };
-const fail = (p: Promise<unknown>) => p.then(() => undefined, (e) => e as DomainError);
+const fail = (p: Promise<unknown>) =>
+  p.then(
+    () => undefined,
+    (e) => e as DomainError,
+  );
 
 it('adds, lists and deletes comments, the author only', async () => {
   const [author, other] = [await user(), await user()];
@@ -47,7 +51,7 @@ it('adds, lists and deletes comments, the author only', async () => {
   expect((await comments.list(slug)).map((c) => c.body)).toEqual(['Second', 'First']);
   expect((await fail(comments.add(author.id, slug, { body: ' ' })))?.detail).toBe("can't be blank");
   expect((await fail(comments.delete(other.id, slug, first.id)))?.kind).toBe('forbidden');
-  expect((await fail(comments.delete(author.id, slug, 99999)))?.field).toBe('comment');
+  expect((await fail(comments.delete(author.id, slug, 99_999)))?.field).toBe('comment');
   await comments.delete(author.id, slug, first.id);
   expect((await comments.list(slug)).length).toBe(1);
 });

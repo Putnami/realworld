@@ -7,7 +7,8 @@ export class FollowsRepository extends Repository<typeof FollowsTable> {
   }
 
   async follow(followerId: number, followingId: number): Promise<void> {
-    await this.sql`INSERT INTO follows (follower_id, following_id) VALUES (${followerId}, ${followingId}) ON CONFLICT DO NOTHING`;
+    await this
+      .sql`INSERT INTO follows (follower_id, following_id) VALUES (${followerId}, ${followingId}) ON CONFLICT DO NOTHING`;
   }
 
   async unfollow(followerId: number, followingId: number): Promise<void> {
@@ -25,7 +26,9 @@ export class FollowsRepository extends Repository<typeof FollowsTable> {
 
   async followedBy(followerId: number): Promise<number[]> {
     const conn = await this.conn('read');
-    const rows = await conn<{ followingId: number }[]>`SELECT following_id FROM follows WHERE follower_id = ${followerId}`;
+    const rows = await conn<
+      { followingId: number }[]
+    >`SELECT following_id FROM follows WHERE follower_id = ${followerId}`;
     return rows.map((row) => row.followingId);
   }
 }

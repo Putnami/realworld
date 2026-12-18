@@ -28,7 +28,10 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
     super(ArticlesTable);
   }
 
-  async insert(row: { slug: string; title: string; description: string; body: string; authorId: number }, tags: string[]): Promise<number> {
+  async insert(
+    row: { slug: string; title: string; description: string; body: string; authorId: number },
+    tags: string[],
+  ): Promise<number> {
     const [created] = await this.sql<{ id: number }[]>`
       INSERT INTO articles (slug, title, description, body, author_id)
       VALUES (${row.slug}, ${row.title}, ${row.description}, ${row.body}, ${row.authorId})
@@ -38,7 +41,11 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
     return id;
   }
 
-  async patch(id: number, fields: { slug?: string; title?: string; description?: string; body?: string }, tags?: string[]): Promise<void> {
+  async patch(
+    id: number,
+    fields: { slug?: string; title?: string; description?: string; body?: string },
+    tags?: string[],
+  ): Promise<void> {
     const keys = Object.keys(fields) as (keyof typeof fields)[];
     if (keys.length > 0) {
       await this.sql`UPDATE articles SET ${this.sql(fields, ...keys)}, updated_at = clock_timestamp() WHERE id = ${id}`;
@@ -54,7 +61,9 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
 
   async idBySlug(slug: string): Promise<{ id: number; authorId: number } | undefined> {
     const conn = await this.conn('read');
-    const [row] = await conn<{ id: number; authorId: number }[]>`SELECT id, author_id FROM articles WHERE slug = ${slug}`;
+    const [row] = await conn<
+      { id: number; authorId: number }[]
+    >`SELECT id, author_id FROM articles WHERE slug = ${slug}`;
     return row;
   }
 
@@ -122,7 +131,8 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
   private async replaceTags(articleId: number, tags: string[]): Promise<void> {
     await this.sql`DELETE FROM article_tags WHERE article_id = ${articleId}`;
     for (const [position, tag] of tags.entries()) {
-      await this.sql`INSERT INTO article_tags (article_id, tag, position) VALUES (${articleId}, ${tag}, ${position}) ON CONFLICT DO NOTHING`;
+      await this
+        .sql`INSERT INTO article_tags (article_id, tag, position) VALUES (${articleId}, ${tag}, ${position}) ON CONFLICT DO NOTHING`;
     }
   }
 }

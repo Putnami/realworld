@@ -14,7 +14,9 @@ let profiles: ProfileService;
 beforeAll(async () => {
   // An empty isolated database: each module applies its own migrations at start, as in the application.
   db = await provision({ sources: [] });
-  testApp = await createTestApp({ plugins: [sql({ autoApply: true }), composeModules([identityModule(), profilesModule()], { name: 'test' })] });
+  testApp = await createTestApp({
+    plugins: [sql({ autoApply: true }), composeModules([identityModule(), profilesModule()], { name: 'test' })],
+  });
   const container = testApp.app.getActiveContext()!;
   identity = container.get(IdentityService);
   profiles = container.get(ProfileService);

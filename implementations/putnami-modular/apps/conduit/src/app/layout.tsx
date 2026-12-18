@@ -45,7 +45,7 @@ export default layout().render(function RootLayout() {
                   &nbsp;Settings
                 </NavLink>
                 <NavLink href={`/profile/${viewer.username}`} current={pathname}>
-                  <img src={avatar(viewer.image)} className='user-pic' alt='' />
+                  <img src={avatar(viewer.image)} className='user-pic' alt='' width={26} height={26} />
                   {viewer.username}
                 </NavLink>
               </>

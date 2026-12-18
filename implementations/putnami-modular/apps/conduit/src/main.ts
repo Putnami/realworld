@@ -1,4 +1,13 @@
-import { api, application, authenticate, composeModules, hmacJwtStrategy, http, logger, staticFiles } from '@putnami/application';
+import {
+  api,
+  application,
+  authenticate,
+  composeModules,
+  hmacJwtStrategy,
+  http,
+  logger,
+  staticFiles,
+} from '@putnami/application';
 import { sql } from '@putnami/database';
 import { useConfig } from '@putnami/runtime';
 import { react } from '@putnami/web';

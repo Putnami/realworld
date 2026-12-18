@@ -26,7 +26,12 @@ export class TokenService {
 
   sign(user: { id: number; username: string }): string {
     const now = Math.floor(Date.now() / 1000);
-    const claims: TokenClaims = { sub: String(user.id), username: user.username, iat: now, exp: now + useConfig(JwtConfig).ttlSeconds };
+    const claims: TokenClaims = {
+      sub: String(user.id),
+      username: user.username,
+      iat: now,
+      exp: now + useConfig(JwtConfig).ttlSeconds,
+    };
     const head = b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const body = b64(JSON.stringify(claims));
     const sig = createHmac('sha256', this.secret).update(`${head}.${body}`).digest('base64url');

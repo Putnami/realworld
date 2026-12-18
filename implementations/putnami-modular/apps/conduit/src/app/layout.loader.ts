@@ -13,6 +13,8 @@ export default loader()
     const id = viewerId(ctx);
     const session = id ? await identity.current(id) : undefined;
     return {
-      viewer: session ? { username: session.username, email: session.email, bio: session.bio, image: session.image } : null,
+      viewer: session
+        ? { username: session.username, email: session.email, bio: session.bio, image: session.image }
+        : null,
     };
   });

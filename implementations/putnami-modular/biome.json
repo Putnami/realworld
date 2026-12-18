@@ -8,7 +8,11 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "maxSize": 1048576
+    "maxSize": 1048576,
+    "includes": [
+      "**",
+      "!**/public"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -103,7 +107,11 @@
           "level": "warn",
           "options": {
             "requireAscii": true,
-            "filenameCases": ["camelCase", "PascalCase", "kebab-case"]
+            "filenameCases": [
+              "camelCase",
+              "PascalCase",
+              "kebab-case"
+            ]
           }
         },
         "useNamingConvention": "off",
@@ -272,7 +280,13 @@
           "level": "on",
           "options": {
             "identifierOrder": "natural",
-            "groups": [":BUN:", ":NODE:", ":PACKAGE:", ":ALIAS:", ":PATH:"]
+            "groups": [
+              ":BUN:",
+              ":NODE:",
+              ":PACKAGE:",
+              ":ALIAS:",
+              ":PATH:"
+            ]
           }
         }
       }
@@ -280,7 +294,9 @@
   },
   "overrides": [
     {
-      "includes": ["**/package.json"],
+      "includes": [
+        "**/package.json"
+      ],
       "json": {
         "formatter": {
           "expand": "always"
@@ -288,7 +304,11 @@
       }
     },
     {
-      "includes": ["**/schema/openapi.json", "**/schema/http-routes.json", "**/specs.baseline.json"],
+      "includes": [
+        "**/schema/openapi.json",
+        "**/schema/http-routes.json",
+        "**/specs.baseline.json"
+      ],
       "json": {
         "formatter": {
           "expand": "always"
@@ -296,7 +316,9 @@
       }
     },
     {
-      "includes": ["**/*.golden.json"],
+      "includes": [
+        "**/*.golden.json"
+      ],
       "json": {
         "formatter": {
           "expand": "always"
@@ -304,7 +326,11 @@
       }
     },
     {
-      "includes": ["**/*.test.ts", "**/*.spec.ts", "**/__tests__/**"],
+      "includes": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/__tests__/**"
+      ],
       "linter": {
         "rules": {
           "complexity": {
@@ -314,7 +340,9 @@
       }
     },
     {
-      "includes": ["**/*.ts"],
+      "includes": [
+        "**/*.ts"
+      ],
       "linter": {
         "rules": {
           "correctness": {

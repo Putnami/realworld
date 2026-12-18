@@ -1,6 +1,6 @@
-import { IdentityService } from 'identity';
+import type { IdentityService } from 'identity';
 import { DomainError } from 'kernel';
-import { FollowsRepository } from './follows.repository';
+import type { FollowsRepository } from './follows.repository';
 
 /** A user as another user sees them. */
 export interface Profile {

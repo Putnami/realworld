@@ -9,7 +9,11 @@ export interface Page<T> {
 }
 
 /** Normalizes a limit and an offset read from a query string or a form. */
-export function pageRequest(limit?: number | string | null, offset?: number | string | null, defaultLimit = 20): PageRequest {
+export function pageRequest(
+  limit?: number | string | null,
+  offset?: number | string | null,
+  defaultLimit = 20,
+): PageRequest {
   const l = Number(limit);
   const o = Number(offset);
   return {

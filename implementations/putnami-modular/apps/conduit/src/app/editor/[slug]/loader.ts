@@ -13,5 +13,7 @@ export default loader()
     const article = await notFoundOn(articles.get(ctx.params.slug, userId));
     const ref = await articles.resolve(ctx.params.slug);
     if (ref.authorId !== userId) throw new ForbiddenException('Only the author edits an article');
-    return { article: { title: article.title, description: article.description, body: article.body, tagList: article.tagList } };
+    return {
+      article: { title: article.title, description: article.description, body: article.body, tagList: article.tagList },
+    };
   });

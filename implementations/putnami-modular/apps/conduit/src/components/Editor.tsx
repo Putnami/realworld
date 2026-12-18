@@ -28,6 +28,8 @@ export function Editor({ initial }: { initial: EditorValues }) {
     setDraft('');
   };
 
+  const removeTag = (tag: string) => setTags(tags.filter((t) => t !== tag));
+
   return (
     <div className='editor-page'>
       <div className='container page'>
@@ -39,13 +41,31 @@ export function Editor({ initial }: { initial: EditorValues }) {
               <input type='hidden' name='tags' value={JSON.stringify(tags)} />
               <fieldset>
                 <fieldset className='form-group'>
-                  <input type='text' className='form-control form-control-lg' name='title' placeholder='Article Title' defaultValue={values.title} />
+                  <input
+                    type='text'
+                    className='form-control form-control-lg'
+                    name='title'
+                    placeholder='Article Title'
+                    defaultValue={values.title}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
-                  <input type='text' className='form-control' name='description' placeholder="What's this article about?" defaultValue={values.description} />
+                  <input
+                    type='text'
+                    className='form-control'
+                    name='description'
+                    placeholder="What's this article about?"
+                    defaultValue={values.description}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
-                  <textarea className='form-control' rows={8} name='body' placeholder='Write your article (in markdown)' defaultValue={values.body} />
+                  <textarea
+                    className='form-control'
+                    rows={8}
+                    name='body'
+                    placeholder='Write your article (in markdown)'
+                    defaultValue={values.body}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
                   <input
@@ -65,7 +85,15 @@ export function Editor({ initial }: { initial: EditorValues }) {
                   <div className='tag-list'>
                     {tags.map((tag) => (
                       <span key={tag} className='tag-default tag-pill'>
-                        <i className='ion-close-round' onClick={() => setTags(tags.filter((t) => t !== tag))} /> {tag}
+                        <button
+                          type='button'
+                          aria-label={`Remove tag ${tag}`}
+                          onClick={() => removeTag(tag)}
+                          style={{ border: 0, background: 'none', padding: 0, color: 'inherit' }}
+                        >
+                          <i className='ion-close-round' />
+                        </button>{' '}
+                        {tag}
                       </span>
                     ))}
                   </div>

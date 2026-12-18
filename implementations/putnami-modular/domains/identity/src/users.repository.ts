@@ -40,7 +40,10 @@ export class UsersRepository extends Repository<typeof UsersTable> {
     return rows.map(normalize);
   }
 
-  async patch(id: number, fields: Partial<Pick<UserRow, 'username' | 'email' | 'passwordHash' | 'bio' | 'image'>>): Promise<UserRow> {
+  async patch(
+    id: number,
+    fields: Partial<Pick<UserRow, 'username' | 'email' | 'passwordHash' | 'bio' | 'image'>>,
+  ): Promise<UserRow> {
     const keys = Object.keys(fields) as (keyof typeof fields)[];
     if (keys.length > 0) {
       await this.sql`UPDATE users SET ${this.sql(fields, ...keys)} WHERE id = ${id}`;

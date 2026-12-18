@@ -11,5 +11,8 @@
     "identity": "workspace:*",
     "kernel": "workspace:*",
     "profiles": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }

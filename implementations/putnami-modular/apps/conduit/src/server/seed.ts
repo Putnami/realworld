@@ -48,10 +48,10 @@ export class DemoSeed implements Plugin {
     const john = await identity.register({ username: 'johndoe', email: 'john@example.com', password: 'password123' });
     await identity.update(john.id, { bio: 'I write about the RealWorld project.' });
     const jane = await identity.register({ username: 'janedoe', email: 'jane@example.com', password: 'password123' });
-    const [first, ...rest] = DEMO_ARTICLES;
-    const welcome = await articles.create(jane.id, first!);
-    for (const article of rest) await articles.create(john.id, article);
-    await comments.add(john.id, welcome.slug, { body: 'Glad to be here!' });
+    const [welcome] = await Promise.all(
+      DEMO_ARTICLES.map((article, i) => articles.create(i === 0 ? jane.id : john.id, article)),
+    );
+    if (welcome) await comments.add(john.id, welcome.slug, { body: 'Glad to be here!' });
     await profiles.follow(jane.id, 'johndoe');
     useLogger('seed').info('demo data created', { users: 2, articles: DEMO_ARTICLES.length });
   }
