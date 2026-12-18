@@ -1,6 +1,7 @@
 import { redirect } from '@putnami/application';
 import { action, invalid } from '@putnami/web';
 import { ArticleService } from 'articles';
+import { BookmarkService } from 'bookmarks';
 import { CommentService } from 'comments';
 import { ProfileService } from 'profiles';
 import { formErrors, requireViewerOrLogin } from '../../../server/session';
@@ -15,8 +16,8 @@ interface ArticleForm {
 /** Every button of the article page posts here and names its intent. */
 export default action()
   .params({ slug: String })
-  .inject({ articles: ArticleService, comments: CommentService, profiles: ProfileService })
-  .handle(async ({ articles, comments, profiles }, ctx) => {
+  .inject({ articles: ArticleService, bookmarks: BookmarkService, comments: CommentService, profiles: ProfileService })
+  .handle(async ({ articles, bookmarks, comments, profiles }, ctx) => {
     const userId = requireViewerOrLogin(ctx);
     const slug = ctx.params.slug;
     const form = (await ctx.body<ArticleForm>()) ?? {};
@@ -29,6 +30,12 @@ export default action()
           return back();
         case 'unfavorite':
           await articles.unfavorite(userId, slug);
+          return back();
+        case 'bookmark':
+          await bookmarks.add(userId, slug);
+          return back();
+        case 'unbookmark':
+          await bookmarks.remove(userId, slug);
           return back();
         case 'follow':
           await profiles.follow(userId, form.username ?? '');

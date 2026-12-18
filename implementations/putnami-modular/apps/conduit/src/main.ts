@@ -12,6 +12,7 @@ import { sql } from '@putnami/database';
 import { useConfig } from '@putnami/runtime';
 import { react } from '@putnami/web';
 import { articlesModule } from 'articles';
+import { bookmarksModule } from 'bookmarks';
 import { commentsModule } from 'comments';
 import { identityModule, JwtConfig } from 'identity';
 import { profilesModule } from 'profiles';
@@ -25,7 +26,9 @@ import { demoSeed } from './server/seed';
  * services.
  */
 export const domains = () =>
-  composeModules([identityModule(), profilesModule(), articlesModule(), commentsModule()], { name: 'conduit' });
+  composeModules([identityModule(), profilesModule(), articlesModule(), commentsModule(), bookmarksModule()], {
+    name: 'conduit',
+  });
 
 /** The default policy, opened to the theme's icon and font stylesheets and to avatar images on any HTTPS host. */
 const contentSecurityPolicy = [

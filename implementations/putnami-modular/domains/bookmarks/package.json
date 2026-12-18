@@ -1,0 +1,19 @@
+{
+  "name": "bookmarks",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "@putnami/application": "catalog:",
+    "@putnami/database": "catalog:",
+    "articles": "workspace:*",
+    "kernel": "workspace:*"
+  },
+  "devDependencies": {
+    "identity": "workspace:*",
+    "profiles": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

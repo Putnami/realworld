@@ -15,6 +15,7 @@
     "domains/profiles",
     "domains/articles",
     "domains/comments",
-    "domains/kernel"
+    "domains/kernel",
+    "domains/bookmarks"
   ]
 }

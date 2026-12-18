@@ -97,3 +97,27 @@ CLI `putnami 0.7.2-20261218162135-a9356ad1d` (canary). Times are UTC.
 - Cost: 4 turns, 5 minutes to find out
 - Workaround: `exports` in each domain manifest, declared edges only, private repositories; the allowed graph is written in `REPORT.md`, not checked.
 - Suggested fix: refuse a `deps add` that closes a cycle before editing the manifest; add a tag-based dependency rule (`"dependsOn": { "domain": ["domain", "kernel"] }`) that `putnami lint` checks.
+
+## E1: a repository method named `exists` clashes with the base `Repository.exists`
+- When: 17:09 (turn ~150)
+- Category: convention
+- What happened: `BookmarksRepository.exists(userId, articleId)` failed the type-check: "Property 'exists' ... is not assignable to the same property in base type 'Repository<...>'" and "must have an 'override' modifier". The base class has `exists(keys)`. The message was clear.
+- Cost: 1 turn, 1 minute
+- Workaround: renamed it `isBookmarked`.
+- Suggested fix: none needed beyond the `AI.md` table, which lists `exists`; a custom repository could note which names the base class takes.
+
+## E2: `--impacted` selects every project when the repository has no trunk ref
+- When: 17:10 (turn ~154)
+- Category: tooling
+- What happened: `putnami lint,test,build --impacted --dry-run` printed "could not compute the change set (resolve git baseline: no explicit baseline, origin/HEAD, origin/main, origin/master, local main/master, or usable upstream tracking ref was found ...) — selecting EVERY project". This fork's default branch is not `main` and the work branch tracks itself. The message names the fix: `--baseline HEAD` then selected 2 projects (bookmarks, conduit) and 5 dependency builds.
+- Cost: 1 turn
+- Workaround: `--baseline HEAD` before committing.
+- Suggested fix: for uncommitted work, default to `HEAD` when no trunk is found, which is what "before you commit" means.
+
+## E3: the dry run cannot say which tasks the cache will serve
+- When: 17:10 (turn ~155)
+- Category: tooling
+- What happened: of the 35 planned jobs, the dry run marked 31 `UNKNOWN: depends on bookmarks lint~check` (or "on the build stamps this run rewrites first") and 4 `NO-CACHE`; the real run then served 5 from the cache (the upstream domains' `build~generate`). The AGENTS.md promises the dry run shows "which of its tasks the cache serves".
+- Cost: none (information only)
+- Workaround: read the cache line of the real run.
+- Suggested fix: compute the keys of tasks whose inputs do not depend on a task of the run (the upstream `generate` steps here) and mark them `CACHED`.

@@ -1,0 +1,10 @@
+import { endpoint } from '@putnami/application';
+import { BookmarkService } from 'bookmarks';
+import { requireViewer } from '../../../../server/auth';
+
+export default endpoint()
+  .params({ slug: String })
+  .inject({ bookmarks: BookmarkService })
+  .handle(async (ctx) => {
+    await ctx.deps.bookmarks.remove(requireViewer(ctx), ctx.params.slug);
+  });

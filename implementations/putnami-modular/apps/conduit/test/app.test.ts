@@ -67,6 +67,24 @@ describe('API', () => {
     expect((await testApp.fetch(`/api/articles/${article.slug}/comments`)).status).toBe(404);
   });
 
+  it('keeps bookmarks private and out of the article object', async () => {
+    const { token } = await register();
+    const created = await testApp.fetch(
+      '/api/articles',
+      json({ article: { title: 'Later', description: 'd', body: 'b' } }, token),
+    );
+    const { article } = (await created.json()) as { article: { slug: string } };
+    const marked = await testApp.fetch(`/api/articles/${article.slug}/bookmark`, json({}, token));
+    expect(marked.status).toBe(200);
+    const list = await testApp.fetch('/api/user/bookmarks', { headers: { Authorization: `Token ${token}` } });
+    expect(((await list.json()) as { articlesCount: number }).articlesCount).toBe(1);
+    const other = await register();
+    const theirs = await testApp.fetch('/api/user/bookmarks', { headers: { Authorization: `Token ${other.token}` } });
+    expect(((await theirs.json()) as { articlesCount: number }).articlesCount).toBe(0);
+    const single = (await (await testApp.fetch(`/api/articles/${article.slug}`)).json()) as { article: object };
+    expect('bookmarked' in single.article).toBe(false);
+  });
+
   it('serves the seeded demo user', async () => {
     const res = await testApp.fetch('/api/profiles/johndoe');
     expect(res.status).toBe(200);

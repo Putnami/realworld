@@ -4,6 +4,7 @@
   "workspaces": [
     "apps/conduit",
     "domains/articles",
+    "domains/bookmarks",
     "domains/comments",
     "domains/identity",
     "domains/kernel",

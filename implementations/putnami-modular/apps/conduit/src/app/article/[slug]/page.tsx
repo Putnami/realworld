@@ -5,12 +5,22 @@ import { avatar, formatDate } from '../../../lib/format';
 import type { FormFailure } from '../../../lib/types';
 import type { ArticlePageData } from './loader';
 
-function Intent({ intent, children, className }: { intent: string; children: React.ReactNode; className: string }) {
+function Intent({
+  intent,
+  children,
+  className,
+  testId,
+}: {
+  intent: string;
+  children: React.ReactNode;
+  className: string;
+  testId?: string;
+}) {
   return (
     <form method='post' style={{ display: 'inline' }}>
       <CsrfInput />
       <input type='hidden' name='intent' value={intent} />
-      <button type='submit' className={className}>
+      <button type='submit' className={className} data-testid={testId}>
         {children}
       </button>
     </form>
@@ -18,7 +28,7 @@ function Intent({ intent, children, className }: { intent: string; children: Rea
 }
 
 export default page().render(function ArticlePage() {
-  const { article, comments, viewer } = useLoaderData<ArticlePageData>();
+  const { article, comments, viewer, bookmarked } = useLoaderData<ArticlePageData>();
   const result = useActionData<unknown, FormFailure>();
   const path = `/article/${article.slug}`;
   const own = viewer?.username === article.author.username;
@@ -58,6 +68,18 @@ export default page().render(function ArticlePage() {
                   <i className='ion-heart' />
                   &nbsp; {article.favorited ? 'Unfavorite Article' : 'Favorite Article'}{' '}
                   <span className='counter'>({article.favoritesCount})</span>
+                </Intent>
+              </>
+            ) : null}
+            {viewer ? (
+              <>
+                &nbsp;&nbsp;
+                <Intent
+                  intent={bookmarked ? 'unbookmark' : 'bookmark'}
+                  className={`btn btn-sm ${bookmarked ? 'btn-secondary' : 'btn-outline-secondary'}`}
+                  testId='bookmark-button'
+                >
+                  {bookmarked ? 'Unbookmark' : 'Bookmark'}
                 </Intent>
               </>
             ) : null}

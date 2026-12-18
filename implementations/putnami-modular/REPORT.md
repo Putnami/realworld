@@ -192,3 +192,89 @@ Gain:
 Nothing in the brief. `window.__conduit_debug__` is exposed (from
 `public/conduit-debug.js`), with `getToken()` returning `null` because the
 token stays in its httpOnly cookie; the suite only reads it in `spa` mode.
+
+## Evolution: article bookmarks
+
+Done: `evolution/bookmarks.hurl` passes (22 requests), `evolution/bookmarks.spec.ts`
+passes (2 tests, `apps/conduit/playwright.evolution.config.ts`), and the full
+Hurl (13/13), E2E (92 passed, 48 skipped, 0 failed), lint, tests and build
+pass again, against the recompiled production executable.
+
+### Timeline (UTC)
+
+| Checkpoint | Time | Elapsed |
+|---|---|---|
+| Start of the task | 17:08:12 | 0:00 |
+| First file edited (`putnami projects create bookmarks`, then its sources) | 17:08:25 | 0:13 |
+| Domain tests green (`bookmarks`) | 17:09:05 | 0:53 |
+| Hurl bookmarks green | 17:09:50 | 1:38 |
+| Bookmarks E2E green | 17:10:00 | 1:48 |
+| `putnami lint,test,build --impacted` green | 17:10:31 | 2:19 |
+| All suites green again (Hurl, E2E, bookmarks) | 17:13:31 | 5:19 |
+
+### Where the change went
+
+A new domain project, `bookmarks`, owns the `bookmarks` table, its migration,
+a private repository and the public `BookmarkService`. It requires
+`ArticleService` (to resolve a slug, to present the list through
+`articles.byIds`, and `onArticleDeleted` to drop the bookmarks of a deleted
+article). No other domain changed: the article object and every existing
+service stay as they were.
+
+| Project / folder | File | Lines (+/-) |
+|---|---|---|
+| `domains/bookmarks` (new) | `src/bookmarks.table.ts` | +34 |
+| | `src/bookmarks.repository.ts` | +41 |
+| | `src/bookmark.service.ts` | +41 |
+| | `src/module.ts`, `src/index.ts` | +15 |
+| | `test/bookmarks.test.ts` | +69 |
+| | `package.json`, `putnami.json`, `tsconfig.json`, `README.md`, `infra/requirements.json` (template, plus `exports`) | +55 |
+| `apps/conduit` API | `src/api/articles/[slug]/bookmark/post.ts`, `delete.ts`, `src/api/user/bookmarks/get.ts` | +32 |
+| `apps/conduit` pages | `src/app/bookmarks/page.tsx`, `loader.ts`, `action.ts` | +57 |
+| | `src/app/article/[slug]/page.tsx`, `loader.ts`, `action.ts` (button, state, intents) | +39 -7 |
+| | `src/app/layout.tsx` (navbar link) | +4 |
+| `apps/conduit` composition | `src/main.ts` (`bookmarksModule()`), `package.json` (dependency) | +5 -1 |
+| `apps/conduit` tests | `test/app.test.ts`, `playwright.evolution.config.ts` | +27 |
+| Workspace | `putnami.workspace.json`, `package.json` (written by `projects create`), `bun.lock` | generated |
+
+Hand-written: about 131 lines of domain code, 69 of domain test, 137 in the
+application (API, pages, composition) and 27 of test and config.
+
+### What the tooling re-ran
+
+Before the commit, `putnami lint,test,build --impacted --dry-run` selected
+every project, because the repository has no trunk ref (E2); with
+`--baseline HEAD`:
+
+```
+  --impacted: diffs against HEAD at e2c72c2 (from --baseline).
+  --impacted: bun.lock changed: @putnami/typescript attributes the change to 2 of the 7 project(s) it watches it for.
+  --impacted: package.json changed: @putnami/typescript attributes the change to 1 of the 7 project(s) it watches it for.
+  --impacted: putnami.workspace.json changed: @putnami/typescript attributes the change to 1 of the 7 project(s) it watches it for.
+putnami: dry-run mode — showing plan only
+  conduit      lint~format, lint~check, test~generate … test~test, build~generate … build~infra
+  bookmarks    lint~format, lint~check, test~*, build~*
+  articles, comments, identity, kernel, profiles   build~generate, test~generate (dependency builds)
+  35 jobs  ·  108 edges  ·  7 projects (2 selected · 5 dependency builds)
+  cache: 31 unknown until an upstream task runs · 4 no cache
+  by command: build 13, lint 4, test 18
+```
+
+(per-task lines condensed; each was `UNKNOWN: depends on bookmarks lint~check`
+or `NO-CACHE` for the test environment, E3).
+
+The real run, `putnami lint,test,build --impacted --baseline HEAD --enforce-coverage`:
+`28 succeeded, 5 cached` in 6.7 s; the cache served the five upstream
+`build~generate` tasks (kernel, identity, profiles, articles, comments); lint,
+type-check and tests ran for `bookmarks` (2 tests, 100 % coverage) and
+`conduit` (10 tests). None of the existing domain tests re-ran, which is right:
+nothing they depend on changed. "Change size against HEAD: 29 files +508 -9".
+
+Then, outside the Putnami cache: `putnami build --projects conduit --types --compile`
+(4.8 s), the Hurl suite (3 s), the E2E suite (2 min 48 s) and the bookmarks
+spec (3.4 s).
+
+### Existing tests that broke
+
+None. Two type errors in the new code on the way (E1 and a test typing), both
+caught by `putnami test` before anything ran.
