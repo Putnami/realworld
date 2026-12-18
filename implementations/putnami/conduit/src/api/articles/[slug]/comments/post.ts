@@ -8,6 +8,10 @@ export default apiEndpoint()
   .inject({ conduit: ConduitService })
   .handle(async (ctx) =>
     created({
-      comment: await ctx.deps.conduit.addComment(userIdOf(ctx.user), ctx.params.slug, envelope(await ctx.body(), 'comment')),
+      comment: await ctx.deps.conduit.addComment(
+        userIdOf(ctx.user),
+        ctx.params.slug,
+        envelope(await ctx.body(), 'comment'),
+      ),
     }),
   );

@@ -6,5 +6,7 @@ export default apiEndpoint()
   .secure()
   .inject({ conduit: ConduitService })
   .handle(async (ctx) =>
-    created({ article: await ctx.deps.conduit.createArticle(userIdOf(ctx.user), envelope(await ctx.body(), 'article')) }),
+    created({
+      article: await ctx.deps.conduit.createArticle(userIdOf(ctx.user), envelope(await ctx.body(), 'article')),
+    }),
   );

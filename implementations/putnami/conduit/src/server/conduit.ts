@@ -9,7 +9,11 @@ export class DomainError extends Error {
     readonly status: number,
     readonly errors: ErrorMap,
   ) {
-    super(Object.entries(errors).map(([k, v]) => `${k} ${v.join(', ')}`).join('; '));
+    super(
+      Object.entries(errors)
+        .map(([k, v]) => `${k} ${v.join(', ')}`)
+        .join('; '),
+    );
   }
 }
 
@@ -21,8 +25,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Input = Record<string, unknown> | undefined | null;
 
 const isBlank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
-const nullable = (value: unknown): string | null =>
-  typeof value === 'string' && value.trim() !== '' ? value : null;
+const nullable = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value : null);
 
 function slugify(title: string): string {
   const base = title

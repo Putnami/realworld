@@ -22,7 +22,11 @@ export async function signToken(user: { id: number; username: string }): Promise
   const payload = base64url(
     JSON.stringify({ sub: String(user.id), username: user.username, iat: now, exp: now + TOKEN_TTL_SECONDS }),
   );
-  const signature = await crypto.subtle.sign('HMAC', await hmacKey(jwtSecret()), encoder.encode(`${header}.${payload}`));
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    await hmacKey(jwtSecret()),
+    encoder.encode(`${header}.${payload}`),
+  );
   return `${header}.${payload}.${base64url(new Uint8Array(signature))}`;
 }
 

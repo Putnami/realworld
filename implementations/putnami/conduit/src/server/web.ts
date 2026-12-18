@@ -64,7 +64,8 @@ export async function attempt<T>(
 }
 
 /** Signs the browser in: the token goes in the httpOnly session cookie, never in the page. */
-export const signedIn = (token: string, to = '/') => HttpResponse.redirect(to, 303).pushHeader('Set-Cookie', sessionCookie(token));
+export const signedIn = (token: string, to = '/') =>
+  HttpResponse.redirect(to, 303).pushHeader('Set-Cookie', sessionCookie(token));
 
 export const signedOut = (to = '/') => HttpResponse.redirect(to, 303).pushHeader('Set-Cookie', clearSessionCookie());
 

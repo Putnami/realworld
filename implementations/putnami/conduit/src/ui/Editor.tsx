@@ -80,12 +80,14 @@ export function Editor({ initial }: { initial: EditorValues }) {
                   <div className='tag-list'>
                     {tags.map((tag) => (
                       <span key={tag} className='tag-default tag-pill'>
-                        <i
-                          className='ion-close-round'
-                          role='button'
+                        <button
+                          type='button'
+                          className='tag-remove'
                           aria-label={`Remove ${tag}`}
                           onClick={() => setTags(tags.filter((t) => t !== tag))}
-                        />{' '}
+                        >
+                          <i className='ion-close-round' />
+                        </button>{' '}
                         {tag}
                       </span>
                     ))}

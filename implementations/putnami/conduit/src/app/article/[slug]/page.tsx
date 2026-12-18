@@ -64,7 +64,7 @@ export default page().render(function ArticlePage() {
       <div className='container page'>
         <div className='row article-content'>
           <div className='col-md-12'>
-            {/* The markdown is rendered on the server with raw HTML escaped. */}
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: the server renders the markdown with raw HTML escaped and script URLs removed */}
             <div dangerouslySetInnerHTML={{ __html: html }} />
             <ul className='tag-list'>
               {article.tagList.map((tag) => (
@@ -118,7 +118,11 @@ export default page().render(function ArticlePage() {
                   </div>
                   <div className='card-footer'>
                     <Link to={profile} className='comment-author'>
-                      <img src={avatar(comment.author.image)} className='comment-author-img' alt={comment.author.username} />
+                      <img
+                        src={avatar(comment.author.image)}
+                        className='comment-author-img'
+                        alt={comment.author.username}
+                      />
                     </Link>
                     &nbsp;
                     <Link to={profile} className='comment-author'>

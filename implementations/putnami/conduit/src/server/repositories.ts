@@ -2,7 +2,8 @@ import { Repository } from '@putnami/database';
 import type { Article, Comment, Profile } from '../lib/types';
 import { ArticlesTable, CommentsTable, type UserRow, UsersTable } from '../db/schema';
 
-const iso = (value: unknown): string => (value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString());
+const iso = (value: unknown): string =>
+  value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString();
 
 interface AuthorColumns {
   authorUsername: string;
@@ -31,7 +32,13 @@ export class UserRepository extends Repository<typeof UsersTable> {
         EXISTS (SELECT 1 FROM follows f WHERE f.followee_id = u.id AND f.follower_id = ${viewerId}::int) AS following
       FROM users u WHERE u.username = ${username}`;
     if (!row) return undefined;
-    return { id: row.id, username: row.username, bio: row.bio ?? null, image: row.image ?? null, following: row.following };
+    return {
+      id: row.id,
+      username: row.username,
+      bio: row.bio ?? null,
+      image: row.image ?? null,
+      following: row.following,
+    };
   }
 
   async insert(values: { username: string; email: string; passwordHash: string }): Promise<UserRow> {
@@ -43,7 +50,8 @@ export class UserRepository extends Repository<typeof UsersTable> {
   }
 
   async follow(followerId: number, followeeId: number) {
-    await this.sql`INSERT INTO follows (follower_id, followee_id) VALUES (${followerId}, ${followeeId}) ON CONFLICT DO NOTHING`;
+    await this
+      .sql`INSERT INTO follows (follower_id, followee_id) VALUES (${followerId}, ${followeeId}) ON CONFLICT DO NOTHING`;
   }
 
   async unfollow(followerId: number, followeeId: number) {
@@ -94,7 +102,10 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
     return article;
   }
 
-  async list(filters: ArticleFilters, viewerId: number | null): Promise<{ articles: Article[]; articlesCount: number }> {
+  async list(
+    filters: ArticleFilters,
+    viewerId: number | null,
+  ): Promise<{ articles: Article[]; articlesCount: number }> {
     const tag = filters.tag ?? null;
     const authorName = filters.author ?? null;
     const favorited = filters.favorited ?? null;
@@ -122,7 +133,10 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
     return { articles: rows.map((row) => this.toArticle(row, false)), articlesCount: count?.count ?? 0 };
   }
 
-  async bySlug(slug: string, viewerId: number | null): Promise<(Article & { id: number; authorId: number }) | undefined> {
+  async bySlug(
+    slug: string,
+    viewerId: number | null,
+  ): Promise<(Article & { id: number; authorId: number }) | undefined> {
     const [row] = await this.sql<(ArticleQueryRow & { authorId: number })[]>`
       SELECT a.id, a.author_id, a.slug, a.title, a.description, a.body, a.tag_list, a.created_at, a.updated_at,
         (SELECT count(*)::int FROM favorites f WHERE f.article_id = a.id) AS favorites_count,
@@ -136,7 +150,9 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
   }
 
   async slugTaken(slug: string): Promise<boolean> {
-    const [row] = await this.sql<{ taken: boolean }[]>`SELECT EXISTS (SELECT 1 FROM articles WHERE slug = ${slug}) AS taken`;
+    const [row] = await this.sql<
+      { taken: boolean }[]
+    >`SELECT EXISTS (SELECT 1 FROM articles WHERE slug = ${slug}) AS taken`;
     return Boolean(row?.taken);
   }
 
@@ -198,7 +214,13 @@ export class CommentRepository extends Repository<typeof CommentsTable> {
   }
 
   private toComment(row: CommentQueryRow): Comment {
-    return { id: row.id, createdAt: iso(row.createdAt), updatedAt: iso(row.updatedAt), body: row.body, author: author(row) };
+    return {
+      id: row.id,
+      createdAt: iso(row.createdAt),
+      updatedAt: iso(row.updatedAt),
+      body: row.body,
+      author: author(row),
+    };
   }
 
   async forArticle(articleId: number, viewerId: number | null): Promise<Comment[]> {

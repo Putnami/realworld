@@ -8,7 +8,8 @@
 .mod-options form {
 	display: inline;
 }
-.mod-options button {
+.mod-options button,
+.tag-remove {
 	background: none;
 	border: 0;
 	padding: 0;

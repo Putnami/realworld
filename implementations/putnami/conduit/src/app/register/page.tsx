@@ -36,7 +36,12 @@ export default page().render(function RegisterPage() {
                 />
               </fieldset>
               <fieldset className='form-group'>
-                <input className='form-control form-control-lg' type='password' name='password' placeholder='Password' />
+                <input
+                  className='form-control form-control-lg'
+                  type='password'
+                  name='password'
+                  placeholder='Password'
+                />
               </fieldset>
               <button className='btn btn-lg btn-primary pull-xs-right' type='submit'>
                 Sign up

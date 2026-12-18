@@ -49,3 +49,11 @@ CLI and packages: `putnami 0.7.2-20261218162135-a9356ad1d` (canary channel).
 - Cost: 1 turn, ~2 minutes.
 - Workaround: run the suite with `NODE_PATH=conduit/node_modules node conduit/node_modules/@playwright/test/cli.js test -c conduit/playwright.config.ts`.
 - Suggested fix: none for Putnami; the experiment brief could say how the suite is expected to resolve its dependency.
+
+## F7: `putnami test` type-checks a file outside the project's `tsconfig.json` includes
+- When: 17:00 UTC (turn ~70)
+- Category: tooling
+- What happened: `conduit/playwright.config.ts` (the E2E config the brief asks for) imports `specs/e2e/playwright.base.ts`. The project's `tsconfig.json` includes only `src/` and `test/`, yet `putnami test --projects conduit` failed in `test~types` with `../../../specs/e2e/playwright.base.ts:1: error: Cannot find module '@playwright/test'`: the task checks every TypeScript file of the project, not the tsconfig's set.
+- Cost: 1 turn, ~1 minute.
+- Workaround: moved `playwright.config.ts` to the workspace root, outside every project.
+- Suggested fix: honour the project's `tsconfig.json` `include`, or name the files the types task checks in its error.
