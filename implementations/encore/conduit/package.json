@@ -1,0 +1,19 @@
+{
+  "name": "conduit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync-assets": "bun scripts/sync-assets.ts",
+    "start": "bun scripts/sync-assets.ts && bun run index.ts",
+    "test": "bun scripts/sync-assets.ts && bun test --pass-with-no-tests",
+    "typecheck": "bun scripts/sync-assets.ts && tsc --noEmit"
+  },
+  "dependencies": {
+    "@encore.dev/sdk": "2.0.6",
+    "marked": "^18.4.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.4",
+    "typescript": "^7.0.2"
+  }
+}

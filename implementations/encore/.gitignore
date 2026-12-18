@@ -1,0 +1,10 @@
+# Encore
+/.encore/*
+!/.encore/migration/
+/dist
+secrets.user.toml
+secrets.test.user.toml
+*.user.config.*
+node_modules/
+playwright-report/
+test-results/
