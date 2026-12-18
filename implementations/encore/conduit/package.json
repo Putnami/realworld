@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "bun run index.ts",
-    "test": "bun test --pass-with-no-tests",
-    "typecheck": "tsc --noEmit"
+    "sync-assets": "bun scripts/sync-assets.ts",
+    "start": "bun scripts/sync-assets.ts && bun run index.ts",
+    "test": "bun scripts/sync-assets.ts && bun test --pass-with-no-tests",
+    "typecheck": "bun scripts/sync-assets.ts && tsc --noEmit"
   },
   "dependencies": {
     "@encore.dev/sdk": "2.0.6",

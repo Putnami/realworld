@@ -13,6 +13,6 @@ by one Bun server that Encore runs and exposes through the `web` gateway.
 | `auth.ts` | HS256 JWTs; the key is the Encore secret `conduit.JWTSecret` |
 | `html.ts` | An escaping HTML template tag and the Markdown renderer |
 | `db.ts`, `migrations/` | The `conduit` database and its versioned migrations (2 seeds the demo users) |
-| `public/` | Copies of the shared theme and default avatar (`bun run sync-assets`) |
+| `assets.gen.ts` | Generated from the shared theme and default avatar by `bun run sync-assets` (run by `start`, `test`, `typecheck` and the build) |
 
 Run it from the app root with `encore run`, then open `http://web.localhost:4000`.

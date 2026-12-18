@@ -7,11 +7,10 @@ import { instrument } from "@encore.dev/sdk/tracing/bun";
 import { apiRoutes } from "./api";
 import { notFoundPage, pageRoutes } from "./pages";
 
-const publicDir = new URL("./public/", import.meta.url);
+import { defaultAvatar, styles } from "./assets.gen";
 
-function asset(name: string, type: string) {
-  const file = Bun.file(new URL(name, publicDir));
-  return () => new Response(file, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600" } });
+function asset(body: string, type: string) {
+  return () => new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600" } });
 }
 
 const addr = listenAddr();
@@ -23,8 +22,8 @@ const server = Bun.serve(
     routes: {
       ...apiRoutes,
       ...pageRoutes,
-      "/styles.css": { GET: asset("styles.css", "text/css; charset=utf-8") },
-      "/default-avatar.svg": { GET: asset("default-avatar.svg", "image/svg+xml") },
+      "/styles.css": { GET: asset(styles, "text/css; charset=utf-8") },
+      "/default-avatar.svg": { GET: asset(defaultAvatar, "image/svg+xml") },
       "/healthz": { GET: () => new Response("ok") },
     },
     fetch(req) {

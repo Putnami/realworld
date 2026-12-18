@@ -1,0 +1,100 @@
+{
+  "$schema": "https://encore.dev/schemas/v2/infra.schema.json",
+  "metadata": {
+    "app_id": "",
+    "env_name": "local-production",
+    "env_type": "production"
+  },
+  "auth": [
+    {
+      "type": "key",
+      "id": 1,
+      "key": {
+        "$env": "ENCORE_SERVICE_AUTH_KEY"
+      }
+    }
+  ],
+  "hosted_services": [
+    "conduit"
+  ],
+  "hosted_gateways": [
+    "web"
+  ],
+  "gateways": {
+    "web": {
+      "origins": [
+        "http://localhost:8080"
+      ],
+      "routes": [
+        {
+          "path": "/",
+          "methods": [],
+          "service": "conduit"
+        },
+        {
+          "path": "/{*rest}",
+          "methods": [],
+          "service": "conduit"
+        }
+      ]
+    }
+  },
+  "service_discovery": {
+    "conduit": {
+      "base_url": "http://localhost:8080",
+      "auth": [
+        {
+          "type": "key",
+          "id": 1,
+          "key": {
+            "$env": "ENCORE_SERVICE_AUTH_KEY"
+          }
+        }
+      ]
+    }
+  },
+  "services": {
+    "conduit": {
+      "routes": [
+        {
+          "path": "/{*rest}",
+          "methods": [
+            "DELETE",
+            "GET",
+            "HEAD",
+            "OPTIONS",
+            "PATCH",
+            "POST",
+            "PUT",
+            "TRACE"
+          ],
+          "endpoint": {
+            "name": "conduit",
+            "exposed_on": [
+              "web"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sql_servers": [
+    {
+      "host": "localhost:5432",
+      "databases": {
+        "conduit": {
+          "name": "conduit_prod",
+          "username": "postgres",
+          "password": {
+            "$env": "CONDUIT_DB_PASSWORD"
+          }
+        }
+      }
+    }
+  ],
+  "secrets": {
+    "JWTSecret": {
+      "$env": "CONDUIT_JWT_SECRET"
+    }
+  }
+}

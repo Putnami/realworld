@@ -3,12 +3,33 @@
   "name": "conduit",
   "lang": "typescript",
   "runtime": "bun",
-  "dev": { "cmd": ["bun", "run", "start"] },
-  "api": {
-    "specs": [{ "type": "http", "prefix": "/", "name": "conduit" }],
-    "expose": [
-      { "gateway": "web", "path": "/" },
-      { "gateway": "web", "path": "/{*rest}" }
+  "dev": {
+    "cmd": [
+      "bun",
+      "run",
+      "start"
     ]
+  },
+  "api": {
+    "specs": [
+      {
+        "type": "http",
+        "prefix": "/",
+        "name": "conduit"
+      }
+    ],
+    "expose": [
+      {
+        "gateway": "web",
+        "path": "/"
+      },
+      {
+        "gateway": "web",
+        "path": "/{*rest}"
+      }
+    ]
+  },
+  "build": {
+    "before": "bun scripts/sync-assets.ts"
   }
 }
