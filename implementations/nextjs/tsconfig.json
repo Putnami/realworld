@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@playwright/test": ["./node_modules/@playwright/test"]
     }
   },
   "include": [

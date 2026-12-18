@@ -1,4 +1,6 @@
 import "server-only";
+import { connection } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { AppError, unauthorized, unprocessable } from "./errors";
 import { verifyToken } from "./auth";
 
@@ -10,9 +12,13 @@ export const noContent = () => new Response(null, { status: 204 });
 
 /** Runs a handler and maps domain errors to RealWorld JSON error responses. */
 export async function handle(fn: () => Promise<Response>): Promise<Response> {
+  // API responses depend on the request and the database: never prerender them.
+  await connection();
   try {
     return await fn();
   } catch (err) {
+    // Let Next.js control-flow errors (prerender bail-outs, redirects) through.
+    unstable_rethrow(err);
     if (err instanceof AppError) return json({ errors: err.errors }, err.status);
     console.error(err);
     return json({ errors: { server: ["unexpected error"] } }, 500);

@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RealWorld (Conduit) — Next.js
 
-## Getting Started
+One Next.js application (App Router) serving both the RealWorld REST API under `/api`
+(route handlers) and the server-rendered Conduit frontend, backed by PostgreSQL through
+Prisma with versioned migrations.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Next.js 16 (App Router, Turbopack), React 19, TypeScript
+- PostgreSQL + Prisma 7 (`prisma/migrations`, driver adapter `@prisma/adapter-pg`)
+- JWT (`jose`) for the API (`Authorization: Token <jwt>`); the frontend keeps the same JWT in an httpOnly cookie
+- `marked` + `sanitize-html` for article bodies
+
+## Layout
+
+```
+app/api/**/route.ts   REST API (route handlers)
+app/**/page.tsx       pages (Server Components)
+app/actions.ts        Server Actions used by the forms
+components/           UI components (Server, plus a few Client Components for forms)
+lib/services/         domain logic shared by the API and the pages
+lib/                  database client, auth, session, validation, formatting
+proxy.ts              auth redirects before rendering
+prisma/               schema, migrations, seed (johndoe, janedoe)
+tests/                unit tests (Vitest)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Running
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+npm install
+cp .env.example .env              # DATABASE_URL, JWT_SECRET
+npm run db:migrate && npm run db:seed
+npm run build && npm run start    # http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`npm run dev` starts the dev server. `styles.css` and `default-avatar.svg` are copied from
+the spec hub (`../../assets`) into `public/` before `dev` and `build`.
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+npm run lint
+npm run typecheck
+npm test                     # Vitest unit tests
+npm run test:api             # Hurl suite against http://localhost:3000
+npm run test:e2e             # Playwright suite (TEST_MODE=ssr) against the production server
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Seeded users log in with the password `password123`. Over plain HTTP outside `localhost`,
+set `INSECURE_COOKIES=1` so the production session cookie is not marked `Secure`.
