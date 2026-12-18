@@ -49,3 +49,27 @@ CLI `putnami 0.7.2-20261218162135-a9356ad1d` (canary). Times are UTC.
 - Cost: 1 turn
 - Workaround: copied `styles.css` and `default-avatar.svg` into `apps/conduit/public/`.
 - Suggested fix: allow a `from` inside the enclosing Git repository, or say how a nested workspace reaches shared repository files.
+
+## F7: `redirect()` throws, so a redirect built ahead of the work silently skips it
+- When: 16:57 (turn ~95)
+- Category: convention
+- What happened: in the article page action I wrote `const back = redirect(`/article/${slug}`, 303);` before a `switch` that favorites, follows or comments, then `return back;` in each branch. Every post answered `303` and changed nothing: `redirect()` throws on the spot (as `doc/forms-and-actions.md` says in one line), while every example writes `return redirect('/', 303)`, which reads as building a value. No error, no log: the 303 looked like success, and the E2E failures (comments never appear) pointed elsewhere.
+- Cost: 5 turns, 6 minutes (curl reproduction, browser trace, a debug log in the action)
+- Workaround: `const back = () => redirect(...)`.
+- Suggested fix: make `redirect()` return the response it throws (and document `throw redirect()` as the throwing form), or name the throwing form `throwRedirect()`; the examples should `throw redirect(...)` if it throws.
+
+## F8: the default page CSP blocks the RealWorld theme's icon stylesheet, which surfaced as "element is not visible"
+- When: 16:59 (turn ~100)
+- Category: error-message
+- What happened: `react()` sends a self-only `Content-Security-Policy` by default. The templates of the spec load Ionicons and Google Fonts from CDNs, so the icons had no font and zero size; Playwright then failed `click` on `span.mod-options i.ion-trash-a` and `.tag-pill i` with "element is not visible". The browser console named the CSP, but nothing on the server or in the build did. The same policy blocked my inline `<script>` and any avatar image on another host.
+- Cost: 2 turns, 4 minutes
+- Workaround: `react({ securityHeaders: { contentSecurityPolicy } })` with the two CDNs in `style-src`/`font-src` and `https:` in `img-src` (documented in `@putnami/web` `doc/configuration.md`); the debug script moved to `public/conduit-debug.js`.
+- Suggested fix: warn in development when a page renders a `<Style href>`/`<Script src>` or a literal inline `<script>` that the active policy blocks.
+
+## F9: the compiled executable is not self-contained and its path is not printed
+- When: 17:00 (turn ~106)
+- Category: doc
+- What happened: `putnami build --projects conduit --types --compile` printed `conduit build~compile done` and no path. The executable is `.putnami/out/apps/conduit/~build/compile/serve.bundled-linux-x64` (found with `find -newer`). Started from another directory, every static file and client bundle answered `500` with `ENOENT ... /tmp/.gen/public/styles.css`: the executable reads the client assets from `.gen/public` under its working directory. `doc/build.md` says so for the image (`--image` stages `.gen/public` beside the executable), not for `--compile` alone.
+- Cost: 3 turns, 4 minutes
+- Workaround: run the executable from `apps/conduit/`, where the build left `.gen/public`.
+- Suggested fix: print the executable's path at the end of a `--compile` build; resolve `.gen/public` beside the executable (or embed the assets) and fail at startup, not per request, when the folder is missing.

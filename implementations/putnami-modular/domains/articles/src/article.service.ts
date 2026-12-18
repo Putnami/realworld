@@ -67,7 +67,8 @@ export class ArticleService {
     const fields: { slug?: string; title?: string; description?: string; body?: string } = {};
     if (input.title !== undefined) {
       fields.title = required(input.title, 'title');
-      fields.slug = await this.freshSlug(fields.title);
+      const current = await this.articles.byIds([ref.id]);
+      if (current[0]?.title !== fields.title) fields.slug = await this.freshSlug(fields.title);
     }
     if (input.description !== undefined) fields.description = required(input.description, 'description');
     if (input.body !== undefined) fields.body = required(input.body, 'body');
