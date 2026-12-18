@@ -1,0 +1,18 @@
+{
+  "$schema": "https://putnami.dev/schemas/putnami-project.json",
+  "name": "conduit",
+  "type": "application",
+  "main": "src/main.ts",
+  "extensions": ["@putnami/typescript"],
+  "exports": {
+    "./serve": "./src/serve.ts"
+  },
+  "options": {
+    "generate": {
+      "assets": [
+        { "from": "/shared-assets/theme/styles.css", "to": "public/styles.css" },
+        { "from": "/shared-assets/media/default-avatar.svg", "to": "public/default-avatar.svg" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+/* Additions to the shared Conduit theme (/styles.css): forms that hold a single button stay inline. */
+.inline-form {
+	display: inline;
+}
+.article-meta form.pull-xs-right {
+	float: right;
+}
+.mod-options form {
+	display: inline;
+}
+.mod-options button,
+.tag-remove {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: inherit;
+	cursor: pointer;
+}
+/* Icons that are the only content of a control keep a size while the icon font loads, or without it. */
+.tag-list .tag-pill i,
+.mod-options i {
+	display: inline-block;
+	min-width: 0.75em;
+	min-height: 0.75em;
+}
