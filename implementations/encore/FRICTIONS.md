@@ -37,3 +37,11 @@
 - Cost: 1 turn so far.
 - Workaround: use `http://web.localhost:4000` as the base URL (see F5 for the E2E side).
 - Suggested fix: a setting or flag to serve one gateway at the root of the app port (`encore run --gateway web`), or a dedicated port per gateway.
+
+## F5: The shared E2E suite cannot resolve `@playwright/test` from an implementation folder
+- When: 16:41 UTC (turn ~72)
+- Category: spec
+- What happened: with `testDir: "../../specs/e2e"` and `@playwright/test` installed in `implementations/encore/node_modules`, loading the config fails: `Error: Cannot find module '@playwright/test'` from `specs/e2e/playwright.base.ts`, because Node resolves imports from the importing file's directory and there is no `node_modules` above `specs/e2e`. Separately, the test runner's own API calls (`API_BASE`) go through Node, which cannot resolve `web.localhost` (F4).
+- Cost: 2 turns, ~2 min.
+- Workaround: `NODE_PATH=$PWD/node_modules playwright test` (the `e2e` script); `API_BASE=http://localhost:4000/web/api` (the path form of the same gateway) while the browser uses `http://web.localhost:4000`.
+- Suggested fix: the spec hub could document `NODE_PATH` (or ship a `package.json` in `specs/e2e`) for implementations that use it as an outside `testDir`.

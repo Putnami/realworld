@@ -5,3 +5,6 @@
 secrets.user.toml
 secrets.test.user.toml
 *.user.config.*
+node_modules/
+playwright-report/
+test-results/

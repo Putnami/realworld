@@ -1,0 +1,11 @@
+{
+  "name": "conduit-encore",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "NODE_PATH=$PWD/node_modules playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

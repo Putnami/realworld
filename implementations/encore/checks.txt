@@ -1,0 +1,7 @@
+# Smoke checks for `encore check < checks.txt`: the app boots, serves pages,
+# assets and the API.
+curl / -sS -o /dev/null -w "%{http_code} /\n"
+curl /styles.css -sS -o /dev/null -w "%{http_code} /styles.css\n"
+curl /api/tags -sS
+curl /api/articles?author=johndoe -sS -o /dev/null -w "%{http_code} /api/articles\n"
+curl /api/user --no-fail -sS -w " %{http_code}\n"
