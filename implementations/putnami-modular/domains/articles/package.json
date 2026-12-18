@@ -1,0 +1,14 @@
+{
+  "name": "articles",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "@putnami/application": "catalog:",
+    "@putnami/database": "catalog:",
+    "@putnami/runtime": "catalog:",
+    "identity": "workspace:*",
+    "kernel": "workspace:*",
+    "profiles": "workspace:*"
+  }
+}
