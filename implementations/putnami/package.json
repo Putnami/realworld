@@ -1,0 +1,19 @@
+{
+  "name": "putnami",
+  "private": true,
+  "workspaces": [
+    "conduit"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/bun": "^1.4.0",
+    "typescript": "^6.0.2"
+  },
+  "catalog": {
+    "@putnami/application": "0.7.2-20261218123356-e1086d477",
+    "@putnami/database": "0.7.2-20261218123356-e1086d477",
+    "@putnami/runtime": "0.7.2-20261218123356-e1086d477",
+    "@putnami/web": "0.7.2-20261218123356-e1086d477"
+  },
+  "packageManager": "bun@1.4.5"
+}
