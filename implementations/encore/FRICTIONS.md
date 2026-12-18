@@ -5,7 +5,7 @@
 - Category: doc
 - What happened: the install script installs Encore v2.0.6. v2 is a "Cloud SDK" that orchestrates infrastructure around your own HTTP framework (`@encore.dev/sdk`, `encore.app.json`, `encore.service.json`, gateways with `expose` rules). The Encore.ts v1 API I expected (`encore.dev/api`, `api.raw`, `api.static`, `encore.app`) is explicitly refused by the generated agent rules ("Do not ... copy v1 code from old examples"). `encore app new` without a terminal silently creates an empty app with no language chosen; the next step is `encore service new`, which needs `--template` without a terminal.
 - Cost: ~4 turns, ~3 min (reading `--help` of `app`, `service new`, then the generated agent rules file).
-- Workaround: `encore app new encore --llm-rules claudecode`, then `encore service new conduit --template typescript-url-shortener` (Bun.serve + Postgres), and read the generated `.claude/CLAUDE.md`.
+- Workaround: `encore app new encore --llm-rules <tool>`, then `encore service new conduit --template typescript-url-shortener` (Bun.serve + Postgres), and read the generated agent rules file.
 - Suggested fix: say in the install output which major version was installed and link a v2 TypeScript quick start; let `encore app new` take `--lang` and print the template list when there is no terminal.
 
 ## F2: Using an existing PostgreSQL (no Docker) is undocumented; the setting keys had to be found in the binary
