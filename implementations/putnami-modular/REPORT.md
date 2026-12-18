@@ -106,6 +106,7 @@ comments ──> articles, profiles, identity*, kernel
 articles ──> profiles, identity*, kernel
 profiles ──> identity, kernel
 identity ──> kernel
+bookmarks ──> articles, profiles*, identity*, kernel   (added by the evolution; conduit depends on it too)
 (* used by the tests only: they compose the real upstream modules)
 ```
 
@@ -278,3 +279,95 @@ spec (3.4 s).
 
 None. Two type errors in the new code on the way (E1 and a test typing), both
 caught by `putnami test` before anything ran.
+
+## Compared with the 0.7.1 run
+
+The 0.7.1 modular run is `implementations/putnami-modular/` on branch
+`work/adoring-thompson-4y8k45-putnami-modular` (read with `git show`, after
+this run's brief and evolution were done). Same brief, same addendum, same
+evolution, same oracles; this run used the canary CLI and packages
+(`0.7.2-20261218…`). Both runs chose the same cut (kernel, identity,
+profiles, articles, comments, then a `bookmarks` domain for the evolution) and
+the same enforcement (declared edges, package `exports`, private
+repositories), so the differences below come mostly from the framework.
+
+### Frictions
+
+0.7.1 frictions, one by one (its numbering):
+
+| 0.7.1 friction | This run |
+|---|---|
+| F1 `putnami init` creates a nested git repository | **Gone**: init printed "Git repository reused" |
+| F2 the project graph is stale after a series of `deps add` | **Gone**; replaced by noise: a `declared_edge` warning per edge on every command until the imports exist (F4 here) |
+| F3 a library module exported as a factory gets no test database | **Gone**: every domain exports a factory (`identityModule()`) and `putnami test` gave each library its own Postgres database, first try |
+| F4 adding `infra/requirements.json` does not invalidate a cached failure | **Not met**: the libraries got `infra/requirements.json` without my writing one |
+| F5 `require()` not met by a sibling module's public provider, wrong fix named | **Not met**: the `AI.md` DI example now shows `composeModules()` for sibling modules; used from the start |
+| F6 `Repository.exists()` ignores non-key columns; `save()` hides the database error | **Not met** (raw SQL for inserts); the only `exists` trouble was a name clash with the base method (E1 here) |
+| F7 `.inject()` on an endpoint replaces a preset's | **Not met** (no presets used) |
+| F8 a root provider cannot depend on a composed module's public provider | **Not met** (the seed resolves services from the container in a plugin's `start()`) |
+| F10 a scoped provider in a module resolves its deps in the root | **Not met** (no scoped provider) |
+| F12 serving a file from outside the workspace: an ignored option, then a silent 404 | **Still there, but explicit**: `doc/static-files.md` now says a `from` outside the workspace fails the build; I copied the two files (F6 here) |
+| F13 `<Style href>` renders `<style href>` | **Gone**: it renders `<link rel="stylesheet">` |
+| F14 where to widen the page CSP | **Improved, still costs**: `@putnami/web` `doc/configuration.md` documents `react({ securityHeaders })`, but the default policy still blocks the theme's icons and only Playwright's "element is not visible" said so (F8 here) |
+| F15 running the shared Playwright suite from a workspace project | **Still there**: `NODE_PATH` for `@playwright/test`, and now the test type-check also reads `playwright.config.ts` (F10 here) |
+| F16 nothing stops a domain from importing another's internals | **Still there** (F12 here), plus `deps add` writes a cycle before refusing it |
+| F17 `--impacted` sees no tracked change in a workspace that is a subfolder of the repository | **Appears fixed**: with `--baseline HEAD` the CLI attributed the changed tracked files (`bun.lock`, `package.json`, `putnami.workspace.json`) to the projects that read them; without a baseline it still selects everything (E2 here) |
+| E2 a build fails on a regenerated `http-routes.json`, then reruns | **Improved**: now a warning ("the worktree now holds the regenerated files; commit them"), the build succeeds |
+| E3 `putnami serve` restarts on files Playwright writes | **Not met** (E2E ran against the executable, artifacts under `test-results/`) |
+
+New in this run: F1 (the init channel does not reach the package catalog),
+F2 (completions warning), F3 (`context pack` does not list the `AI.md`
+paths its guidance promises), F4 (`declared_edge` noise), F5 (no HS256
+signer beside `hmacJwtStrategy`), F7 (`redirect()` throws, a silent skip in
+my code), F9 (the executable's path is not printed and it needs
+`.gen/public` in its working directory), F11 (`lint` rewrote the vendored
+stylesheet), E3 (dry run cannot predict cache hits; also seen in the
+single-app run of the first round).
+
+| Count | 0.7.1 | Canary |
+|---|---|---|
+| Friction entries (brief) | 15 (+2 withdrawn, caused by the brief) | 12 |
+| Friction entries (evolution) | 2 (+1 withdrawn) | 3 |
+| Turns lost to frictions, as logged (brief) | ~39 | ~25 |
+| Minutes lost to frictions, as logged (brief) | ~61 | ~34 |
+| Frictions in DI and module composition (F3, F5, F8, F10 in 0.7.1) | 4, ~17 min | 0 |
+
+### Cost and timeline
+
+| | 0.7.1 | Canary |
+|---|---|---|
+| Wall time, brief (start to report) | 32 min (22:23:44 to 22:56) | 31 min (16:36:55 to 17:08) |
+| First source file | +2 min | +4 min |
+| First request served | +9 min | +10 min |
+| Hurl fully green | +10 min (first run) | +10 min (first run) |
+| First HTML page | +13 min | +12 min |
+| E2E fully green | +23 min (development server), +29 min (executable) | +26.5 min (executable; one full run on the dev server at +18 min with 16 failures) |
+| Turns, brief | 255 for brief and evolution together (session records) | about 160 (my estimate; the session records are authoritative) |
+| Wall time, evolution (start to all suites green) | ~10 min (22:55 to 23:05) | 5.3 min (17:08:12 to 17:13:31) |
+| Turns, evolution | in the 255 | about 20 (estimate) |
+| Evolution: bookmarks Hurl and E2E green | +2 min, first run | +1.6 and +1.8 min, first run |
+| Evolution: hand-written lines | ~450 added, 12 removed, 3 projects | ~364 added, 7 removed, 2 projects (`articles` untouched: `byIds` was already public) |
+| Evolution: what the tooling re-ran | `--impacted --baseline HEAD` missed `articles` and `comments` (F17); `--all` re-ran 65 tasks, 7 cached, untouched domains included | `--impacted --baseline HEAD`: 2 projects selected, 28 tasks ran, 5 served from cache (the upstream `build~generate`); untouched domains not re-run |
+| Hand-written lines, brief | ~3,390 (402 of tests) | ~3,140 (402 of tests) |
+
+The brief took about the same wall time. The hours went elsewhere: in 0.7.1
+about a third of the time to green went to module composition and library
+test databases (F3, F5, F8, F10); here the four domains and the API were green
+by +10 min with no DI friction, and the time went to the frontend (the
+`redirect()` trap, the CSP, the executable's assets), which the 0.7.1 run met
+in other forms.
+
+### Tests
+
+| Project | 0.7.1 (brief → evolution) | Canary (brief → evolution) |
+|---|---|---|
+| kernel | 2 | 2 |
+| identity | 3 | 4 |
+| profiles | 2 | 2 |
+| articles | 3 → 4 | 5 |
+| comments | 2 | 3 |
+| bookmarks | – → 2 | – → 2 |
+| conduit | 6 | 9 → 10 |
+| Total | 18 → 21 | 25 → 28 |
+| Hurl | 157 / 157, bookmarks 22 / 22 | 157 / 157, bookmarks 22 / 22 |
+| E2E `ssr` | 92 passed, 48 skipped; bookmarks 2 / 2 | 92 passed, 48 skipped; bookmarks 2 / 2 |
