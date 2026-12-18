@@ -1,0 +1,39 @@
+# Frictions: RealWorld on Encore (v2.0.6, TypeScript)
+
+## F1: The current Encore is a different product from the Encore.ts most docs and examples describe
+- When: 16:28 UTC (turn ~8)
+- Category: doc
+- What happened: the install script installs Encore v2.0.6. v2 is a "Cloud SDK" that orchestrates infrastructure around your own HTTP framework (`@encore.dev/sdk`, `encore.app.json`, `encore.service.json`, gateways with `expose` rules). The Encore.ts v1 API I expected (`encore.dev/api`, `api.raw`, `api.static`, `encore.app`) is explicitly refused by the generated agent rules ("Do not ... copy v1 code from old examples"). `encore app new` without a terminal silently creates an empty app with no language chosen; the next step is `encore service new`, which needs `--template` without a terminal.
+- Cost: ~4 turns, ~3 min (reading `--help` of `app`, `service new`, then the generated agent rules file).
+- Workaround: `encore app new encore --llm-rules claudecode`, then `encore service new conduit --template typescript-url-shortener` (Bun.serve + Postgres), and read the generated `.claude/CLAUDE.md`.
+- Suggested fix: say in the install output which major version was installed and link a v2 TypeScript quick start; let `encore app new` take `--lang` and print the template list when there is no terminal.
+
+## F2: Using an existing PostgreSQL (no Docker) is undocumented; the setting keys had to be found in the binary
+- When: 16:29 UTC (turn ~14)
+- Category: doc
+- What happened: the environment has PostgreSQL 16 and no Docker. `encore settings list --user` prints nothing (only set keys are shown), there is no list of available settings, and neither `encore postgres --help` nor the 57 KB agent rules mention how to point Encore at an existing server. `encore component list` offers a bundled Postgres 19 (28 MB download), which is not the PostgreSQL 16 the brief asks for. I ran `strings` on the `encore` binary and found the driver keys (`postgres.default-driver`, `postgres.driver.<name>.type` = `native` / `docker` / `external`) and then the error `[postgres.driver.pg16] has type "external" but no host is set`, which gave the next key.
+- Cost: ~6 turns, ~5 min.
+- Workaround:
+  ```
+  encore settings set --user postgres.driver.pg16.type external
+  encore settings set --user postgres.driver.pg16.host localhost
+  encore settings set --user postgres.default-driver pg16
+  ```
+  Encore then reaches the local server as `postgres` (trust auth on localhost) through its own proxy (`127.0.0.1:9501`).
+- Suggested fix: document the `external` driver and all its keys (host, port, user, password, ...) on the local development page; make `encore settings list` show every known key with its default; mention the option in the "no container runtime" error.
+
+## F3: A read-only looking `encore postgres` command created and migrated the database, leaving it dirty later
+- When: 16:37 UTC (turn ~60)
+- Category: tooling
+- What happened: while probing the Postgres driver (F2) I ran `encore postgres query --database conduit "select ..."` when the service still had the template's `1_create_tables.up.sql`. The command silently created `conduit-encore-run` and applied that migration. After I replaced the template migration with my own `1_create_schema.up.sql` and `2_seed_demo_users.up.sql`, `encore run` saw version 1 as applied, ran only migration 2 and failed: `migrating database "conduit-encore-run" failed: ... ERROR: relation "users" does not exist`, leaving `schema_migrations` at version 2, dirty. Every request then failed with `DatabaseError: FATAL: connection rejected: internal error (SQLSTATE XX000)`, which does not point at the migration failure; the cause was only in `encore logs`.
+- Cost: 3 turns, ~2 min.
+- Workaround: `encore postgres reset --all`.
+- Suggested fix: say in `postgres query` / `conn-uri` output that they provision and migrate the database; detect that an applied migration file changed (checksum) and say so; return a request-time error that names the failed migration instead of "connection rejected: internal error".
+
+## F4: The gateway is only reachable as `web.localhost:4000`, which Node and glibc do not resolve
+- When: 16:38 UTC (turn ~62)
+- Category: convention
+- What happened: `encore run` serves every component on one app port by name: `http://web.localhost:4000` (host form) or `http://localhost:4000/web/` (path form). `http://localhost:4000/` is Encore's own index page. The RealWorld suites need the app at the root of an origin (`HOST=http://<host>` plus `/api/...`, and E2E links such as `href="/login"`), so only the host form works. curl (Hurl) and Chromium resolve `*.localhost` themselves, but `getent hosts web.localhost` fails here, so Node's resolver (used by Playwright's `request` fixture for API setup calls) may not.
+- Cost: 1 turn so far.
+- Workaround: use `http://web.localhost:4000` as the base URL (see F5 for the E2E side).
+- Suggested fix: a setting or flag to serve one gateway at the root of the app port (`encore run --gateway web`), or a dedicated port per gateway.
