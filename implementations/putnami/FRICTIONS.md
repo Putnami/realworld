@@ -101,3 +101,62 @@ CLI `putnami 0.7.2-20261218123356-e1086d477`; workspace extensions
 - Cost: none (one read of the message)
 - Workaround: none needed (all projects ran).
 - Suggested fix: try `git merge-base` with the remote's default branch as reported by `git ls-remote --symref origin HEAD` before giving up.
+
+## Compared with the 0.7.1 run
+
+The earlier run (CLI and packages `0.7.1`, 2026-12-17) logged its frictions in
+`implementations/putnami/FRICTIONS.md` on branch
+`work/adoring-thompson-4y8k45-putnami`. It was read only after both suites
+passed here.
+
+### Earlier frictions
+
+| Earlier | Status in 0.7.2 canary | Evidence |
+|---|---|---|
+| F1: `putnami init` runs `git init` inside an enclosing repository | Gone | `implementations/putnami/` holds no `.git`; the first `git add` and commit of the workspace worked with no cleanup. |
+| F2: the `#global-error-handler-onerror` anchor points nowhere | Gone | `application/doc/http-server.md` now has `### Global Error Handler (onError)` (line 932) with the `(error, ctx)` signature, and `endpoint-builder.md` shows a full `onError` recipe that answers `422 {"errors": {...}}`. |
+| F3: `options.generate.assets` undocumented | Changed | `static-files.md` now documents it with the exact RealWorld example (`/assets/theme/styles.css` → `public/styles.css`) and a clear shape error. It still cannot read a file outside the workspace, which is where the theme lives in this repository: same workaround (vendored copies), but found in 1 turn instead of 3 (new F6). |
+| F4: no HS256 or custom-scheme auth; `authenticate()` undocumented | Changed | New `application/doc/authentication.md` documents `authenticate()`, `hmacJwtStrategy({ secret, scheme: 'Token' })` (the RealWorld case, by name) and custom strategies: verification took 1 file instead of 5 turns of `.d.ts`. Still no helper to issue the token (new F2), and `.secure()`'s 401 body cannot be reshaped (new F4). |
+| F5: Hurl 7.1.0 named by the brief cannot parse the suite | Gone (brief) | The brief now names Hurl 8.0.0; it parsed the suite on the first run. |
+| F6: `putnami build` fails when `schema/http-routes.json` changes | Gone | Each route change now prints `warning: generated output "httpRoutes" ... differs ... commit them` and the build reports `5 succeeded`. |
+| F7: `<Style href>` renders an empty `<style href>` | Gone | The layout uses `<Style href='/styles.css' />` as the guide shows; the page renders `<link rel="stylesheet" href="/styles.css"/>`. |
+| F8: `putnami deps add` has no `--dev` | Gone | `putnami deps add @playwright/test@1.63.0 --dev --projects conduit` wrote `devDependencies` (`conduit devDependencies @playwright/test: - → catalog:`). |
+| F9: the documented Hurl `HOST` appends `/api` twice | Gone in the brief, still in `CLAUDE.md` | The brief now says `HOST=http://localhost:<port>`; the spec hub's `CLAUDE.md` still shows `HOST=http://localhost:3000/api` (not a framework issue). |
+| E1: `--impacted` finds no baseline on a work branch | Still there | Same message, every project selected (new F12). The dry run's `UNKNOWN` plan was not exercised in this run. |
+| E2: `putnami lint` reformats files in place without saying which | Changed | It now names every rewritten file (`lint --fix rewrote 18 files in conduit; review the change and commit it`) and has `--no-fix`; it still fixes by default, and this time it rewrote the vendored theme (new F9). |
+
+### New in this run
+
+- F1: `putnami upgrade` in the workspace reports a shell-completions error (tooling, under 1 turn).
+- F2: nothing issues the HS256 token `hmacJwtStrategy` verifies (missing-feature, 1 turn).
+- F3: `useTxConnection()` shown without the two arguments it requires (doc, 1 turn).
+- F4: the 401 of `.secure()` cannot be reshaped into the RealWorld body (missing-feature, 2 turns).
+- F5: `putnami serve` answers a system index on `:3000` and the app on `conduit.localhost:3000` (tooling, 1 turn).
+- F7: an action that returns a web `Response` answers `{}` (error-message, 4 turns and about 12 minutes: the costliest of the run).
+- F8: `conduit.localhost` does not resolve in Node, so the E2E API setup failed (tooling, 2 turns).
+- F10: `putnami test` type-checks a `playwright.config.ts` that `tsconfig.json` leaves out (tooling, 3 turns).
+- F11: the executable started outside the project directory answers 500 for static files (error-message, 2 turns; the skill documents the right directory).
+- F6, F9 and F12 are the changed or remaining forms of earlier F3, E2 and E1 above.
+
+### Side by side
+
+| | 0.7.1 run | 0.7.2 canary run |
+|---|---|---|
+| Hurl (unmodified, 8.0.0) | 157 / 157 requests, 13 / 13 files | 157 / 157 requests, 13 / 13 files (first full run) |
+| E2E, `ssr` | 92 passed, 0 failed, 48 skipped | 92 passed, 0 failed, 48 skipped |
+| Project tests | 7 / 7, 68% coverage | 4 / 4, 73.5% coverage |
+| Lint, type-check, production build | pass | pass |
+| Agent turns | 145 (session records) | about 110 (self-count; the session records hold the exact number) |
+| Wall time | 22.9 min (session records) | about 37 min by the container clock, 13:58 to 14:35, of which about 10 min were one E2E run hung behind F7 |
+| First page served | +2 min | +6 min (the template page), +11 min (the Conduit home page) |
+| Hurl fully green | +7 min | +7 min |
+| E2E fully green (production build) | +22 min | +33 min (+27 min on the development server) |
+| Hand-written lines | ~2,330 | ~2,450 |
+| Frictions from the framework or tooling | 7 (and 2 in the evolution) | 12 (3 of them the earlier F3, E1 and E2 in a changed form) |
+| Frictions from the brief or spec | 2 | 0 |
+
+The fixes since 0.7.1 removed most of the costly reading of the earlier run
+(authentication, the `onError` recipe, `<Style>`, `--dev`, the build drift
+failure): the API went green as fast with less reading. The time this run
+lost went to new runtime behaviors met while building the frontend (F7, F8)
+and to the serve layout change (F5), none of which the earlier run had.
