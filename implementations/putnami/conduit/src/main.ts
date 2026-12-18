@@ -6,6 +6,20 @@ import { identity } from './server/auth';
 import { ApiError } from './server/errors';
 import { seedPlugin } from './server/seed';
 
+/** The default policy, opened to the theme's CDN fonts and icons and to avatars hosted anywhere over HTTPS. */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+  "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 /** Answers API errors in the RealWorld shape: `{ "errors": { "<field>": ["<message>"] } }`. */
 function onError(error: unknown) {
   if (error instanceof ApiError) return json({ errors: error.errors }, { status: error.status });
@@ -21,4 +35,4 @@ export const app = () =>
     .use(seedPlugin)
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
-    .use(react());
+    .use(react({ securityHeaders: { contentSecurityPolicy } }));

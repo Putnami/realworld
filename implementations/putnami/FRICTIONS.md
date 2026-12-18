@@ -45,3 +45,59 @@ CLI `putnami 0.7.2-20261218123356-e1086d477`; workspace extensions
 - Cost: 1 turn
 - Workaround: pointed Hurl at `HOST=http://conduit.localhost:3000`; curl, Hurl and Chromium resolve `*.localhost` to loopback.
 - Suggested fix: mention the `<project>.localhost` address in the template README and in the `putnami serve` help, or serve a single-member system directly on the port.
+
+## F6: `options.generate.assets` refuses the shared theme outside the workspace
+- When: 14:06 UTC (turn ~52)
+- Category: convention
+- What happened: the brief asks for `assets/theme/styles.css` of the repository at `/styles.css`. `doc/static-files.md` shows exactly that entry (`{ "from": "/assets/theme/styles.css", "to": "public/styles.css" }`), but the workspace root is `implementations/putnami/`, two levels under the file. `"from": "../../../assets/theme/styles.css"` failed the build: `options.generate.assets source "../../../assets/theme/styles.css" resolves outside the workspace (/home/user/realworld/assets/theme/styles.css); move the file into the workspace, or name it from the workspace root with a leading /`. The message is clear; the limit is deliberate (the cache key reads only workspace files).
+- Cost: 1 turn
+- Workaround: copied `styles.css` and `default-avatar.svg` into `conduit/public/` (vendored copies, served by `staticFiles()`).
+- Suggested fix: none needed for the framework; the guide could say in one line that `from` cannot leave the workspace, before the example that suggests a repository-level `assets/` folder.
+
+## F7: an action that returns a web `Response` answers `{}`
+- When: 14:21 UTC (turn ~75)
+- Category: error-message
+- What happened: to sign in from a form, the login action must set the session cookie and redirect. `@putnami/web` `doc/data-loading.md` says a redirect "the loader throws, as `redirect()` does, an `HttpResponse` or a web `Response`, keeps every header it carries, a `Set-Cookie` included". The action returned `new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': ... } })`. The browser got `200 application/json` with the body `{}`: the `Response` was serialized as action data. Every E2E test that registers timed out on `waitForURL('/')` with the page showing `{}`; finding it took a curl replay of the form post (with the CSRF cookie copied by hand, since curl drops the `Secure` `_csrf` cookie on `http://`).
+- Cost: 4 turns, about 12 minutes (one full E2E run of 10 minutes was lost to it before the first failure was read)
+- Workaround: `throw new HttpResponse(undefined, { status: 303, headers: { Location, 'Set-Cookie' } })`; `redirect()` itself is typed `never` and throws.
+- Suggested fix: treat a returned `Response` / `HttpResponse` from `action()` as the answer, as an `endpoint()` does, or reject it at type level (an action's return type that excludes `Response`); and say in `doc/forms-and-actions.md` how an action sets a cookie.
+
+## F8: the `<project>.localhost` address of `putnami serve` does not resolve in Node
+- When: 14:25 UTC (turn ~80)
+- Category: tooling
+- What happened: following F5, the E2E suite ran with `BASE_URL=http://conduit.localhost:3000` and `API_BASE=http://conduit.localhost:3000/api`. Chromium resolved the name, but the Playwright request context (Node) did not: `apiRequestContext.post: getaddrinfo ENOTFOUND conduit.localhost`, so 26 tests that set up users through the API failed. Node's resolver does not map `*.localhost` to loopback.
+- Cost: 2 turns, about 3 minutes (one full E2E run)
+- Workaround: pointed both URLs at the member's own address, `http://localhost:27071`, read from the serve index page.
+- Suggested fix: print the member's loopback address first in the serve output (it is the one every client resolves), or let `putnami serve --port` pin the member's port when the system has a single member.
+
+## F9: `putnami lint` rewrites files by default, vendored assets included
+- When: 14:27 UTC (turn ~84)
+- Category: tooling
+- What happened: the first `putnami lint --projects conduit` applied fixes without being asked (`--fix` is on by default outside CI) and rewrote 18 files, among them the vendored copies of the RealWorld theme, `conduit/public/styles.css` (merged duplicate properties, reformatted) and `conduit/public/default-avatar.svg` (re-indented). It also failed on three errors in those two files, which are not the project's code. The summary names each rewritten file, so it was caught, but a theme that must stay byte-identical to the spec's was silently changed.
+- Cost: 2 turns, 2 minutes
+- Workaround: restored both files from `assets/` and excluded `**/public` (and the Playwright output) in the workspace `biome.json` `files.includes`.
+- Suggested fix: leave a project's `public/` (static assets the app serves as they are) out of lint by default, or at least out of `--fix`.
+
+## F10: `putnami test` type-checks a `playwright.config.ts` that `tsconfig.json` leaves out
+- When: 14:29 UTC (turn ~88)
+- Category: tooling
+- What happened: the Playwright config lived in `conduit/playwright.config.ts` and imports `specs/e2e/playwright.base.ts` of the repository. The project's `tsconfig.json` includes only `src/**` and `test/**`, yet `putnami test --projects conduit` failed in `test~types`: `../../../specs/e2e/playwright.base.ts:1: error: Cannot find module '@playwright/test'` (the spec file sits outside the workspace, where no `node_modules` resolves it). Neither the output nor `--output=jsonl` says which file list the step type-checks or why that file joined it.
+- Cost: 3 turns, 3 minutes
+- Workaround: moved `playwright.config.ts` to the workspace root (`implementations/putnami/`), which is not a project; the suite runs with `NODE_PATH=conduit/node_modules` so the spec files resolve `@playwright/test`.
+- Suggested fix: type-check exactly what the project's `tsconfig.json` includes, or print the root files the step adds and how to leave one out.
+
+## F11: the executable started from the workspace root answers 500 for every static file
+- When: 14:28 UTC (turn ~93)
+- Category: error-message
+- What happened: started as `PORT=3000 ./.putnami/out/conduit/~build/compile/serve.bundled-linux-x64` from the workspace root, the production executable served pages and the API but answered `500` with an HTML error page for `/styles.css` and `/default-avatar.svg`; its log held `ENOENT: no such file or directory, open '/home/user/realworld/implementations/putnami/.gen/public/styles.css'`. The `putnami-build-for-production` skill does say "start it from the project directory, where a web app's client files are": my miss, but the executable gives no hint at startup that its static root does not exist.
+- Cost: 2 turns, 2 minutes
+- Workaround: `cd conduit && NODE_ENV=production PORT=3000 ../.putnami/out/conduit/~build/compile/serve.bundled-linux-x64`.
+- Suggested fix: resolve `.gen/public` from the executable's own location (or embed it), or log one warning at startup when the static folder is missing, and answer 404 rather than 500 for a missing static file.
+
+## F12: `--impacted` finds no baseline on a work branch
+- When: 14:31 UTC (turn ~95)
+- Category: tooling
+- What happened: the workspace `AGENTS.md` asks for `putnami lint,test,build --impacted --enforce-coverage` before declaring work complete. On this branch it printed `--impacted could not compute the change set (resolve git baseline: no explicit baseline, origin/HEAD, origin/main, origin/master, local main/master, or usable upstream tracking ref was found (a branch is never measured against itself) ...) — selecting EVERY project`, then ran everything and passed. The repository's default branch is not named `main` or `master` here, and `origin/HEAD` is not set in this clone. The message is precise and the fallback is safe; with one project it cost nothing.
+- Cost: none (one read of the message)
+- Workaround: none needed (all projects ran).
+- Suggested fix: try `git merge-base` with the remote's default branch as reported by `git ls-remote --symref origin HEAD` before giving up.

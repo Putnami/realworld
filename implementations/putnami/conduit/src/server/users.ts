@@ -38,7 +38,8 @@ const field = (input: Record<string, unknown>, name: string): string | null | un
 };
 
 const blank = (value: string | null | undefined) => value === undefined || value === null || value.trim() === '';
-const emptyToNull = (value: string | null | undefined) => (value === undefined || value === null || value.trim() === '' ? null : value);
+const emptyToNull = (value: string | null | undefined) =>
+  value === undefined || value === null || value.trim() === '' ? null : value;
 
 export const toAuthUser = (user: UserRow): AuthUser => ({
   email: user.email,
@@ -79,7 +80,8 @@ export async function register(input: Record<string, unknown>): Promise<UserRow>
   if (blank(email)) errors.add('email', "can't be blank");
   else if (!EMAIL.test(email!.trim())) errors.add('email', 'is invalid');
   if (blank(password)) errors.add('password', "can't be blank");
-  else if (password!.length < MIN_PASSWORD) errors.add('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
+  else if (password!.length < MIN_PASSWORD)
+    errors.add('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
   errors.throwIfAny();
 
   await assertUnique(username!.trim(), email!.trim());
@@ -122,7 +124,8 @@ export async function updateUser(id: number, input: Record<string, unknown>): Pr
   }
   if (password !== undefined) {
     if (blank(password)) errors.add('password', "can't be blank");
-    else if (password!.length < MIN_PASSWORD) errors.add('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
+    else if (password!.length < MIN_PASSWORD)
+      errors.add('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
   }
   errors.throwIfAny();
 
@@ -164,7 +167,17 @@ export async function setFollowing(viewerId: number, username: string, follow: b
   } else if (!follow) {
     await sql`DELETE FROM follows WHERE follower_id = ${viewerId} AND followee_id = ${profile.id}`;
   }
-  return { username: profile.username, bio: profile.bio, image: profile.image, following: follow && profile.id !== viewerId };
+  return {
+    username: profile.username,
+    bio: profile.bio,
+    image: profile.image,
+    following: follow && profile.id !== viewerId,
+  };
 }
 
-export const toProfile = ({ username, bio, image, following }: Profile): Profile => ({ username, bio, image, following });
+export const toProfile = ({ username, bio, image, following }: Profile): Profile => ({
+  username,
+  bio,
+  image,
+  following,
+});

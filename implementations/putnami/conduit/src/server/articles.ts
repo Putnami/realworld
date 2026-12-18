@@ -114,7 +114,9 @@ export async function listArticles(
       WHERE f.article_id = a.id AND fu.username = ${filters.favorited})`);
   }
   if (filters.feed) {
-    conditions.push(sql`EXISTS (SELECT 1 FROM follows fo WHERE fo.followee_id = a.author_id AND fo.follower_id = ${viewerId})`);
+    conditions.push(
+      sql`EXISTS (SELECT 1 FROM follows fo WHERE fo.followee_id = a.author_id AND fo.follower_id = ${viewerId})`,
+    );
   }
   let where = conditions[0]!;
   for (const condition of conditions.slice(1)) where = sql`${where} AND ${condition}`;

@@ -2,9 +2,11 @@ import { notFound } from '@putnami/web';
 
 export default notFound().render(function NotFoundPage() {
   return (
-    <>
-      <h1>404</h1>
-      <p>Page not found</p>
-    </>
+    <div className='container page'>
+      <h1>Page not found</h1>
+      <p>
+        <a href='/'>Back to the global feed</a>
+      </p>
+    </div>
   );
 });

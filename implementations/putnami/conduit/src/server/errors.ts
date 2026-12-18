@@ -4,7 +4,11 @@ export class ApiError extends Error {
     readonly status: number,
     readonly errors: Record<string, string[]>,
   ) {
-    super(Object.entries(errors).map(([field, messages]) => `${field} ${messages.join(', ')}`).join('; '));
+    super(
+      Object.entries(errors)
+        .map(([field, messages]) => `${field} ${messages.join(', ')}`)
+        .join('; '),
+    );
   }
 
   static of(status: number, field: string, message: string): ApiError {
@@ -26,7 +30,9 @@ export class Validation {
   private readonly errors: Record<string, string[]> = {};
 
   add(field: string, message: string): void {
-    (this.errors[field] ??= []).push(message);
+    const messages = this.errors[field] ?? [];
+    messages.push(message);
+    this.errors[field] = messages;
   }
 
   has(field: string): boolean {
