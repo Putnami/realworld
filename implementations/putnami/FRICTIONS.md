@@ -33,3 +33,19 @@ CLI and packages: `putnami 0.7.2-20261218162135-a9356ad1d` (canary channel).
 - Cost: 2 turns, ~3 minutes.
 - Workaround: an app middleware after `authenticate()` that rewrites any `/api` 401 response into the RealWorld body, skipping the 401s my own `onError` produced (tracked in a `WeakSet`, since the login's `credentials invalid` is also a 401).
 - Suggested fix: route `.secure()` refusals through `onError` as an `UnauthorizedException` / `ForbiddenException`, or add an `onDenied(ctx, reason)` option to `http()` or `authenticate()`; document which errors reach `onError`.
+
+## F5: the default Content-Security-Policy blocks the RealWorld head links, and the page only shows it in the browser
+- When: 16:55 UTC (turn ~60)
+- Category: convention
+- What happened: the templates load Ionicons from cdnjs and the fonts from Google Fonts, and avatars are any `https` image. `react()` sends a strict CSP by default (`style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'`), so those stylesheets and every external avatar were silently blocked. It surfaced as E2E failures: without the icon font, the empty `<i class="ion-close-round">` and `<i class="ion-trash-a">` had no size, so Playwright could not click them. The default is documented in `doc/configuration.md` of `@putnami/web`, but nothing at build or serve time says that a `<Style href>` to another origin will be refused by the app's own policy.
+- Cost: 1 E2E run (3 minutes) plus 2 turns.
+- Workaround: `react({ securityHeaders: { contentSecurityPolicy } })` with the two CDNs in `style-src`/`font-src` and `https:` in `img-src`; a CSS min-size for icon-only controls.
+- Suggested fix: warn in development when a rendered `<Style href>`, `<Script src>` or `<HeaderLink>` names an origin the page's own CSP refuses.
+
+## F6: the shared E2E suite cannot resolve `@playwright/test` from a Putnami workspace
+- When: 16:52 UTC (turn ~55)
+- Category: environment
+- What happened: the spec files live in `specs/e2e/` outside the workspace and import `@playwright/test`. The container only has a global `playwright` package. `putnami deps add @playwright/test@1.63.0 --dev --projects conduit` installs it under `conduit/node_modules`, which Node's resolution does not reach from `specs/e2e/`.
+- Cost: 1 turn, ~2 minutes.
+- Workaround: run the suite with `NODE_PATH=conduit/node_modules node conduit/node_modules/@playwright/test/cli.js test -c conduit/playwright.config.ts`.
+- Suggested fix: none for Putnami; the experiment brief could say how the suite is expected to resolve its dependency.

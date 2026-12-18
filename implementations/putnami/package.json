@@ -10,6 +10,7 @@
     "typescript": "^6.0.2"
   },
   "catalog": {
+    "@playwright/test": "1.63.0",
     "@putnami/application": "0.7.2-20261218162135-a9356ad1d",
     "@putnami/database": "0.7.2-20261218162135-a9356ad1d",
     "@putnami/runtime": "0.7.2-20261218162135-a9356ad1d",

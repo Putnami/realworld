@@ -13,6 +13,7 @@ import { react } from '@putnami/web';
 import { conduitMigrations } from './db/schema';
 import { identity } from './server/auth';
 import { ConduitService, DomainError } from './server/conduit';
+import { demoSeed } from './server/seed';
 
 const isApi = (url: string | undefined) => {
   const path = url ? new URL(url, 'http://localhost').pathname : '';
@@ -43,6 +44,20 @@ const realWorld401: HttpMiddleware = async (ctx, next) => {
   return response;
 };
 
+/** The templates load Ionicons and Google Fonts from CDNs, and avatars are any https image. */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+  "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com",
+  "img-src 'self' data: https: http:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 export const app = () =>
   application()
     .use(logger())
@@ -50,6 +65,7 @@ export const app = () =>
     .use(sql({ autoApply: true }))
     .use(conduitMigrations)
     .provide(ConduitService)
+    .use(demoSeed)
     .use(staticFiles())
     .use(api({ prefix: '/api' }))
-    .use(react());
+    .use(react({ securityHeaders: { contentSecurityPolicy } }));

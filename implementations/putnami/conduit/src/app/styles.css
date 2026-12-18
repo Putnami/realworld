@@ -1,30 +1,24 @@
-/*
- * Global styles, imported by the root layout: the build compiles them into a hashed stylesheet.
- * The page is light or dark as the system prefers, like the example pages' theme.
- */
-:root {
-	color-scheme: light dark;
+/* Additions to the shared Conduit theme (/styles.css): forms that hold a single button stay inline. */
+.inline-form {
+	display: inline;
 }
-
-body {
-	margin: 0;
-	font-family: system-ui, sans-serif;
-	line-height: 1.5;
+.article-meta form.pull-xs-right {
+	float: right;
 }
-
-.site-header {
-	padding: 0.75rem 1.5rem;
-	border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+.mod-options form {
+	display: inline;
 }
-
-.site-name {
-	font-weight: 700;
+.mod-options button {
+	background: none;
+	border: 0;
+	padding: 0;
 	color: inherit;
-	text-decoration: none;
+	cursor: pointer;
 }
-
-.site-main {
-	max-width: 40rem;
-	margin: 0 auto;
-	padding: 2rem 1.5rem;
+/* Icons that are the only content of a control keep a size while the icon font loads, or without it. */
+.tag-list .tag-pill i,
+.mod-options i {
+	display: inline-block;
+	min-width: 0.75em;
+	min-height: 0.75em;
 }
