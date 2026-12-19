@@ -1,0 +1,14 @@
+/* Keeps the icon-only controls clickable while the icon font loads, or when it cannot. */
+.mod-options i,
+.tag-list .tag-pill i {
+  display: inline-block;
+  min-width: 0.8em;
+  min-height: 1em;
+  cursor: pointer;
+}
+.mod-options .btn-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}

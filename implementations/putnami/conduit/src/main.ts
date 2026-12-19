@@ -38,6 +38,20 @@ const identity = authenticate({
   ],
 });
 
+/** The default policy, widened to the icon and font stylesheets of the theme and to avatar URLs. */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+  "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 export const app = () =>
   application()
     .use(logger())
@@ -55,4 +69,4 @@ export const app = () =>
     .provide(CommentService, { deps: [CommentsRepository, ArticleService] })
     .use(staticFiles())
     .use(api({ prefix: '/api' }))
-    .use(react());
+    .use(react({ securityHeaders: { contentSecurityPolicy } }));

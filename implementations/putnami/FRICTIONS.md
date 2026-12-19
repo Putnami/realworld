@@ -18,3 +18,19 @@ Turn numbers are approximate (one turn = one tool round).
 - Cost: 3 turns, 4 minutes.
 - Workaround: namespaces that sort in dependency order: `conduit-1-users`, `conduit-2-articles`, `conduit-3-comments`, `conduit-9-demo-seed`.
 - Suggested fix: order migrations across namespaces by their timestamp name (the name already carries the intended order), or let a source declare `after: ['users']`; and document the cross-namespace order in `migrations.md` and in the `putnami-add-table` skill, which tells to copy a domain folder for the next table (the next table usually references the first).
+
+## F3: The default Content-Security-Policy blocks the RealWorld head stylesheets without a sign in the server log
+- When: 18:40 UTC (turn ~62)
+- Category: convention
+- What happened: the RealWorld head loads Ionicons from cdnjs and the fonts from Google Fonts. `react()` sends a default CSP (`style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:`) that blocks both, and also blocks avatar images hosted elsewhere. The icon-only controls (the comment trash icon, the tag remove icon) then had no size, so the E2E suite saw them as hidden. Nothing in the server output points at the CSP; the browser console does. The option is documented in `@putnami/web` `doc/configuration.md` (`securityHeaders`), which I found by grepping for "csp".
+- Cost: 2 turns, 3 minutes.
+- Workaround: `react({ securityHeaders: { contentSecurityPolicy } })` with the two CDNs and `img-src https:`, plus a small `public/app.css` that gives the icon-only controls a minimum size.
+- Suggested fix: mention the default CSP in `build-a-web-app.md` and in the `<Style href>` section of `document-management.md` (an external stylesheet needs a CSP entry), or have `putnami serve` log CSP violations it can see (a `report-uri` endpoint in development).
+
+## F4: Running a Playwright suite that lives outside the workspace needs NODE_PATH and a direct call
+- When: 18:38 UTC (turn ~57)
+- Category: tooling
+- What happened: the E2E suite lives in `specs/e2e/`, outside the Putnami workspace, and imports `@playwright/test`. `putnami deps add @playwright/test@1.63.0 --dev` (matching the preinstalled browser) added it to the project, but Node resolves the spec files' imports from `specs/e2e/`, where no `node_modules` exists. The CLI has no task for an external browser suite, so the suite runs with `NODE_PATH=conduit/node_modules node node_modules/@playwright/test/cli.js test`.
+- Cost: 2 turns, 2 minutes.
+- Workaround: `NODE_PATH` plus a direct call of the Playwright CLI; documented in the README of the implementation.
+- Suggested fix: a documented way to declare an end-to-end suite as a project task (`putnami test --e2e`, or a `targets.e2e` entry in `putnami.json` that runs a command with the project's `node_modules` on the resolution path).
