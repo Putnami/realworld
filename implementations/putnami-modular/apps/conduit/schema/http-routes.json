@@ -291,6 +291,166 @@
       }
     },
     {
+      "match": "template",
+      "path": "/article/{slug}",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/article/[slug]/page.tsx"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/article/{slug}",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/article/[slug]/action.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/editor",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/editor/page.tsx"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/editor",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/editor/action.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/editor/{slug}",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/editor/[slug]/page.tsx"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/editor/{slug}",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/editor/[slug]/action.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/login",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/login/page.tsx"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/login",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/login/action.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/profile/{username}",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/profile/[username]/page.tsx"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/profile/{username}",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/profile/[username]/action.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/profile/{username}/favorites",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/profile/[username]/favorites/page.tsx"
+      }
+    },
+    {
       "match": "prefix",
       "path": "/react-vendor/",
       "methods": [
@@ -318,6 +478,79 @@
         "package": "@putnami/web",
         "sourceKind": "static-mount",
         "evidencePath": ".gen/public/react"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/register",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/register/page.tsx"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/register",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/register/action.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/settings",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/settings/page.tsx"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/settings",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/settings/action.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/tag/{tag}",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/tag/[tag]/page.tsx"
       }
     }
   ]

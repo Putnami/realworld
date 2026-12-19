@@ -1,5 +1,7 @@
-import { page } from '@putnami/web';
+import { page, useLoaderData } from '@putnami/web';
+import { Home } from '../components/home';
+import type { HomeData } from '../server/home';
 
 export default page().render(function HomePage() {
-  return <h1>conduit</h1>;
+  return <Home data={useLoaderData<HomeData>()} />;
 });

@@ -25,3 +25,19 @@ Each entry was written when it happened. Times are UTC, on 2026-12-19.
 - Cost: 1 turn, 2 minutes.
 - Workaround: `apps/conduit/public/styles.css` and `public/default-avatar.svg` are symbolic links to the spec hub's files; the build follows them.
 - Suggested fix: say in `doc/static-files.md` that sources must be inside the workspace, and suggest the symbolic link (or allow an explicit `allowOutsideWorkspace`) for a workspace nested in a larger repository.
+
+## F4: no documented way for a plugin to resolve a provider at start
+- When: 18:39 (turn ~70)
+- Category: doc
+- What happened: the demo seed (`johndoe` and a few articles) must run once the migrations are applied, through the domain services. A `Plugin`'s `start(owner: Module)` gets a `Module`, which has no `context`; only `Application` has `context.get(token)`. `doc/plugins.md` shows plugins that register routes, never one that uses a provider of the application. `owner.context.get(IdentityService)` failed the type-check: `Property 'context' does not exist on type 'Module'`.
+- Cost: 2 turns, 4 minutes.
+- Workaround: `if (owner instanceof Application) owner.context.get(IdentityService)` in the seed plugin, used at the root of the application.
+- Suggested fix: a documented hook for "run this with these providers once the application has started" (for example `application().onStart([IdentityService], (identity) => ...)` or `.inject()` on a plugin), and a seed example in `doc/plugins.md` or `@putnami/database` `doc/migrations.md`.
+
+## F5: the default page CSP blocks the theme's CDN stylesheets and external avatars, silently
+- When: 18:43 (turn ~80)
+- Category: convention
+- What happened: three E2E tests could not click the trash and close icons (`<i class="ion-trash-a">`): "element is not visible". The pages' default `Content-Security-Policy` is `style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'`, so the Ionicons and Google Fonts stylesheets the RealWorld templates load were refused, the icons had no glyph and a zero size, and user avatars on https URLs could not load either. Nothing in the server log says a resource was refused; only the browser console does.
+- Cost: 2 turns, 5 minutes.
+- Workaround: `react({ securityHeaders: { contentSecurityPolicy } })` with the two CDNs in `style-src`/`font-src` and `https:` in `img-src`, plus a one-line style that gives `ion-*` icons a minimum size.
+- Suggested fix: name the default policy in `@putnami/web` `AI.md` (it is only in `doc/configuration.md`), and in development log the CSP violations the browser reports (a `report-uri` the dev server collects).
