@@ -320,7 +320,7 @@ verifier for a cookie), F4 (a plugin cannot resolve a provider at start).
 | Turns, evolution | in the 255 | ~20 (estimate) | ~15 (estimate) |
 | Evolution: bookmarks Hurl / E2E green | +2 / +2 min, first run | +1.6 / +1.8 min, first run | +1.4 / +1.5 min, first run |
 | Evolution: projects touched | 3 (one new; `articles` gained `byIds`) | 2 (one new) | 2 (one new) |
-| Evolution: hand-written lines | ~450 added, 12 removed | ~364 added, 7 removed | ~361 added, 11 removed (109 domain, 104 domain test, 140 application, 8 config) |
+| Evolution: hand-written lines | ~450 added, 12 removed | ~364 added, 7 removed | ~365 added, 11 removed (109 domain, 104 domain test, 144 application, 8 config) |
 | Evolution: what `--impacted` re-ran | missed `articles` and `comments` (F17); `--all` re-ran 65 tasks, 7 cached | `--baseline HEAD`: 2 selected, 28 ran, 5 cached | `--baseline HEAD`: 2 selected, 24 ran, 7 cached (all upstream `generate` steps); no other domain's suite re-ran |
 | Hand-written lines, brief | ~3,390 (402 of tests) | ~3,140 (402 of tests) | ~3,300 (513 of tests) |
 
