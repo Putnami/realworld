@@ -19,6 +19,11 @@ export async function saveFromEditor(
   slug?: string,
 ) {
   if (userId === undefined) throw redirect('/login');
+  if (form['intent'] === 'addTag') {
+    // Enter in the tag input before the page hydrated: show the editor again with the tag added.
+    const values = { title: form['title'] ?? '', description: form['description'] ?? '', body: form['body'] ?? '' };
+    return { draft: { ...values, tagList: formTags(form) } };
+  }
   const input = { title: form['title'], description: form['description'], body: form['body'], tagList: formTags(form) };
   try {
     const article = slug ? await articles.update(slug, userId, input) : await articles.create(userId, input);
@@ -26,7 +31,12 @@ export async function saveFromEditor(
   } catch (error) {
     return invalid<EditorFailure>({
       errors: errorLines(error),
-      values: { title: input.title ?? '', description: input.description ?? '', body: input.body ?? '', tagList: input.tagList },
+      values: {
+        title: input.title ?? '',
+        description: input.description ?? '',
+        body: input.body ?? '',
+        tagList: input.tagList,
+      },
     });
   }
 }

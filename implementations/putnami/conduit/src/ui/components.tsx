@@ -17,7 +17,11 @@ export function ErrorList({ errors }: { errors?: string[] | undefined }) {
 export function FavoriteButton({ article, back, label }: { article: ArticlePreview; back: string; label?: boolean }) {
   const on = article.favorited;
   return (
-    <form method='post' action={`/article/${encodeURIComponent(article.slug)}`} className={label ? 'd-inline' : 'pull-xs-right'}>
+    <form
+      method='post'
+      action={`/article/${encodeURIComponent(article.slug)}`}
+      className={label ? 'd-inline' : 'pull-xs-right'}
+    >
       <CsrfInput />
       <input type='hidden' name='intent' value={on ? 'unfavorite' : 'favorite'} />
       <input type='hidden' name='back' value={back} />

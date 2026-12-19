@@ -15,9 +15,10 @@ export interface EditorFailure {
 }
 
 export function EditorView({ initial }: { initial: EditorValues }) {
-  const result = useActionData<unknown, EditorFailure>();
+  const result = useActionData<{ draft: EditorValues }, EditorFailure>();
   const failed = result && !result.ok ? result : undefined;
-  const values = failed?.values ?? initial;
+  const draft = result?.ok ? result.draft : undefined;
+  const values = failed?.values ?? draft ?? initial;
   const [tags, setTags] = useState<string[]>(values.tagList);
   const [tagInput, setTagInput] = useState('');
 
@@ -37,6 +38,8 @@ export function EditorView({ initial }: { initial: EditorValues }) {
             <ErrorList errors={failed?.errors} />
             <Form method='post'>
               <CsrfInput />
+              {/* The default button: before hydration, Enter in the tag input posts the form with it, and the action adds the tag. */}
+              <button type='submit' name='intent' value='addTag' hidden tabIndex={-1} aria-hidden='true' />
               <input type='hidden' name='tags' value={tags.join(',')} />
               <fieldset>
                 <fieldset className='form-group'>
@@ -79,20 +82,20 @@ export function EditorView({ initial }: { initial: EditorValues }) {
                   <div className='tag-list'>
                     {tags.map((tag) => (
                       <span key={tag} className='tag-default tag-pill'>
-                        <i
-                          className='ion-close-round'
-                          role='button'
-                          tabIndex={0}
+                        <button
+                          type='button'
+                          className='btn btn-link p-0'
                           aria-label={`Remove ${tag}`}
                           onClick={() => setTags(tags.filter((t) => t !== tag))}
-                          onKeyDown={() => setTags(tags.filter((t) => t !== tag))}
-                        />{' '}
+                        >
+                          <i className='ion-close-round' />
+                        </button>{' '}
                         {tag}
                       </span>
                     ))}
                   </div>
                 </fieldset>
-                <button className='btn btn-lg pull-xs-right btn-primary' type='submit'>
+                <button className='btn btn-lg pull-xs-right btn-primary' type='submit' name='intent' value='publish'>
                   Publish Article
                 </button>
               </fieldset>

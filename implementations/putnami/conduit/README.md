@@ -34,20 +34,38 @@ bun run typecheck           # type-check it: Bun runs a type error, tsc reports 
 bun run build               # type-check it, then build it
 ```
 
-## The domains to rename
+## Layout
 
-Business code is kept by domain; `src/app/` only holds routes, as `src/api/`
-does once the app serves endpoints. The home page lists the rows of the `items` table and its form adds
-one; `/tags` does the same for `tags`. Each domain keeps its table and
-migration (`src/items/items.table.ts`) and the service that reads and writes
-it through its repository (`src/items/items.service.ts`); `src/main.ts`
-registers them, the pages' loaders and actions call the services, and
-`test/app.test.ts` tests both pages. Rename a domain to your own, or copy one
-for the next table. Rename its migration too, before it reaches a database you
-keep: a database records each migration it applied by name.
+The RealWorld "Conduit" application, API and server-rendered frontend, in one
+application. Business code is kept by domain; `src/app/` and `src/api/` only
+hold routes.
 
-## Documentation
+| Folder | Holds |
+|---|---|
+| `src/users/`, `src/articles/`, `src/comments/` | Each domain's table, migration and repository (`*.table.ts`), its service with the validation rules (`*.service.ts`), and the queries its pages share (`*.query.ts`, `editor.form.ts`) |
+| `src/auth/` | JWT signing and verification, the session-cookie strategy, the current-user helpers |
+| `src/lib/` | The RealWorld error type and the Markdown renderer |
+| `src/seed/` | The demo seed (`johndoe` and three articles), a versioned migration |
+| `src/api/` | The REST routes under `/api`, thin wrappers around the services |
+| `src/app/` | The pages: one `loader.ts`, `action.ts` and `page.tsx` per route |
+| `src/ui/` | The React components the pages share |
+| `public/` | The shared theme `styles.css` and `default-avatar.svg`, copied from the repository's `assets/`, and `app.css` |
 
-This README is the project's entry point. Put longer pages under `doc/` and
-link them from here: `putnami lint` fails on a relative link or an anchor that
-does not resolve. Putnami itself is documented at <https://putnami.dev/docs>.
+## RealWorld suites
+
+From the workspace root (`implementations/putnami/`), with the app on port 3000
+(`putnami serve conduit --port 3000`, or the production executable):
+
+```bash
+HOST=http://localhost:3000 ../../specs/api/run-api-tests-hurl.sh
+NODE_PATH=$PWD/conduit/node_modules TEST_MODE=ssr API_BASE=http://localhost:3000/api \
+  node conduit/node_modules/@playwright/test/cli.js test
+```
+
+Production executable, started from this folder so it finds `public/`:
+
+```bash
+putnami build --projects conduit --types --compile
+NODE_ENV=production PORT=3000 JWT_SECRET=<secret> DATABASE_URL='postgres://user@host:5432/conduit?sslmode=disable' \
+  ../.putnami/out/conduit/~build/compile/serve.bundled-linux-x64
+```

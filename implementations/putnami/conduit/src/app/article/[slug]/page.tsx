@@ -11,7 +11,15 @@ interface ArticlePageData {
   viewer: { username: string; image: string | null } | null;
 }
 
-function Intent({ name, children, extra }: { name: string; children: React.ReactNode; extra?: Record<string, string> }) {
+function Intent({
+  name,
+  children,
+  extra,
+}: {
+  name: string;
+  children: React.ReactNode;
+  extra?: Record<string, string>;
+}) {
   return (
     <Form method='post' className='d-inline'>
       <CsrfInput />
@@ -52,10 +60,7 @@ function ArticleMeta({ data }: { data: ArticlePageData }) {
         </>
       ) : viewer ? (
         <>
-          <Intent
-            name={article.author.following ? 'unfollow' : 'follow'}
-            extra={{ username: article.author.username }}
-          >
+          <Intent name={article.author.following ? 'unfollow' : 'follow'} extra={{ username: article.author.username }}>
             <button type='submit' className='btn btn-sm btn-outline-secondary'>
               <i className='ion-plus-round' />
               {` ${article.author.following ? 'Unfollow' : 'Follow'} ${article.author.username}`}
@@ -82,7 +87,7 @@ export default page().render(function ArticlePage() {
       <div className='container page'>
         <div className='row article-content'>
           <div className='col-md-12'>
-            {/* The HTML comes from renderMarkdown, which escapes raw HTML and unsafe links. */}
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: the HTML comes from renderMarkdown, which escapes raw HTML and drops unsafe links */}
             <div dangerouslySetInnerHTML={{ __html: data.bodyHtml }} />
             <ul className='tag-list'>
               {article.tagList.map((tag) => (
@@ -122,7 +127,11 @@ export default page().render(function ArticlePage() {
                   </div>
                   <div className='card-footer'>
                     <a href={profile} className='comment-author'>
-                      <img src={avatar(comment.author.image)} className='comment-author-img' alt={comment.author.username} />
+                      <img
+                        src={avatar(comment.author.image)}
+                        className='comment-author-img'
+                        alt={comment.author.username}
+                      />
                     </a>
                     &nbsp;
                     <a href={profile} className='comment-author'>

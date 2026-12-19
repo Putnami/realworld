@@ -93,7 +93,8 @@ export class UserService {
     if ('password' in input) {
       const password = input['password'];
       if (typeof password !== 'string' || password === '') throw blank('password');
-      if (password.length < MIN_PASSWORD) throw new AppError(422, 'password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
+      if (password.length < MIN_PASSWORD)
+        throw new AppError(422, 'password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
       changes.passwordHash = await Bun.password.hash(password);
     }
     if ('bio' in input) changes.bio = nullable(input['bio'], 'bio');

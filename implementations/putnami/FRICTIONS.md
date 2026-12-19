@@ -34,3 +34,35 @@ Turn numbers are approximate (one turn = one tool round).
 - Cost: 2 turns, 2 minutes.
 - Workaround: `NODE_PATH` plus a direct call of the Playwright CLI; documented in the README of the implementation.
 - Suggested fix: a documented way to declare an end-to-end suite as a project task (`putnami test --e2e`, or a `targets.e2e` entry in `putnami.json` that runs a command with the project's `node_modules` on the resolution path).
+
+## F5: `putnami test` type-checks the Playwright config's import from outside the workspace
+- When: 18:43 UTC (turn ~70)
+- Category: tooling
+- What happened: with `playwright.config.ts` in the project folder, `putnami test --projects conduit` failed in `test~types`: `../../../specs/e2e/playwright.base.ts:1: error: Cannot find module '@playwright/test'`. The task checks every TypeScript file of the project and what they import, not only the `tsconfig.json` includes. The message is good: it names the importing chain and says to leave out the file that imports it.
+- Cost: 1 turn, 1 minute.
+- Workaround: moved `playwright.config.ts` to the workspace root (`implementations/putnami/`), which belongs to no project.
+- Suggested fix: honor the `exclude` of the project's `tsconfig.json` in `test~types`, or document how to keep a tool config out of the type-check.
+
+## F6: The executable started outside its project folder answers 404 for every static file
+- When: 18:44 UTC (turn ~74)
+- Category: convention
+- What happened: I started `.putnami/out/conduit/~build/compile/serve.bundled-linux-x64` from the workspace root. The pages and the API answered, but `/styles.css` and `/default-avatar.svg` answered `404 {"error":"Not Found"}`, with nothing in the log. The `putnami-build-for-production` skill says to start it from the project folder; I had not read it before.
+- Cost: 2 turns, 2 minutes.
+- Workaround: started it from `conduit/`.
+- Suggested fix: embed `public/` in the compiled executable (the client bundle already is), or log at startup that the static directory is missing and where it was looked for.
+
+## F7: No helper verifies an HS256 token outside the `Authorization` header
+- When: 18:30 UTC (turn ~30)
+- Category: missing-feature
+- What happened: `signHmacJwt` now issues the tokens and `hmacJwtStrategy` verifies them, but only from the `Authorization` header. The pages keep the same token in an httpOnly cookie, and no exported function verifies a token given as a string (`verifyJwt` takes a `CryptoKey` and is for the OAuth keys). I grepped the package's `.d.ts` files for one.
+- Cost: 1 turn, 2 minutes; about 20 lines of HMAC verification written by hand (`src/auth/jwt.ts`).
+- Workaround: a custom `AuthStrategy` that reads the cookie and verifies the HS256 signature with `node:crypto`.
+- Suggested fix: a `cookie` option on `hmacJwtStrategy` (`hmacJwtStrategy({ secret, cookie: 'session' })`), or an exported `verifyHmacJwt(token, options)` that the strategy uses.
+
+## F8: The editor's tag input raced the hydration on a cold production executable
+- When: 18:47 UTC (turn ~84)
+- Category: convention
+- What happened: the suite fills the tag input and presses Enter right after the `load` event. The tag pills are React state, so before the page hydrates Enter submits the form natively and publishes the article; the next `page.fill` then times out. It passed on the warm development server and failed once (1 of 92) on the first run against the freshly started production executable. My first fix, re-rendering the editor from the action with `invalid(data, { status: 200 })`, answered a 500: `RangeError: invalid() fails an action with a 4xx or 5xx status, not 200` (a clear message). Returning plain data from the action works, but `forms-and-actions.md` only shows the failure branch of `useActionData()`, so I guessed the success branch's shape (`result.ok ? result.draft`).
+- Cost: 5 turns, about 6 minutes (one production E2E run, one no-JavaScript check script).
+- Workaround: a hidden first submit button (`intent=addTag`) makes Enter post the form to the action before hydration; the action answers the editor again with the tag added. After hydration the keydown handler adds the tag in the browser.
+- Suggested fix: document the success branch of `useActionData()` next to the failure branch, and mention in `build-a-web-app.md` that interactive widgets need a no-JavaScript path, with this pattern as an example.

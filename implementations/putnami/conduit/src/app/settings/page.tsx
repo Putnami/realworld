@@ -78,7 +78,7 @@ export default page().render(function SettingsPage() {
             <Form method='post'>
               <CsrfInput />
               <input type='hidden' name='intent' value='logout' />
-              {/* No type attribute: the suite clicks button[type="submit"] for the settings form. */}
+              {/* biome-ignore lint/a11y/useButtonType: a default (submit) button without the attribute, since the suite clicks button[type="submit"] for the settings form */}
               <button className='btn btn-outline-danger'>Or click here to logout.</button>
             </Form>
           </div>

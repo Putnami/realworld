@@ -17,7 +17,12 @@ function toComment(row: CommentRecord): Comment {
     body: row.body,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
-    author: { username: row.authorUsername, bio: row.authorBio, image: row.authorImage, following: row.authorFollowing },
+    author: {
+      username: row.authorUsername,
+      bio: row.authorBio,
+      image: row.authorImage,
+      following: row.authorFollowing,
+    },
   };
 }
 

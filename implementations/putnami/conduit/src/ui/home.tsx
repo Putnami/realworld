@@ -2,7 +2,12 @@ import type { HomeData } from '../articles/home.query';
 import { ArticleList, Pagination } from './components';
 
 export function HomeView({ data }: { data: HomeData }) {
-  const base = data.feed === 'tag' ? `/tag/${encodeURIComponent(data.tag ?? '')}` : data.feed === 'following' ? '/?feed=following' : '/';
+  const base =
+    data.feed === 'tag'
+      ? `/tag/${encodeURIComponent(data.tag ?? '')}`
+      : data.feed === 'following'
+        ? '/?feed=following'
+        : '/';
   const pageHref = (n: number) => {
     if (n === 1) return base;
     return base.includes('?') ? `${base}&page=${n}` : `${base}?page=${n}`;

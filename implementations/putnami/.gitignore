@@ -10,4 +10,5 @@ __pycache__
 .env.local.yaml
 .env.prod.yaml
 .secrets.*.yaml
+conduit/.e2e
 .e2e

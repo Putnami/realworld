@@ -60,7 +60,9 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
         sql`EXISTS (SELECT 1 FROM favorites f JOIN users fu ON fu.id = f.user_id WHERE f.article_id = a.id AND fu.username = ${filter.favorited})`,
       );
     if (filter.feedOf !== undefined)
-      conditions.push(sql`EXISTS (SELECT 1 FROM follows fo WHERE fo.follower_id = ${filter.feedOf} AND fo.followee_id = a.author_id)`);
+      conditions.push(
+        sql`EXISTS (SELECT 1 FROM follows fo WHERE fo.follower_id = ${filter.feedOf} AND fo.followee_id = a.author_id)`,
+      );
     return conditions.reduce((acc, condition) => sql`${acc} AND ${condition}`);
   }
 
@@ -92,10 +94,14 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
     return row as ArticleRow;
   }
 
-  async update(id: number, changes: Partial<Pick<ArticleRow, 'slug' | 'title' | 'description' | 'body'>>): Promise<void> {
+  async update(
+    id: number,
+    changes: Partial<Pick<ArticleRow, 'slug' | 'title' | 'description' | 'body'>>,
+  ): Promise<void> {
     const fields = Object.keys(changes) as (keyof typeof changes)[];
     if (fields.length > 0) {
-      await this.sql`UPDATE articles SET ${this.sql(changes, ...fields)}, updated_at = clock_timestamp() WHERE id = ${id}`;
+      await this
+        .sql`UPDATE articles SET ${this.sql(changes, ...fields)}, updated_at = clock_timestamp() WHERE id = ${id}`;
     } else {
       await this.sql`UPDATE articles SET updated_at = clock_timestamp() WHERE id = ${id}`;
     }
@@ -114,7 +120,8 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
 
   async favorite(userId: number, articleId: number, on: boolean): Promise<void> {
     if (on) {
-      await this.sql`INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${articleId}) ON CONFLICT DO NOTHING`;
+      await this
+        .sql`INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${articleId}) ON CONFLICT DO NOTHING`;
     } else {
       await this.sql`DELETE FROM favorites WHERE user_id = ${userId} AND article_id = ${articleId}`;
     }

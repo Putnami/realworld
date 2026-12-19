@@ -37,5 +37,12 @@ export async function loadHome(
   } else {
     result = await articles.list(window, viewer);
   }
-  return { feed, tag: options.tag ?? null, page, ...result, tags: await articles.tags(20), signedIn: viewer !== undefined };
+  return {
+    feed,
+    tag: options.tag ?? null,
+    page,
+    ...result,
+    tags: await articles.tags(20),
+    signedIn: viewer !== undefined,
+  };
 }

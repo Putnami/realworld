@@ -44,7 +44,9 @@ export class UsersRepository extends Repository<typeof UsersTable> {
   async update(id: number, changes: Partial<Omit<UserRow, 'id'>>): Promise<UserRow> {
     const fields = Object.keys(changes) as (keyof typeof changes)[];
     if (fields.length === 0) return (await this.get({ id })) as UserRow;
-    const [row] = await this.sql<UserRow[]>`UPDATE users SET ${this.sql(changes, ...fields)} WHERE id = ${id} RETURNING *`;
+    const [row] = await this.sql<
+      UserRow[]
+    >`UPDATE users SET ${this.sql(changes, ...fields)} WHERE id = ${id} RETURNING *`;
     return row as UserRow;
   }
 
@@ -56,7 +58,8 @@ export class UsersRepository extends Repository<typeof UsersTable> {
   }
 
   async follow(followerId: number, followeeId: number): Promise<void> {
-    await this.sql`INSERT INTO follows (follower_id, followee_id) VALUES (${followerId}, ${followeeId}) ON CONFLICT DO NOTHING`;
+    await this
+      .sql`INSERT INTO follows (follower_id, followee_id) VALUES (${followerId}, ${followeeId}) ON CONFLICT DO NOTHING`;
   }
 
   async unfollow(followerId: number, followeeId: number): Promise<void> {
