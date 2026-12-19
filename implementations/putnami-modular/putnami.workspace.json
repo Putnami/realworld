@@ -1,0 +1,21 @@
+{
+  "$schema": "https://putnami.dev/schemas/putnami-workspace.json",
+  "name": "putnami-modular",
+  "extensions": ["@putnami/typescript"],
+  "templates": ["typescript-web-database"],
+  "registries": {
+    "npm": {
+      "scopes": {
+        "@putnami": "https://npm.putnami.dev"
+      }
+    }
+  },
+  "includes": [
+    "apps/conduit",
+    "libs/identity",
+    "libs/profiles",
+    "libs/articles",
+    "libs/comments"
+  ],
+  "agentArtifacts": ["extension:@putnami/typescript"]
+}
