@@ -236,7 +236,7 @@ with the routes and pages in `src/api/` and `src/app/` like every other feature.
 
 29 turns (tool calls) from the start to all suites green, counted exactly; 7 of them restored the
 environment (CLI version, `putnami install`, PostgreSQL, Hurl 8.0.0, which the container lacked)
-and read the task. Writing this section, the comparison and the commit took about 10 more.
+and read the task. Counting the lines, reading the modular run, writing this section and the comparison, and the commit took 6 more (35 in all), until 22:09.
 Nothing failed on the way.
 
 ### Files
