@@ -109,6 +109,15 @@ export class ArticleService {
     return { articles: rows.map(toPreview), articlesCount: count };
   }
 
+  /** The articles this user bookmarked, newest bookmark first. */
+  async bookmarked(userId: number, query: { limit?: unknown; offset?: unknown }) {
+    const { rows, count } = await this.articles.list(
+      { bookmarkedBy: userId, limit: Math.min(page(query.limit, 20), MAX_LIMIT), offset: page(query.offset, 0) },
+      userId,
+    );
+    return { articles: rows.map(toPreview), articlesCount: count };
+  }
+
   private async record(slug: string, viewerId?: number): Promise<ArticleRecord> {
     const { rows } = await this.articles.list({ slug, limit: 1 }, viewerId);
     const row = rows[0];

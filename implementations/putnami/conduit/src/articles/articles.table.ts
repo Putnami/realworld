@@ -39,6 +39,8 @@ export interface ArticleFilter {
   favorited?: string;
   /** Only the articles of the authors this user follows. */
   feedOf?: number;
+  /** Only the articles this user bookmarked, newest bookmark first. */
+  bookmarkedBy?: number;
   slug?: string;
   limit?: number;
   offset?: number;
@@ -70,6 +72,10 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
     const sql = await this.conn('read');
     const where = this.where(sql, filter);
     const viewer = viewerId ?? -1;
+    const bookmarks =
+      filter.bookmarkedBy === undefined
+        ? sql``
+        : sql`JOIN bookmarks b ON b.article_id = a.id AND b.user_id = ${filter.bookmarkedBy}`;
     const rows = await sql<ArticleRecord[]>`
       SELECT a.id, a.slug, a.title, a.description, a.body, a.created_at, a.updated_at,
         COALESCE((SELECT array_agg(t.tag ORDER BY t.position) FROM article_tags t WHERE t.article_id = a.id), '{}') AS tag_list,
@@ -77,12 +83,12 @@ export class ArticlesRepository extends Repository<typeof ArticlesTable> {
         (SELECT count(*)::int FROM favorites f WHERE f.article_id = a.id) AS favorites_count,
         u.username AS author_username, u.bio AS author_bio, u.image AS author_image,
         EXISTS (SELECT 1 FROM follows fo WHERE fo.follower_id = ${viewer} AND fo.followee_id = u.id) AS author_following
-      FROM articles a JOIN users u ON u.id = a.author_id
+      FROM articles a JOIN users u ON u.id = a.author_id ${bookmarks}
       WHERE ${where}
-      ORDER BY a.created_at DESC, a.id DESC
+      ORDER BY ${filter.bookmarkedBy === undefined ? sql`` : sql`b.created_at DESC,`} a.created_at DESC, a.id DESC
       LIMIT ${filter.limit ?? 20} OFFSET ${filter.offset ?? 0}`;
     const [total] = await sql<{ count: number }[]>`
-      SELECT count(*)::int AS count FROM articles a JOIN users u ON u.id = a.author_id WHERE ${where}`;
+      SELECT count(*)::int AS count FROM articles a JOIN users u ON u.id = a.author_id ${bookmarks} WHERE ${where}`;
     return { rows, count: total?.count ?? 0 };
   }
 

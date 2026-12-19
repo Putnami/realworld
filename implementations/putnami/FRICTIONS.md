@@ -66,3 +66,19 @@ Turn numbers are approximate (one turn = one tool round).
 - Cost: 5 turns, about 6 minutes (one production E2E run, one no-JavaScript check script).
 - Workaround: a hidden first submit button (`intent=addTag`) makes Enter post the form to the action before hydration; the action answers the editor again with the tag added. After hydration the keydown handler adds the tag in the browser.
 - Suggested fix: document the success branch of `useActionData()` next to the failure branch, and mention in `build-a-web-app.md` that interactive widgets need a no-JavaScript path, with this pattern as an example.
+
+## E1: `--impacted` cannot narrow a change on a branch where the workspace is new
+- When: 22:07 UTC (evolution, turns 25 to 27)
+- Category: tooling
+- What happened: `putnami lint,test,build --impacted --dry-run` first answered that the remote's default branch had no local ref and selected every project. The message named the fix (`git fetch origin main:refs/remotes/origin/main`, or `--baseline`). After the fetch it diffed against `origin/main`, where the workspace does not exist, so it again selected everything and listed every workspace file as changed. Only `--baseline HEAD` describes the uncommitted change. With a single project the selection is the same either way (`conduit`, 14 jobs), so the cost is in reading the output, not in the run.
+- Cost: 2 turns, 1 minute.
+- Workaround: `--impacted --baseline HEAD`.
+- Suggested fix: when the baseline predates the workspace, say so in the summary and suggest `--baseline HEAD` for uncommitted work.
+
+## E2: `putnami upgrade --global` runs a workspace phase that fails on a missing toolchain
+- When: 22:02 UTC (evolution, turn 4)
+- Category: tooling
+- What happened: the container had the 0.7.1 CLI, so `putnami upgrade --global --channel canary` was run from the workspace to get back the build's version. It installed `0.7.2-20261219120029-c50acfb7f`, then also ran a "Dependencies" phase on the workspace, which failed: the lock pins Bun 1.4.5, the machine had 1.4.4, and the provisioned copy was missing. The message named the fix (`putnami install`), which provisioned Bun 1.4.5. No file changed.
+- Cost: 1 turn, under 1 minute.
+- Workaround: `putnami install`.
+- Suggested fix: `--global` should upgrade the CLI only, or provision the locked toolchain before the workspace phase instead of failing.

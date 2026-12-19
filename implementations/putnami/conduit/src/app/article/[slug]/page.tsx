@@ -9,6 +9,7 @@ interface ArticlePageData {
   bodyHtml: string;
   comments: Comment[];
   viewer: { username: string; image: string | null } | null;
+  bookmarked: boolean;
 }
 
 function Intent({
@@ -33,7 +34,7 @@ function Intent({
 }
 
 function ArticleMeta({ data }: { data: ArticlePageData }) {
-  const { article, viewer } = data;
+  const { article, viewer, bookmarked } = data;
   const profile = `/profile/${encodeURIComponent(article.author.username)}`;
   const own = viewer?.username === article.author.username;
   return (
@@ -67,6 +68,16 @@ function ArticleMeta({ data }: { data: ArticlePageData }) {
             </button>
           </Intent>{' '}
           <FavoriteButton article={article} back={`/article/${encodeURIComponent(article.slug)}`} label />
+        </>
+      ) : null}
+      {viewer ? (
+        <>
+          {' '}
+          <Intent name={bookmarked ? 'unbookmark' : 'bookmark'}>
+            <button type='submit' className='btn btn-sm btn-outline-secondary' data-testid='bookmark-button'>
+              {bookmarked ? 'Unbookmark' : 'Bookmark'}
+            </button>
+          </Intent>
         </>
       ) : null}
     </div>

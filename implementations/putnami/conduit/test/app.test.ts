@@ -85,3 +85,39 @@ describe('pages', () => {
     expect(await response.text()).toContain('error-messages');
   });
 });
+
+describe('Bookmarks', () => {
+  it('keeps a private, idempotent reading list, newest bookmark first', async () => {
+    const reader = (await (
+      await post('/api/users', { user: { username: 'reader', email: 'reader@example.com', password: 'password123' } })
+    ).json()) as { user: { token: string } };
+    const token = reader.user.token;
+    const slugs: string[] = [];
+    for (const title of ['First read', 'Second read']) {
+      const created = await post('/api/articles', { article: { title, description: 'd', body: 'b' } }, token);
+      slugs.push(((await created.json()) as { article: { slug: string } }).article.slug);
+    }
+    const first = (await (await post(`/api/articles/${slugs[0]}/bookmark`, {}, token)).json()) as {
+      bookmark: { createdAt: string };
+    };
+    const again = (await (await post(`/api/articles/${slugs[0]}/bookmark`, {}, token)).json()) as {
+      bookmark: { createdAt: string };
+    };
+    expect(again.bookmark.createdAt).toBe(first.bookmark.createdAt);
+    await post(`/api/articles/${slugs[1]}/bookmark`, {}, token);
+
+    const auth = { headers: { Authorization: `Token ${token}` } };
+    const listed = (await (await testApp.fetch('/api/user/bookmarks', auth)).json()) as {
+      articles: { slug: string }[];
+      articlesCount: number;
+    };
+    expect(listed.articlesCount).toBe(2);
+    expect(listed.articles.map((a) => a.slug)).toEqual([slugs[1], slugs[0]]);
+
+    const removed = await testApp.fetch(`/api/articles/${slugs[1]}/bookmark`, { method: 'DELETE', ...auth });
+    expect(removed.status).toBe(204);
+    const after = (await (await testApp.fetch('/api/user/bookmarks', auth)).json()) as { articlesCount: number };
+    expect(after.articlesCount).toBe(1);
+    expect((await testApp.fetch('/api/user/bookmarks')).status).toBe(401);
+  });
+});

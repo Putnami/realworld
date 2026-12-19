@@ -2,6 +2,7 @@ import { redirect } from '@putnami/application';
 import { action } from '@putnami/web';
 import { ArticleService } from '../../../articles/articles.service';
 import { viewerId } from '../../../auth/current';
+import { BookmarkService } from '../../../bookmarks/bookmarks.service';
 import { CommentService } from '../../../comments/comments.service';
 import { UserService } from '../../../users/users.service';
 
@@ -12,8 +13,8 @@ function backTo(back: string | undefined, slug: string): string {
 
 export default action()
   .params({ slug: String })
-  .inject({ articles: ArticleService, comments: CommentService, users: UserService })
-  .handle(async ({ articles, comments, users }, ctx) => {
+  .inject({ articles: ArticleService, comments: CommentService, users: UserService, bookmarks: BookmarkService })
+  .handle(async ({ articles, comments, users, bookmarks }, ctx) => {
     const id = viewerId(ctx);
     if (id === undefined) throw redirect('/login');
     const slug = ctx.params.slug;
@@ -23,6 +24,12 @@ export default action()
       case 'unfavorite':
         await articles.favorite(slug, id, form['intent'] === 'favorite');
         return redirect(backTo(form['back'], slug), 303);
+      case 'bookmark':
+        await bookmarks.add(slug, id);
+        break;
+      case 'unbookmark':
+        await bookmarks.remove(slug, id);
+        break;
       case 'follow':
       case 'unfollow':
         await users.follow(id, form['username'] ?? '', form['intent'] === 'follow');

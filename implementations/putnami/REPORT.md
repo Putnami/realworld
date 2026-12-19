@@ -215,3 +215,143 @@ at all (`.secure()` with `onError`, `signHmacJwt`), and its only cost was the mi
 (F2). The development E2E went green 6 minutes earlier than in canary 2. The production run then
 lost about 10 minutes, to a hydration race in the editor that only a cold executable showed (F8)
 and to F6, so the production checkpoint is the same as canary 2's.
+
+## Evolution
+
+The evolution task (`experiments/next-vs-putnami/evolution/EVOLUTION.md`, article bookmarks), run
+on the finished build with the same CLI and packages, `0.7.2-20261219120029-c50acfb7f` (the
+container had the 0.7.1 CLI; `putnami upgrade --global --channel canary` brought back this build,
+E2). The feature became a new domain folder, `src/bookmarks/`, inside the one `conduit` project,
+with the routes and pages in `src/api/` and `src/app/` like every other feature.
+
+### Timeline (UTC, 2026-12-19)
+
+| Checkpoint | Time | Since start |
+|---|---|---|
+| Start of the task | 22:01:55 | 0 |
+| First file edited (`src/bookmarks/bookmarks.table.ts`) | 22:03:05 | +1.2 min |
+| Hurl bookmarks green (22 / 22 requests, first run) | 22:04:06 | +2.2 min |
+| Bookmarks E2E green (2 / 2, first run) | 22:04:15 | +2.3 min |
+| All suites green again (Hurl 13 / 13, E2E 92 / 0 / 48, lint, tests, build) | 22:07:12 | +5.3 min |
+
+29 turns (tool calls) from the start to all suites green, counted exactly; 7 of them restored the
+environment (CLI version, `putnami install`, PostgreSQL, Hurl 8.0.0, which the container lacked)
+and read the task. Writing this section, the comparison and the commit took about 10 more.
+Nothing failed on the way.
+
+### Files
+
+Hand-written lines added and removed (`git diff --numstat`), by folder of the `conduit` project:
+
+| Folder | File | Lines |
+|---|---|---|
+| `src/bookmarks/` (new domain) | `bookmarks.table.ts` (table, repository, migration) | +55 |
+| | `bookmarks.service.ts` | +34 |
+| `src/articles/` (existing domain) | `articles.table.ts` (a `bookmarkedBy` filter: join and order in the list query) | +9 −3 |
+| | `articles.service.ts` (`bookmarked()`, the list shape) | +9 |
+| `src/api/` | `articles/[slug]/bookmark/post.ts`, `delete.ts`, `user/bookmarks/get.ts` (new) | +29 |
+| `src/app/` | `bookmarks/loader.ts`, `page.tsx` (new) | +49 |
+| | `article/[slug]/loader.ts`, `action.ts`, `page.tsx` (bookmark state, intents, button) | +25 −5 |
+| | `layout.tsx` (navbar link) | +4 |
+| `src/` | `main.ts` (migration and two providers) | +5 |
+| `test/` | `app.test.ts` (one bookmark test) | +36 |
+| workspace root | `playwright.evolution.config.ts` (new) | +10 |
+| generated | `schema/http-routes.json` | +58 |
+
+16 hand-written files, 8 new and 8 changed: +265 −8 lines (229 application, 36 test). One
+project, five folders; existing code changed in the `articles` domain (its list query, shared by
+every feed), the article page and the layout. `putnami` reported `Change size against HEAD: 17
+files +323 -8 (code 16 files +287 -8 · tests 1 file +36 -0)`, the generated routes file
+included. Deleting an article removes its bookmarks through the foreign key's `ON DELETE
+CASCADE`; no code was needed for it.
+
+### What the tooling re-ran
+
+```
+$ putnami lint,test,build --impacted --dry-run
+putnami: --impacted could not compute the change set (resolve git baseline: the remote's default
+branch has no local ref; ...) — selecting EVERY project.
+$ git fetch origin main:refs/remotes/origin/main     # then the same dry run diffs against origin/main,
+                                                      # where the workspace does not exist (E1)
+$ putnami lint,test,build --impacted --baseline HEAD --dry-run
+  --impacted: diffs against HEAD at 29a7760 (from --baseline).
+  --impacted: playwright.evolution.config.ts changed at the workspace root and belong to no project — they select nothing on their own.
+putnami: dry-run mode — showing plan only
+  conduit
+    lint~format                     MISS
+    lint~check                      UNKNOWN: depends on conduit lint~format
+    test~generate … test~types      UNKNOWN: depends on conduit lint~format   (6 tasks)
+    test~test-env, test~test-env-teardown   NO-CACHE
+    build~generate … build~infra    UNKNOWN: depends on conduit lint~format   (5 tasks)
+  14 jobs  ·  38 edges  ·  1 projects
+  cache: 1 miss · 11 unknown until an upstream task runs · 2 no cache
+  by command: build 5, lint 2, test 7
+```
+
+The real run, `putnami lint,test,build --impacted --baseline HEAD --enforce-coverage`: 8 tasks
+ran and 5 were served by the cache, the five `build~*` tasks, from the `lint,build` run of the
+same sources a few minutes earlier while iterating. The whole test suite of the project re-ran:
+9 / 9 passed (8 before), 77.2% line coverage, in 2.0 s. In a single project the impact of any
+change is the whole application; there is nothing for `--impacted` to leave out. `putnami build
+--projects conduit --types --compile` then rebuilt the executable (5 tasks, 3.5 s).
+
+`lint` formatted `bookmarks.table.ts` in place on the first run, so the next dry run saw a
+`lint~format` miss on its own output; not logged, no turn lost.
+
+### Broken tests
+
+None. No existing unit test, Hurl file or E2E test broke. The bookmark button is rendered once,
+after the author or follow controls of the banner, for every signed-in viewer including the
+author (the spec bookmarks the user's own article), because the E2E locator is strict.
+
+### Evolution compared with the modular monolith
+
+The same task on the same canary build, run on the modular layout (one application composing
+six domain libraries: `identity`, `profiles`, `articles`, `comments`, the new `bookmarks`, and
+the `conduit` application), read from the `## Evolution` section of
+`implementations/putnami-modular/REPORT.md` and its `E1` friction on the modular branch.
+
+| | Modular monolith | Single application (this run) |
+|---|---|---|
+| Start → first file edited | +0.1 min (`putnami projects create bookmarks`) | +1.2 min |
+| Start → Hurl bookmarks green | +1.4 min, first run | +2.2 min, first run |
+| Start → bookmarks E2E green | +1.5 min, first run | +2.3 min, first run |
+| Start → all suites green | +4.4 min | +5.3 min |
+| First edit → all suites green | 4.3 min | 4.1 min |
+| Turns to all green | ~15 (estimate) | 29 (exact; 7 of environment setup and reading the task) |
+| Files edited or created, hand-written | ~24, including 5 project files from the template and 3 workspace files | 16 |
+| Lines, hand-written | ~365 added, 11 removed (104 of them a domain test with its own database and a fake `ArticleService`) | 265 added, 8 removed (36 of test) |
+| Folders or projects touched | 2 projects (new `bookmarks`, `conduit`), plus workspace manifests | 1 project, 5 folders (new `src/bookmarks/`, `src/articles/`, `src/api/`, `src/app/`, `test/`) |
+| Existing domain code changed | none: `bookmarks` used the `ref()`, `summaries()` and `onArticleDeleted()` that `articles` already exported | `articles`: its shared list query gained a join and an ordering (+18 −3) |
+| Existing application code changed | article loader, action, page, layout, `main.ts` (+58 −11) | the same five files (+34 −5) |
+| `--impacted --baseline HEAD` dry run | 33 jobs, 2 projects selected, 4 built as dependencies | 14 jobs, 1 project |
+| Real run | 24 ran, 7 cached (upstream `generate` steps); only the `bookmarks` and `conduit` suites ran, the other four domains' suites were left out | 8 ran, 5 cached (the build tasks, from an earlier iteration); the whole suite re-ran, in 2.0 s |
+| Tests broken on the way | none | none |
+| Evolution frictions | 1 (E1, `--impacted` on a new workspace) | 2 (E1, the same; E2, a toolchain on `upgrade --global`) |
+
+Reading, for one run of each, with the turn counts not measured the same way (an exact count
+here, an estimate there):
+
+- **Cost: about the same time, fewer lines here.** From the first edit, both layouts reached all
+  green in a little over four minutes, both first runs green. The single application needed
+  about 100 fewer lines and 8 fewer files: no project scaffold, no workspace or `package.json`
+  edits, no module file, and a test that reuses the application's test database instead of a
+  domain test with its own database and a fake. The extra wall time and turns of this run before
+  the first edit come from restoring the container (CLI version, toolchain, PostgreSQL, Hurl),
+  not from the layout.
+- **Safety: the modular layout kept the change away from existing domains.** Here the cheapest
+  path was to add a `bookmarkedBy` join to the `articles` list query that every feed and profile
+  page goes through; nothing in a single project stops that, and only the full Hurl and E2E
+  suites showed that the other lists still behave. In the modular run the same need was met
+  through what `articles` already exported, so no existing domain changed, and the tooling could
+  prove it by leaving four domains' suites out of the run.
+- **Verification: narrower there, trivially complete here.** `--impacted` cannot narrow anything
+  in a one-project workspace: every change re-runs every task of the application. At this size it
+  costs 2 seconds, so it is not a cost yet; the modular layout's narrower selection pays off as
+  the domains' suites grow, and it tells which domains a change touched.
+
+On this evidence, the single application made the change slightly cheaper to write and the
+modular monolith made it safer, by keeping existing domain code untouched and making the impact
+visible. The difference comes from the boundary, not from speed: the modular layout had already
+paid, in the brief, for the articles domain's exported API that bookmarks reused.
+

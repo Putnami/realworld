@@ -14,6 +14,8 @@ import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
 import { ArticleService } from './articles/articles.service';
 import { ArticlesRepository, articlesMigrations } from './articles/articles.table';
+import { BookmarkService } from './bookmarks/bookmarks.service';
+import { BookmarksRepository, bookmarksMigrations } from './bookmarks/bookmarks.table';
 import { JWT_SECRET, sessionCookieStrategy } from './auth/jwt';
 import { CommentService } from './comments/comments.service';
 import { CommentsRepository, commentsMigrations } from './comments/comments.table';
@@ -60,13 +62,16 @@ export const app = () =>
     .use(usersMigrations)
     .use(articlesMigrations)
     .use(commentsMigrations)
+    .use(bookmarksMigrations)
     .use(demoSeed)
     .provide(UsersRepository)
     .provide(ArticlesRepository)
     .provide(CommentsRepository)
+    .provide(BookmarksRepository)
     .provide(UserService, { deps: [UsersRepository] })
     .provide(ArticleService, { deps: [ArticlesRepository] })
     .provide(CommentService, { deps: [CommentsRepository, ArticleService] })
+    .provide(BookmarkService, { deps: [BookmarksRepository, ArticleService] })
     .use(staticFiles())
     .use(api({ prefix: '/api' }))
     .use(react({ securityHeaders: { contentSecurityPolicy } }));
