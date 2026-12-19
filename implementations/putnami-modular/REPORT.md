@@ -12,9 +12,10 @@ template `typescript-web-database` and the packages `@putnami/application`,
 |---|---|
 | Hurl (`specs/api/run-api-tests-hurl.sh`, unmodified) | 13 / 13 files, 157 / 157 requests |
 | E2E (`specs/e2e`, unmodified, `TEST_MODE=ssr`) | 92 passed, 0 failed, 48 skipped (the suite's own SPA-only skips), no flaky test |
-| Lint (`putnami lint`, Biome) | clean, 5 projects |
-| Type-check (`putnami build`) | clean, 5 projects |
-| Tests (`putnami test`) | 27 / 27: identity 5, profiles 4, articles 6, comments 4, conduit 8; each suite on its own isolated, migrated database |
+| Lint (`putnami lint`, Biome) | clean, 6 projects |
+| Type-check (`putnami build`) | clean, 6 projects |
+| Tests (`putnami test`) | 31 / 31: identity 5, profiles 4, articles 6, comments 4, bookmarks 4, conduit 8; each suite on its own isolated, migrated database |
+| Evolution oracle | `bookmarks.hurl` 22 / 22 requests, `bookmarks.spec.ts` 2 / 2 |
 | Import boundaries (`putnami validate`) | 11 checks passed |
 | Production build | `putnami build --projects conduit --types --compile` writes one executable, `.putnami/out/apps/conduit/~build/compile/serve.bundled-linux-x64`; both suites ran against it |
 | `putnami lint,test,build --impacted --enforce-coverage` | 43 tasks succeeded, 10 cached |
@@ -167,3 +168,72 @@ application's composition (`src/main.ts`) reads as the list of domains.
 Nothing in the brief. The debug interface (`window.__conduit_debug__`) reports
 the auth state and the user but `getToken()` answers `null`, since the token
 stays in the httpOnly cookie; the suite only reads it in SPA mode.
+
+## Evolution: article bookmarks
+
+The feature became a sixth domain project, `libs/bookmarks`, rather than a
+part of `articles`: bookmarks are private to a user, are not part of the
+article object, and only need an article's id and its list shape, which the
+articles domain already exposed (`ref()`, `summaries()`, `onArticleDeleted()`).
+No existing domain changed.
+
+### Timeline (UTC)
+
+| Checkpoint | Time |
+|---|---|
+| Start of the task | 18:55:34 |
+| First file edited (`putnami projects create bookmarks`; first hand-written file at 18:55:56) | 18:55:41 |
+| Hurl bookmarks green (22 / 22 requests, first run) | 18:56:57 |
+| Bookmarks E2E green (2 / 2, first run) | 18:57:03 |
+| All suites green again (Hurl 13 / 13, E2E 92 / 0 / 48, lint, tests, build) | 18:59:57 |
+
+About 4.5 minutes and 15 turns; nothing failed on the way.
+
+### Files
+
+| Project | File | Lines |
+|---|---|---|
+| `bookmarks` (new) | `src/bookmarks.table.ts` (table, migration) | +35 |
+| | `src/bookmark.service.ts` | +60 |
+| | `src/index.ts` (module) | +14 |
+| | `test/bookmarks.test.ts` (own database, fake `ArticleService`) | +104 |
+| | `package.json`, `putnami.json`, `tsconfig.json`, `README.md`, `infra/requirements.json` (template and generated) | +58 |
+| `conduit` | `src/api/articles/[slug]/bookmark/post.ts`, `delete.ts`, `src/api/user/bookmarks/get.ts` | +35 |
+| | `src/app/bookmarks/loader.ts`, `page.tsx` | +51 |
+| | `src/app/article/[slug]/loader.ts`, `action.ts`, `page.tsx` | +48 −9 |
+| | `src/app/layout.tsx` (navbar link), `src/main.ts` (compose the module) | +10 −2 |
+| | `package.json` (`bookmarks` dependency), `schema/http-routes.json` (generated) | +59 |
+| workspace | `putnami.workspace.json`, `package.json`, `bun.lock` (written by `projects create` and `deps add`) | +17 −1 |
+| workspace | `playwright.evolution.config.ts` | +8 |
+
+Two projects touched, one of them new; `identity`, `profiles`, `articles` and
+`comments` unchanged.
+
+### What the tooling re-ran
+
+`putnami lint,test,build --impacted --dry-run` before the commit, with the
+default baseline, selected all six projects (69 jobs): on this branch the
+whole workspace is new relative to the trunk (E1). Against the last commit:
+
+```
+$ putnami lint,test,build --impacted --baseline HEAD --dry-run
+  --impacted: diffs against HEAD at 846f0c9 (from --baseline).
+  --impacted: playwright.evolution.config.ts changed at the workspace root and belong to no project — they select nothing on their own.
+  ...
+  33 jobs  ·  93 edges  ·  6 projects (2 selected · 4 dependency builds)
+  cache: 29 unknown until an upstream task runs · 4 no cache
+  by command: build 12, lint 4, test 17
+```
+
+The real run (`--impacted --baseline HEAD --enforce-coverage`): 24 tasks ran,
+7 were served by the cache, all the `generate` steps of the four unchanged
+domains (`identity`, `profiles`, `articles`, `comments` `build~generate`, and
+`profiles`, `articles`, `comments` `test~generate`). Only the `bookmarks` (4
+tests) and `conduit` (8 tests) suites ran; the suites of the four other
+domains were neither selected nor re-run.
+
+### Broken tests
+
+None. No existing test, Hurl file or E2E test broke; the bookmark button is
+rendered once, in the banner, because the E2E locator
+`[data-testid="bookmark-button"]` is strict.

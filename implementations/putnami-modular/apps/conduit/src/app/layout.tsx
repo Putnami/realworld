@@ -56,6 +56,9 @@ export default layout().render(function RootLayout() {
                   <i className='ion-compose' />
                   &nbsp;New Article
                 </NavLink>
+                <NavLink href='/bookmarks' active={pathname === '/bookmarks'}>
+                  Bookmarks
+                </NavLink>
                 <NavLink href='/settings' active={pathname === '/settings'}>
                   <i className='ion-gear-a' />
                   &nbsp;Settings

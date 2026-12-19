@@ -41,3 +41,11 @@ Each entry was written when it happened. Times are UTC, on 2026-12-19.
 - Cost: 2 turns, 5 minutes.
 - Workaround: `react({ securityHeaders: { contentSecurityPolicy } })` with the two CDNs in `style-src`/`font-src` and `https:` in `img-src`, plus a one-line style that gives `ion-*` icons a minimum size.
 - Suggested fix: name the default policy in `@putnami/web` `AI.md` (it is only in `doc/configuration.md`), and in development log the CSP violations the browser reports (a `report-uri` the dev server collects).
+
+## E1: on a feature branch, `--impacted` selects every project of a new workspace
+- When: 18:57 (evolution, turn ~10)
+- Category: tooling
+- What happened: the evolution task asks for `putnami lint,test,build --impacted --dry-run` before the commit. On this branch the whole workspace is new relative to the trunk, so the default baseline ("feature branch: impacted vs trunk") selects all six projects (69 jobs), which says nothing about the change itself. The help names `--baseline`, but not that it is the way to see the impact of uncommitted work alone.
+- Cost: 1 turn, 1 minute.
+- Workaround: `--impacted --baseline HEAD`, which selects `bookmarks` and `conduit` and builds the four other domains as dependencies (33 jobs).
+- Suggested fix: when every project is selected because the baseline predates the workspace, say so in the dry-run summary and suggest `--baseline HEAD` for the uncommitted change.

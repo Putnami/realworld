@@ -1,6 +1,7 @@
 import { redirect } from '@putnami/application';
 import { action, invalid, OneOf, Optional } from '@putnami/web';
 import { ArticleService } from 'articles';
+import { BookmarkService } from 'bookmarks';
 import { CommentService } from 'comments';
 import { errorMessages } from 'identity';
 import { ProfileService } from 'profiles';
@@ -12,18 +13,28 @@ export interface ArticleActionFailure {
 
 /**
  * Every form about an article posts here, from its page or from a list:
- * favorite, follow its author, delete it, comment, delete a comment.
+ * favorite, follow its author, bookmark it, delete it, comment, delete a comment.
  */
 export default action()
   .params({ slug: String })
   .body({
-    intent: OneOf('favorite', 'unfavorite', 'follow', 'unfollow', 'delete', 'comment', 'deleteComment'),
+    intent: OneOf(
+      'favorite',
+      'unfavorite',
+      'follow',
+      'unfollow',
+      'delete',
+      'comment',
+      'deleteComment',
+      'bookmark',
+      'unbookmark',
+    ),
     returnTo: Optional(String),
     body: Optional(String),
     commentId: Optional(String),
   })
-  .inject({ articles: ArticleService, comments: CommentService, profiles: ProfileService })
-  .handle(async ({ articles, comments, profiles }, ctx) => {
+  .inject({ articles: ArticleService, comments: CommentService, profiles: ProfileService, bookmarks: BookmarkService })
+  .handle(async ({ articles, comments, profiles, bookmarks }, ctx) => {
     const userId = ctx.user?.sub;
     if (!userId) return redirect('/login', 303);
     const { intent, returnTo, body, commentId } = await ctx.body();
@@ -48,6 +59,12 @@ export default action()
           return redirect('/', 303);
         case 'comment':
           await comments.add(userId, slug, body ?? '');
+          break;
+        case 'bookmark':
+          await bookmarks.add(userId, slug);
+          break;
+        case 'unbookmark':
+          await bookmarks.remove(userId, slug);
           break;
         case 'deleteComment':
           await comments.delete(userId, slug, Number(commentId));

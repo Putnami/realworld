@@ -60,7 +60,18 @@ function VisitorActions({ article }: { article: Article }) {
   );
 }
 
-function ArticleMeta({ data }: { data: ArticleData }) {
+/** The private bookmark toggle, shown once, in the banner, to a signed-in reader. */
+function BookmarkButton({ bookmarked }: { bookmarked: boolean }) {
+  return (
+    <PostForm intent={bookmarked ? 'unbookmark' : 'bookmark'}>
+      <button type='submit' className='btn btn-sm btn-outline-secondary' data-testid='bookmark-button'>
+        {bookmarked ? 'Unbookmark' : 'Bookmark'}
+      </button>
+    </PostForm>
+  );
+}
+
+function ArticleMeta({ data, withBookmark = false }: { data: ArticleData; withBookmark?: boolean }) {
   const { article, viewer } = data;
   const author = `/profile/${encodeURIComponent(article.author.username)}`;
   let actions = <VisitorActions article={article} />;
@@ -78,6 +89,12 @@ function ArticleMeta({ data }: { data: ArticleData }) {
         <span className='date'>{formatDate(article.createdAt)}</span>
       </div>
       {actions}
+      {withBookmark && viewer ? (
+        <>
+          &nbsp;&nbsp;
+          <BookmarkButton bookmarked={data.bookmarked} />
+        </>
+      ) : null}
     </div>
   );
 }
@@ -126,7 +143,7 @@ export default page().render(function ArticlePage() {
       <div className='banner'>
         <div className='container'>
           <h1>{article.title}</h1>
-          <ArticleMeta data={data} />
+          <ArticleMeta data={data} withBookmark />
         </div>
       </div>
       <div className='container page'>

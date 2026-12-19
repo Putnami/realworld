@@ -12,6 +12,7 @@ import {
 import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
 import { articlesModule } from 'articles';
+import { bookmarksModule } from 'bookmarks';
 import { commentsModule } from 'comments';
 import { identityAuthentication, identityModule } from 'identity';
 import { profilesModule } from 'profiles';
@@ -43,13 +44,17 @@ const contentSecurityPolicy = [
   "form-action 'self'",
 ].join('; ');
 
-/** The Conduit application: the four domain modules, the API under /api and the pages. */
+/** The Conduit application: the domain modules, the API under /api and the pages. */
 export const app = () =>
   application()
     .use(logger())
     .use(http({ onError }).prepend(identityAuthentication()))
     .use(sql({ autoApply: true }))
-    .use(composeModules([identityModule, profilesModule, articlesModule, commentsModule], { name: 'conduit.domains' }))
+    .use(
+      composeModules([identityModule, profilesModule, articlesModule, commentsModule, bookmarksModule], {
+        name: 'conduit.domains',
+      }),
+    )
     .use(new DemoSeed())
     .use(staticFiles())
     .use(api({ prefix: '/api' }))
