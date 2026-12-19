@@ -49,3 +49,11 @@ Each entry was written when it happened. Times are UTC, on 2026-12-19.
 - Cost: 1 turn, 1 minute.
 - Workaround: `--impacted --baseline HEAD`, which selects `bookmarks` and `conduit` and builds the four other domains as dependencies (33 jobs).
 - Suggested fix: when every project is selected because the baseline predates the workspace, say so in the dry-run summary and suggest `--baseline HEAD` for the uncommitted change.
+
+## F6: the compiled executable's path is not printed (written after the fact)
+- When: 18:44 (turn ~95); logged at 19:01, while comparing with the earlier runs, because I had not written it down when it happened
+- Category: tooling
+- What happened: `putnami build --projects conduit --types --compile` ended with `conduit build~compile done` and no path; `dist/` does not exist in a workspace. I found `.putnami/out/apps/conduit/~build/compile/serve.bundled-linux-x64` with `find -newer`, then read in the `putnami-build-for-production` skill that it must be started from the project directory, where the client files are.
+- Cost: 1 turn, 1 minute.
+- Workaround: the path and the working directory from the skill, in `playwright.config.ts`.
+- Suggested fix: print the executable's path (and the directory to start it from) at the end of a `--compile` build.
