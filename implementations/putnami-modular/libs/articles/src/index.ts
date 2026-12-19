@@ -26,6 +26,12 @@ export const articlesModule = module('articles')
   .provide(repositoryToken(ArticleTagsTable), () => new Repository(ArticleTagsTable), { visibility: 'private' })
   .provide(repositoryToken(FavoritesTable), () => new Repository(FavoritesTable), { visibility: 'private' })
   .provide(ArticleService, {
-    deps: [IdentityService, ProfileService, ArticleRepository, repositoryToken(ArticleTagsTable), repositoryToken(FavoritesTable)],
+    deps: [
+      IdentityService,
+      ProfileService,
+      ArticleRepository,
+      repositoryToken(ArticleTagsTable),
+      repositoryToken(FavoritesTable),
+    ],
     visibility: 'public',
   });

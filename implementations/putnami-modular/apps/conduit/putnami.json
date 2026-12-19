@@ -3,9 +3,7 @@
   "name": "conduit",
   "type": "application",
   "main": "src/main.ts",
-  "extensions": [
-    "@putnami/typescript"
-  ],
+  "extensions": ["@putnami/typescript"],
   "exports": {
     "./serve": "./src/serve.ts"
   }

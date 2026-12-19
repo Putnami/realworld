@@ -41,13 +41,31 @@ export function Editor({ values, errors }: { values: EditorValues; errors?: stri
               <input type='hidden' name='tagList' value={JSON.stringify(tags)} />
               <fieldset>
                 <fieldset className='form-group'>
-                  <input type='text' name='title' className='form-control form-control-lg' placeholder='Article Title' defaultValue={values.title} />
+                  <input
+                    type='text'
+                    name='title'
+                    className='form-control form-control-lg'
+                    placeholder='Article Title'
+                    defaultValue={values.title}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
-                  <input type='text' name='description' className='form-control' placeholder="What's this article about?" defaultValue={values.description} />
+                  <input
+                    type='text'
+                    name='description'
+                    className='form-control'
+                    placeholder="What's this article about?"
+                    defaultValue={values.description}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
-                  <textarea name='body' className='form-control' rows={8} placeholder='Write your article (in markdown)' defaultValue={values.body} />
+                  <textarea
+                    name='body'
+                    className='form-control'
+                    rows={8}
+                    placeholder='Write your article (in markdown)'
+                    defaultValue={values.body}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
                   <input
@@ -62,7 +80,15 @@ export function Editor({ values, errors }: { values: EditorValues; errors?: stri
                   <div className='tag-list'>
                     {tags.map((tag) => (
                       <span key={tag} className='tag-default tag-pill'>
-                        <i className='ion-close-round' onClick={() => setTags(tags.filter((t) => t !== tag))} /> {tag}
+                        <button
+                          type='button'
+                          aria-label={`Remove ${tag}`}
+                          style={{ border: 0, background: 'none', padding: 0, color: 'inherit', cursor: 'pointer' }}
+                          onClick={() => setTags(tags.filter((t) => t !== tag))}
+                        >
+                          <i className='ion-close-round' />
+                        </button>{' '}
+                        {tag}
                       </span>
                     ))}
                   </div>

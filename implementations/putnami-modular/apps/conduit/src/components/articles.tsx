@@ -3,10 +3,21 @@ import { avatar, formatDate, PAGE_SIZE } from '../lib/format';
 import { PostForm } from './forms';
 
 /** One article in a list, with its favorite button, which posts to the article's action. */
-export function ArticlePreview({ article, returnTo, signedIn }: { article: ArticleSummary; returnTo: string; signedIn: boolean }) {
+export function ArticlePreview({
+  article,
+  returnTo,
+  signedIn,
+}: {
+  article: ArticleSummary;
+  returnTo: string;
+  signedIn: boolean;
+}) {
   const author = `/profile/${encodeURIComponent(article.author.username)}`;
   const button = (
-    <button type='submit' className={`btn btn-sm pull-xs-right ${article.favorited ? 'btn-primary' : 'btn-outline-primary'}`}>
+    <button
+      type='submit'
+      className={`btn btn-sm pull-xs-right ${article.favorited ? 'btn-primary' : 'btn-outline-primary'}`}
+    >
       <i className='ion-heart' /> {article.favoritesCount}
     </button>
   );
@@ -14,7 +25,7 @@ export function ArticlePreview({ article, returnTo, signedIn }: { article: Artic
     <div className='article-preview'>
       <div className='article-meta'>
         <a href={author}>
-          <img src={avatar(article.author.image)} alt='' />
+          <img src={avatar(article.author.image)} alt='' width={32} height={32} />
         </a>
         <div className='info'>
           <a href={author} className='author'>

@@ -33,7 +33,7 @@ export function PostForm({
   return (
     <form method='post' action={action} className={className} style={{ display: 'inline' }}>
       <CsrfInput />
-      {intent && <input type='hidden' name='intent' value={intent} />}
+      {intent ? <input type='hidden' name='intent' value={intent} /> : null}
       {Object.entries(fields ?? {}).map(([name, value]) => (
         <input key={name} type='hidden' name={name} value={value} />
       ))}

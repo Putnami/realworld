@@ -61,7 +61,8 @@ export class IdentityService {
     const email = String(input.email).trim().toLowerCase();
     const password = String(input.password);
     if (!EMAIL.test(email)) throw conduitError(422, 'email', 'is invalid');
-    if (password.length < MIN_PASSWORD) throw conduitError(422, 'password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
+    if (password.length < MIN_PASSWORD)
+      throw conduitError(422, 'password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
     if (await this.users.findOne({ username })) throw conduitError(409, 'username', 'has already been taken');
     if (await this.users.findOne({ email })) throw conduitError(409, 'email', 'has already been taken');
     const row = await this.users.save({

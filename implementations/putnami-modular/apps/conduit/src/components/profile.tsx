@@ -15,7 +15,7 @@ export function ProfileView({ data }: { data: ProfileData }) {
         <div className='container'>
           <div className='row'>
             <div className='col-xs-12 col-md-10 offset-md-1'>
-              <img src={avatar(profile.image)} className='user-img' alt='' />
+              <img src={avatar(profile.image)} className='user-img' alt='' width={100} height={100} />
               <h4>{profile.username}</h4>
               <p>{profile.bio ?? ''}</p>
               {data.own ? (
@@ -24,7 +24,11 @@ export function ProfileView({ data }: { data: ProfileData }) {
                   &nbsp; Edit Profile Settings
                 </a>
               ) : data.signedIn ? (
-                <PostForm action={base} intent={profile.following ? 'unfollow' : 'follow'} fields={{ returnTo: pageHref(data.page) }}>
+                <PostForm
+                  action={base}
+                  intent={profile.following ? 'unfollow' : 'follow'}
+                  fields={{ returnTo: pageHref(data.page) }}
+                >
                   <button type='submit' className='btn btn-sm btn-outline-secondary action-btn'>
                     <i className='ion-plus-round' />
                     &nbsp; {profile.following ? 'Unfollow' : 'Follow'} {profile.username}

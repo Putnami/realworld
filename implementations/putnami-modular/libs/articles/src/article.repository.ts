@@ -48,7 +48,11 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
       total = count?.total ?? 0;
     }
     return {
-      rows: rows.map(({ total: _total, ...row }) => ({ ...row, createdAt: toIso(row.createdAt), updatedAt: toIso(row.updatedAt) })),
+      rows: rows.map(({ total: _total, ...row }) => ({
+        ...row,
+        createdAt: toIso(row.createdAt),
+        updatedAt: toIso(row.updatedAt),
+      })),
       total,
     };
   }

@@ -22,5 +22,10 @@ export function editorTags(fields: EditorFields): string[] {
 }
 
 export function editorInput(fields: EditorFields): ArticleInput {
-  return { title: fields.title ?? '', description: fields.description ?? '', body: fields.body ?? '', tagList: editorTags(fields) };
+  return {
+    title: fields.title ?? '',
+    description: fields.description ?? '',
+    body: fields.body ?? '',
+    tagList: editorTags(fields),
+  };
 }

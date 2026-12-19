@@ -80,7 +80,8 @@ function parseTags(value: unknown): string[] {
 }
 
 function page(limit: number | undefined, offset: number | undefined): { limit: number; offset: number } {
-  const l = Number.isFinite(limit) && (limit as number) >= 0 ? Math.min(Math.floor(limit as number), MAX_LIMIT) : DEFAULT_LIMIT;
+  const l =
+    Number.isFinite(limit) && (limit as number) >= 0 ? Math.min(Math.floor(limit as number), MAX_LIMIT) : DEFAULT_LIMIT;
   const o = Number.isFinite(offset) && (offset as number) >= 0 ? Math.floor(offset as number) : 0;
   return { limit: l, offset: o };
 }
@@ -136,7 +137,8 @@ export class ArticleService {
     const tagList = 'tagList' in input && input.tagList !== undefined ? parseTags(input.tagList) : undefined;
     if (next.title !== row.title) next.slug = await this.uniqueSlug(next.title, row.id);
     let updatedAt = new Date();
-    if (updatedAt.getTime() <= new Date(row.updatedAt).getTime()) updatedAt = new Date(new Date(row.updatedAt).getTime() + 1);
+    if (updatedAt.getTime() <= new Date(row.updatedAt).getTime())
+      updatedAt = new Date(new Date(row.updatedAt).getTime() + 1);
     next.updatedAt = updatedAt.toISOString();
     const saved = await this.articles.save(next);
     if (tagList) await this.replaceTags(row.id, tagList);

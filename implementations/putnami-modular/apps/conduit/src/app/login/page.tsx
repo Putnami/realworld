@@ -18,10 +18,21 @@ export default page().render(function LoginPage() {
             <form method='post'>
               <CsrfInput />
               <fieldset className='form-group'>
-                <input className='form-control form-control-lg' type='text' name='email' placeholder='Email' defaultValue={failed?.email} />
+                <input
+                  className='form-control form-control-lg'
+                  type='text'
+                  name='email'
+                  placeholder='Email'
+                  defaultValue={failed?.email}
+                />
               </fieldset>
               <fieldset className='form-group'>
-                <input className='form-control form-control-lg' type='password' name='password' placeholder='Password' />
+                <input
+                  className='form-control form-control-lg'
+                  type='password'
+                  name='password'
+                  placeholder='Password'
+                />
               </fieldset>
               <button type='submit' className='btn btn-lg btn-primary pull-xs-right'>
                 Sign in

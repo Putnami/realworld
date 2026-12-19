@@ -3,7 +3,12 @@ import { ArticleList } from './articles';
 
 /** The home page: the banner, the feed tabs, a page of articles and the popular tags. */
 export function Home({ data }: { data: HomeData }) {
-  const base = data.tab === 'following' ? '/?feed=following' : data.tab === 'tag' ? `/tag/${encodeURIComponent(data.tag ?? '')}` : '/';
+  const base =
+    data.tab === 'following'
+      ? '/?feed=following'
+      : data.tab === 'tag'
+        ? `/tag/${encodeURIComponent(data.tag ?? '')}`
+        : '/';
   const pageHref = (n: number) => {
     if (n === 1) return base;
     return base.includes('?') ? `${base}&page=${n}` : `${base}?page=${n}`;
@@ -22,13 +27,13 @@ export function Home({ data }: { data: HomeData }) {
           <div className='col-md-9'>
             <div className='feed-toggle'>
               <ul className='nav nav-pills outline-active'>
-                {data.signedIn && (
+                {data.signedIn ? (
                   <li className='nav-item'>
                     <a className={data.tab === 'following' ? 'nav-link active' : 'nav-link'} href='/?feed=following'>
                       Your Feed
                     </a>
                   </li>
-                )}
+                ) : null}
                 <li className='nav-item'>
                   <a className={data.tab === 'global' ? 'nav-link active' : 'nav-link'} href='/'>
                     Global Feed

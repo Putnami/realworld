@@ -45,11 +45,13 @@ export class DemoSeed implements Plugin {
     const comments = owner.context.get(CommentService);
     const ids = new Map<string, string>();
     for (const demo of DEMO_USERS) {
+      // biome-ignore lint/performance/noAwaitInLoops: the demo users are created one after the other on purpose.
       const user = await identity.register(demo);
       await identity.update(user.id, { bio: demo.bio });
       ids.set(demo.username, user.id);
     }
     for (const { author, ...article } of DEMO_ARTICLES) {
+      // biome-ignore lint/performance/noAwaitInLoops: the articles keep their order of creation.
       const created = await articles.create(ids.get(author) as string, article);
       await comments.add(ids.get('janedoe') as string, created.slug, 'Thanks for sharing!');
     }

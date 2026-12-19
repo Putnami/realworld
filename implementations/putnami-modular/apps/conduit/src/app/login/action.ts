@@ -20,6 +20,9 @@ export default action()
     } catch (error) {
       const errors = errorMessages(error);
       if (!errors) throw error;
-      return invalid<AuthFailure>({ errors: errors.map((e) => (e === 'credentials invalid' ? 'email or password is invalid' : e)), email: email ?? '' });
+      return invalid<AuthFailure>({
+        errors: errors.map((e) => (e === 'credentials invalid' ? 'email or password is invalid' : e)),
+        email: email ?? '',
+      });
     }
   });

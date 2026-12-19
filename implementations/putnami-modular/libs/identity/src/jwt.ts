@@ -12,7 +12,10 @@ export function signToken(userId: string): string {
 const encoder = new TextEncoder();
 
 function base64UrlDecode(part: string): Uint8Array<ArrayBuffer> {
-  const base64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+  const base64 = part
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(Math.ceil(part.length / 4) * 4, '=');
   const bytes = atob(base64);
   const out = new Uint8Array(new ArrayBuffer(bytes.length));
   for (let i = 0; i < bytes.length; i++) out[i] = bytes.charCodeAt(i);
@@ -31,10 +34,19 @@ export async function verifyToken(token: string): Promise<string | undefined> {
   try {
     const head = JSON.parse(new TextDecoder().decode(base64UrlDecode(header))) as { alg?: string };
     if (head.alg !== 'HS256') return undefined;
-    const key = await crypto.subtle.importKey('raw', encoder.encode(jwtSecret()), { name: 'HMAC', hash: 'SHA-256' }, false, [
-      'verify',
-    ]);
-    const valid = await crypto.subtle.verify('HMAC', key, base64UrlDecode(signature), encoder.encode(`${header}.${payload}`));
+    const key = await crypto.subtle.importKey(
+      'raw',
+      encoder.encode(jwtSecret()),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify'],
+    );
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      base64UrlDecode(signature),
+      encoder.encode(`${header}.${payload}`),
+    );
     if (!valid) return undefined;
     const claims = JSON.parse(new TextDecoder().decode(base64UrlDecode(payload))) as { sub?: string; exp?: number };
     if (typeof claims.exp !== 'number' || claims.exp * 1000 < Date.now()) return undefined;

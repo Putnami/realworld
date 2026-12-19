@@ -3,9 +3,23 @@
 export const DEFAULT_AVATAR = '/default-avatar.svg';
 
 /** The avatar of a user, the default one when the image is null or empty. */
-export const avatar = (image: string | null | undefined): string => (image && image.trim() !== '' ? image : DEFAULT_AVATAR);
+export const avatar = (image: string | null | undefined): string =>
+  image && image.trim() !== '' ? image : DEFAULT_AVATAR;
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 /** "December 19, 2026", in UTC so that the server and the browser agree. */
 export function formatDate(iso: string): string {

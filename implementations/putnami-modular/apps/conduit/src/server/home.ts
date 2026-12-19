@@ -22,5 +22,12 @@ export async function loadHome(
       : articles.list({ ...(options.tag ? { tag: options.tag } : {}), limit: PAGE_SIZE, offset }, viewerId),
     articles.allTags(),
   ]);
-  return { ...list, tab: options.tab, tag: options.tag ?? null, page: options.page, tags, signedIn: viewerId !== undefined };
+  return {
+    ...list,
+    tab: options.tab,
+    tag: options.tag ?? null,
+    page: options.page,
+    tags,
+    signedIn: viewerId !== undefined,
+  };
 }

@@ -8,7 +8,13 @@ import { editorInput, editorTags } from '../../../server/editor';
 /** Saves the changes to an article. */
 export default action()
   .params({ slug: String })
-  .body({ title: Optional(String), description: Optional(String), body: Optional(String), tagList: Optional(String), tagInput: Optional(String) })
+  .body({
+    title: Optional(String),
+    description: Optional(String),
+    body: Optional(String),
+    tagList: Optional(String),
+    tagInput: Optional(String),
+  })
   .inject({ articles: ArticleService })
   .handle(async ({ articles }, ctx) => {
     const fields = await ctx.body();

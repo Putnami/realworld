@@ -11,5 +11,8 @@ export function signedInRedirect(location: string, token: string): HttpResponse 
 
 /** A 303 redirect that closes the session. */
 export function signedOutRedirect(location: string): HttpResponse {
-  return HttpResponse.redirect(location, 303).pushHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  return HttpResponse.redirect(location, 303).pushHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+  );
 }
