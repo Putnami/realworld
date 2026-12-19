@@ -1,0 +1,58 @@
+import {
+  api,
+  application,
+  authenticate,
+  ForbiddenException,
+  hmacJwtStrategy,
+  http,
+  json,
+  logger,
+  staticFiles,
+  UnauthorizedException,
+} from '@putnami/application';
+import { sql } from '@putnami/database';
+import { react } from '@putnami/web';
+import { ArticleService } from './articles/articles.service';
+import { ArticlesRepository, articlesMigrations } from './articles/articles.table';
+import { JWT_SECRET, sessionCookieStrategy } from './auth/jwt';
+import { CommentService } from './comments/comments.service';
+import { CommentsRepository, commentsMigrations } from './comments/comments.table';
+import { AppError } from './lib/errors';
+import { demoSeed } from './seed/demo.seed';
+import { UserService } from './users/users.service';
+import { UsersRepository, usersMigrations } from './users/users.table';
+
+/** Answers the domain errors, and the refusals of `.secure()`, in the RealWorld error format. */
+function onError(error: unknown) {
+  if (error instanceof AppError) return json({ errors: error.errors }, { status: error.status });
+  if (error instanceof UnauthorizedException) return json({ errors: { token: ['is missing'] } }, { status: 401 });
+  if (error instanceof ForbiddenException) return json({ errors: { token: ['is not allowed'] } }, { status: 403 });
+  return undefined;
+}
+
+const identity = authenticate({
+  anyOf: [
+    hmacJwtStrategy({ secret: JWT_SECRET, scheme: 'Token' }),
+    hmacJwtStrategy({ secret: JWT_SECRET }),
+    sessionCookieStrategy,
+  ],
+});
+
+export const app = () =>
+  application()
+    .use(logger())
+    .use(http({ onError }).prepend(identity))
+    .use(sql({ autoApply: true }))
+    .use(usersMigrations)
+    .use(articlesMigrations)
+    .use(commentsMigrations)
+    .use(demoSeed)
+    .provide(UsersRepository)
+    .provide(ArticlesRepository)
+    .provide(CommentsRepository)
+    .provide(UserService, { deps: [UsersRepository] })
+    .provide(ArticleService, { deps: [ArticlesRepository] })
+    .provide(CommentService, { deps: [CommentsRepository, ArticleService] })
+    .use(staticFiles())
+    .use(api({ prefix: '/api' }))
+    .use(react());

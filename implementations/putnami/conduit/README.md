@@ -1,0 +1,53 @@
+# conduit
+
+A React web application with server-side rendering and Postgres tables,
+organized by domain, created from Putnami's `typescript-web-database` template.
+
+## Commands
+
+Inside a Putnami workspace:
+
+```bash
+putnami serve conduit            # run it with its database, reloading on change
+putnami test --projects conduit  # run its tests on an isolated database
+putnami lint,test,build conduit  # check it the way CI does
+```
+
+The address a test runner takes is in
+`node_modules/@putnami/web/doc/build-a-web-app.md#reach-the-app-from-a-test`.
+
+`putnami serve` and `putnami test` start a throwaway PostgreSQL, in Docker or
+from a local install, for the database `infra/requirements.json` declares. To
+run the tests on a PostgreSQL server you already run, name it:
+
+```bash
+PUTNAMI_TEST_PG_URL=postgres://postgres:postgres@localhost:5432/postgres putnami test --projects conduit
+```
+
+Outside a Putnami workspace, `DATABASE_URL` names the server:
+
+```bash
+bun install                 # install it
+DATABASE_URL=<url> bun dev  # serve it, restarting on a change under src/
+DATABASE_URL=<url> bun test # run its tests, each suite on its own database
+bun run typecheck           # type-check it: Bun runs a type error, tsc reports it
+bun run build               # type-check it, then build it
+```
+
+## The domains to rename
+
+Business code is kept by domain; `src/app/` only holds routes, as `src/api/`
+does once the app serves endpoints. The home page lists the rows of the `items` table and its form adds
+one; `/tags` does the same for `tags`. Each domain keeps its table and
+migration (`src/items/items.table.ts`) and the service that reads and writes
+it through its repository (`src/items/items.service.ts`); `src/main.ts`
+registers them, the pages' loaders and actions call the services, and
+`test/app.test.ts` tests both pages. Rename a domain to your own, or copy one
+for the next table. Rename its migration too, before it reaches a database you
+keep: a database records each migration it applied by name.
+
+## Documentation
+
+This README is the project's entry point. Put longer pages under `doc/` and
+link them from here: `putnami lint` fails on a relative link or an anchor that
+does not resolve. Putnami itself is documented at <https://putnami.dev/docs>.
