@@ -7,7 +7,10 @@ export default page().render(function NewArticlePage() {
   return (
     <>
       <Title>New article — Conduit</Title>
-      <Editor initial={failed?.values ?? { title: '', description: '', body: '', tagList: [] }} errors={failed?.errors} />
+      <Editor
+        initial={failed?.values ?? { title: '', description: '', body: '', tagList: [] }}
+        errors={failed?.errors}
+      />
     </>
   );
 });

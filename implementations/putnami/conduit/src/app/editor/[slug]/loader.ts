@@ -15,5 +15,10 @@ export default loader()
     const article = await orNotFound(() => articles.get(ctx.params.slug, viewer));
     const user = await users.require(viewer);
     if (article.author.username !== user.username) redirect(`/article/${article.slug}`, 303);
-    return { title: article.title, description: article.description, body: article.body ?? '', tagList: article.tagList };
+    return {
+      title: article.title,
+      description: article.description,
+      body: article.body ?? '',
+      tagList: article.tagList,
+    };
   });

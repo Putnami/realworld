@@ -27,3 +27,19 @@ CLI `0.8.0-20261221082107-f34c32b57`; `@putnami/web`, `@putnami/application`,
 - Cost: 2 turns.
 - Workaround: `putnami deps add @playwright/test@1.63.0 --projects conduit --dev`, then `NODE_PATH=$PWD/node_modules node_modules/.bin/playwright test` from the project. Playwright's own `webServer` check also failed through the session's HTTPS proxy until `NO_PROXY=127.0.0.1,localhost` was set (environment, not framework).
 - Suggested fix: a documented way to run a Playwright suite as a project task (`putnami test --e2e`, or a `playwright` target the TypeScript extension recognises), with the served app's address handed to it.
+
+## F4: The project's type-check follows `playwright.config.ts` into the shared suite outside the workspace
+- When: 13:08 UTC (turn ~85)
+- Category: tooling
+- What happened: `putnami test --projects conduit` failed in `test~types` on `../../../specs/e2e/playwright.base.ts:1: error: Cannot find module '@playwright/test'`. The task checks every TypeScript file of the project, not only the `include` of `tsconfig.json`, so the Playwright config the brief asks for pulled the shared base config in. The message was good: it named the importing chain and said to leave the importing file out, without saying how.
+- Cost: 1 turn.
+- Workaround: `"exclude": ["playwright.config.ts"]` in the project's `tsconfig.json`, which the task honours.
+- Suggested fix: say in the message that the project's `tsconfig.json` `exclude` is the way to leave a file out.
+
+## F5: `--impacted` finds no baseline on a work branch and runs everything
+- When: 13:11 UTC (turn ~90)
+- Category: tooling
+- What happened: the closing `putnami lint,test,build --impacted --enforce-coverage` that `AGENTS.md` asks for printed `--impacted could not compute the change set (resolve git baseline: the remote's default branch has no local ref; run git fetch origin main:refs/remotes/origin/main, or pass --baseline) — selecting EVERY project.` The branch is cut from `work/adoring-thompson-4y8k45`, not from the remote's default branch.
+- Cost: none here (one project); the hint is clear.
+- Workaround: none needed; the whole workspace is one project.
+- Suggested fix: fall back to the merge base with the branch's upstream, or the nearest remote branch, before selecting everything.

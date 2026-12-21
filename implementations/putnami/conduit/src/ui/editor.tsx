@@ -18,6 +18,7 @@ export interface EditorFailure {
 export function Editor({ initial, errors }: { initial: EditorValues; errors?: Record<string, string[]> | undefined }) {
   const [tags, setTags] = useState<string[]>(initial.tagList);
   const [draft, setDraft] = useState('');
+  const removeTag = (tag: string) => setTags(tags.filter((other) => other !== tag));
   const addDraft = () => {
     const tag = draft.trim();
     if (tag && !tags.includes(tag)) setTags([...tags, tag]);
@@ -33,13 +34,31 @@ export function Editor({ initial, errors }: { initial: EditorValues; errors?: Re
               <CsrfInput />
               <fieldset>
                 <fieldset className='form-group'>
-                  <input type='text' className='form-control form-control-lg' name='title' placeholder='Article Title' defaultValue={initial.title} />
+                  <input
+                    type='text'
+                    className='form-control form-control-lg'
+                    name='title'
+                    placeholder='Article Title'
+                    defaultValue={initial.title}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
-                  <input type='text' className='form-control' name='description' placeholder="What's this article about?" defaultValue={initial.description} />
+                  <input
+                    type='text'
+                    className='form-control'
+                    name='description'
+                    placeholder="What's this article about?"
+                    defaultValue={initial.description}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
-                  <textarea className='form-control' rows={8} name='body' placeholder='Write your article (in markdown)' defaultValue={initial.body} />
+                  <textarea
+                    className='form-control'
+                    rows={8}
+                    name='body'
+                    placeholder='Write your article (in markdown)'
+                    defaultValue={initial.body}
+                  />
                 </fieldset>
                 <fieldset className='form-group'>
                   <input
@@ -59,7 +78,15 @@ export function Editor({ initial, errors }: { initial: EditorValues; errors?: Re
                   <div className='tag-list'>
                     {tags.map((tag) => (
                       <span key={tag} className='tag-default tag-pill'>
-                        <i className='ion-close-round' onClick={() => setTags(tags.filter((other) => other !== tag))} />
+                        <button
+                          type='button'
+                          className='tag-remove'
+                          aria-label={`Remove ${tag}`}
+                          onClick={() => removeTag(tag)}
+                          style={{ background: 'none', border: 0, padding: 0, color: 'inherit', cursor: 'pointer' }}
+                        >
+                          <i className='ion-close-round' />
+                        </button>
                         {` ${tag}`}
                         <input type='hidden' name='tagList' value={tag} />
                       </span>

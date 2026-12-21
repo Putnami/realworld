@@ -17,7 +17,8 @@ export default action()
     if (fields['intent'] === 'logout') return redirectWithSession('/', null);
     const id = requireViewer(ctx);
     try {
-      const secret = typeof fields['password'] === 'string' && fields['password'] !== '' ? password(fields['password']) : undefined;
+      const secret =
+        typeof fields['password'] === 'string' && fields['password'] !== '' ? password(fields['password']) : undefined;
       const text = (name: string) => {
         const value = typeof fields[name] === 'string' ? (fields[name] as string).trim() : '';
         return value === '' ? null : value;

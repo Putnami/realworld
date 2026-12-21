@@ -5,7 +5,9 @@ export function editorValues(fields: Record<string, unknown>): EditorValues {
   const text = (name: string) => (typeof fields[name] === 'string' ? (fields[name] as string) : '');
   const raw = fields['tagList'];
   const listed = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
-  const tags = [...listed, text('tagDraft')].filter((tag): tag is string => typeof tag === 'string').map((tag) => tag.trim());
+  const tags = [...listed, text('tagDraft')]
+    .filter((tag): tag is string => typeof tag === 'string')
+    .map((tag) => tag.trim());
   return {
     title: text('title'),
     description: text('description'),

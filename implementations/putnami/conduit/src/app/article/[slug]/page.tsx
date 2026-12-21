@@ -6,7 +6,15 @@ import type { ArticleFailure } from './action';
 import type { ArticleData } from './loader';
 
 /** A form of the article page: its intent and fields go to the article's action. */
-function IntentForm({ intent, children, fields }: { intent: string; children: React.ReactNode; fields?: Record<string, string> }) {
+function IntentForm({
+  intent,
+  children,
+  fields,
+}: {
+  intent: string;
+  children: React.ReactNode;
+  fields?: Record<string, string>;
+}) {
   return (
     <Form method='post' style={{ display: 'inline' }}>
       <CsrfInput />
@@ -19,7 +27,15 @@ function IntentForm({ intent, children, fields }: { intent: string; children: Re
   );
 }
 
-function ArticleMeta({ article, viewer, favoriteLabel }: { article: Article; viewer: Viewer | null; favoriteLabel: string }) {
+function ArticleMeta({
+  article,
+  viewer,
+  favoriteLabel,
+}: {
+  article: Article;
+  viewer: Viewer | null;
+  favoriteLabel: string;
+}) {
   const profile = `/profile/${encodeURIComponent(article.author.username)}`;
   const own = viewer?.username === article.author.username;
   return (
@@ -46,7 +62,10 @@ function ArticleMeta({ article, viewer, favoriteLabel }: { article: Article; vie
         </>
       ) : (
         <>
-          <IntentForm intent={article.author.following ? 'unfollow' : 'follow'} fields={{ username: article.author.username }}>
+          <IntentForm
+            intent={article.author.following ? 'unfollow' : 'follow'}
+            fields={{ username: article.author.username }}
+          >
             <button type='submit' className='btn btn-sm btn-outline-secondary'>
               <i className='ion-plus-round' />
               {` ${article.author.following ? 'Unfollow' : 'Follow'} ${article.author.username}`}
@@ -128,7 +147,11 @@ export default page().render(function ArticlePage() {
                   </div>
                   <div className='card-footer'>
                     <Link to={profile} className='comment-author'>
-                      <img src={avatar(comment.author.image)} className='comment-author-img' alt={comment.author.username} />
+                      <img
+                        src={avatar(comment.author.image)}
+                        className='comment-author-img'
+                        alt={comment.author.username}
+                      />
                     </Link>
                     &nbsp;
                     <Link to={profile} className='comment-author'>

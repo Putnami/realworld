@@ -43,7 +43,17 @@ export function ArticlePreview({ article, returnTo }: { article: Article; return
 }
 
 /** The page links of a list: `?page=N`, keeping the other query parameters. */
-export function Pagination({ count, page, base, query }: { count: number; page: number; base: string; query?: string }) {
+export function Pagination({
+  count,
+  page,
+  base,
+  query,
+}: {
+  count: number;
+  page: number;
+  base: string;
+  query?: string;
+}) {
   const pages = Math.ceil(count / PAGE_SIZE);
   if (pages <= 1) return null;
   const href = (n: number) => {
@@ -68,7 +78,15 @@ export function Pagination({ count, page, base, query }: { count: number; page: 
 export const PAGE_SIZE = 10;
 
 /** A list of previews, or the message of an empty list. */
-export function ArticleList({ articles, returnTo, empty }: { articles: Article[]; returnTo: string; empty?: React.ReactNode }) {
+export function ArticleList({
+  articles,
+  returnTo,
+  empty,
+}: {
+  articles: Article[];
+  returnTo: string;
+  empty?: React.ReactNode;
+}) {
   if (articles.length === 0) {
     return <div className='empty-feed-message'>{empty ?? 'No articles are here... yet.'}</div>;
   }

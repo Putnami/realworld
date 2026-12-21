@@ -88,7 +88,12 @@ export class UserService {
   async profile(username: string, viewer: string | null): Promise<Profile> {
     const user = await this.findByUsername(username);
     if (!user) throw notFound('profile');
-    return { username: user.username, bio: user.bio, image: user.image, following: await this.isFollowing(viewer, user.id) };
+    return {
+      username: user.username,
+      bio: user.bio,
+      image: user.image,
+      following: await this.isFollowing(viewer, user.id),
+    };
   }
 
   async follow(viewer: string, username: string, follow: boolean): Promise<Profile> {

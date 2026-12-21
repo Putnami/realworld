@@ -7,7 +7,11 @@ import type { ArticleService } from './articles.service';
 
 const PAGE_SIZE = 10;
 
-type Ctx = { user?: { sub?: unknown } | undefined; params: { username: string }; queryParams(): { page?: string | undefined } };
+type Ctx = {
+  user?: { sub?: unknown } | undefined;
+  params: { username: string };
+  queryParams(): { page?: string | undefined };
+};
 
 /** The data of a profile tab: the user's articles, or the articles the user favorited. */
 export async function loadProfile(
