@@ -92,3 +92,24 @@ Putnami canary: CLI `0.8.0-20261221082107-f34c32b57`, framework packages
   in the project's `tsconfig.json`.
 - Suggested fix: type-check what the tsconfig includes, or name in the error
   that the file was added by the task (and why) rather than by the tsconfig.
+
+## F6: Boundaries hold for imports, not for tables
+- When: 13:23 UTC (turn ~95)
+- Category: missing-feature
+- What happened: the brief asks to enforce the domain boundaries with what the
+  workspace offers. `putnami validate` (`validate~imports`) refuses an import
+  of a path a project's `package.json` `exports` does not declare, with a clear
+  message, and the build's type check fails on it too: a domain cannot import
+  another's table definition. But the four domains share one datasource and
+  one schema, and nothing stops a service of `profiles` from running
+  `SELECT ... FROM users` through its own repository's `conn()`. A
+  `provideRepository(T, { visibility: 'private' })` hides the repository, not
+  the table. `validate` is also not part of `lint,test,build`, so it runs only
+  when called.
+- Cost: 1 turn (checking what is and is not enforced).
+- Workaround: none; the rule "a domain reads only its own tables" is a
+  convention, kept by review.
+- Suggested fix: let a module declare the tables (or the schema) it owns, and
+  fail at startup or in `validate` when a repository or migration of another
+  module names them; or provision one schema and one role per module in
+  `infra/requirements.json`. Run `validate~imports` as part of `lint`.
