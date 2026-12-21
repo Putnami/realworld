@@ -338,7 +338,7 @@ Turns are my estimates; the session records are authoritative.
 | Turns, evolution | in the 255 | ~20 | ~15 | ~17 |
 | Evolution: bookmarks Hurl / E2E green | +2 / +2 min, first run | +1.6 / +1.8 min, first run | +1.4 / +1.5 min, first run | +1.5 / +1.6 min, first run |
 | Evolution: projects touched | 3 (one new; `articles` gained `byIds`) | 2 (one new) | 2 (one new) | 2 (one new); `articles` already exposed `ref`, `itemsByIds`, `onDelete` |
-| Evolution: files edited or created by hand | ~20 | ~20 | ~16 | 17 (7 in `bookmarks`, 10 in `conduit`), plus 4 CLI-written root files |
+| Evolution: files edited or created by hand | not counted | not counted | not counted | 17 (7 in `bookmarks`, 10 in `conduit`), plus 4 CLI-written root files |
 | Evolution: hand-written lines | ~450 added, 12 removed | ~364 added, 7 removed | ~365 added, 11 removed | ~316 added, 7 removed (107 domain, 80 domain test, 121 application, 8 config) |
 | Evolution: what `--impacted` re-ran | missed `articles` and `comments` (F17); `--all` re-ran 65 tasks, 7 cached | `--baseline HEAD`: 2 selected, 28 ran, 5 cached | `--baseline HEAD`: 2 selected, 24 ran, 7 cached | `--baseline HEAD`: 2 selected, 23 ran, 8 cached (the `generate` steps of the four untouched domains); no other domain's suite re-ran |
 | Hand-written lines, brief | ~3,390 (402 of tests) | ~3,140 (402 of tests) | ~3,300 (513 of tests) | ~2,790 (362 of tests) |
@@ -365,7 +365,8 @@ Turns are my estimates; the session records are authoritative.
   modules with their own test databases, a start plugin that seeds through
   the services, HS256 signing and verifying, and import boundaries all worked
   as documented, on the first try. The composition error carries its own fix.
-  Every 12-19 friction that the run reached is gone.
+  Every 12-19 friction of the framework itself is gone; its CSP default and
+  its `--impacted` baseline remain.
 - What remains sits where the workspace meets tools it does not own: the
   serve watcher and Playwright's output (F4, the costliest, and a repeat of
   0.7.1's E3), the type check and a Playwright config (F5), `--impacted` on a
