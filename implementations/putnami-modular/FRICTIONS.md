@@ -113,3 +113,45 @@ Putnami canary: CLI `0.8.0-20261221082107-f34c32b57`, framework packages
   fail at startup or in `validate` when a repository or migration of another
   module names them; or provision one schema and one role per module in
   `infra/requirements.json`. Run `validate~imports` as part of `lint`.
+
+## E1: The impacted dry run cannot say what the cache will serve, and needs a baseline on a work branch
+- When: 13:26 UTC (evolution, turn ~10)
+- Category: tooling
+- What happened: `putnami lint,test,build --impacted --dry-run`, as the
+  workspace `AGENTS.md` advises before a commit, first selected every project:
+  "--impacted could not compute the change set (resolve git baseline: the
+  remote's default branch has no local ref; run `git fetch origin
+  main:refs/remotes/origin/main`, or pass --baseline)". The message is clear
+  and names both fixes. With `--baseline HEAD` the selection was right: 2
+  projects selected (`conduit`, `bookmarks`), 4 as dependency builds only, and
+  the root `package.json`, `bun.lock` and `putnami.workspace.json` changes were
+  attributed to the projects they concern instead of invalidating every
+  project. But every one of the 33 planned tasks read `UNKNOWN` (29) or
+  `NO-CACHE` (4), several with reasons that cross unrelated projects
+  ("identity test~generate: UNKNOWN: depends on bookmarks lint~check"), so
+  the dry run answers which projects run, not which tasks the cache serves.
+  The real run then served 8 of 31 tasks from the cache: the generate steps of
+  the four untouched domains.
+- Cost: 2 turns, 2 minutes.
+- Workaround: `--baseline HEAD`, then the real run to learn the cache hits.
+- Suggested fix: on a branch whose upstream is not the default branch, take
+  the merge base with the upstream or the branch point as the baseline; in the
+  dry run, resolve as cached the tasks whose inputs no selected writer (such
+  as `lint --fix`) can touch, and say which writer makes a task unknown.
+
+## E2: A domain's tests must name every domain its dependencies require
+- When: 13:25 UTC (evolution, turn ~6)
+- Category: missing-feature
+- What happened: `bookmarks` uses only `articles`, but its test composes
+  `articlesModule()`, which `.require()`s `ProfileService`, which needs
+  `UserService`: the test failed to type-check on `import ... from 'profiles'`
+  until `profiles` and `identity` were added as devDependencies of
+  `bookmarks`. Each domain's test assembles the full chain of modules below
+  it by hand, in the right order, with `composeModules` and `autoApply` (F2,
+  F3).
+- Cost: 1 turn, 1 minute.
+- Workaround: `putnami deps add profiles --dev --projects bookmarks` (and
+  `identity`), and the full chain in the test's `composeModules`.
+- Suggested fix: a test helper that starts a module with the modules its
+  `require()`s resolve to in the workspace graph (and their migrations), such
+  as `createTestApp({ modules: [bookmarksModule()], withRequirements: true })`.

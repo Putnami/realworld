@@ -5,6 +5,22 @@ import { ErrorList } from '../../../components/ErrorList';
 import { avatar, type FormFailure, formatDate, type SessionUser } from '../../../lib/view';
 import type { ArticlePageData } from '../../../web/article';
 
+function BookmarkButton({ bookmarked }: { bookmarked: boolean }) {
+  return (
+    <Form method='post' style={{ display: 'inline' }}>
+      <CsrfInput />
+      <input type='hidden' name='intent' value={bookmarked ? 'unbookmark' : 'bookmark'} />
+      <button
+        type='submit'
+        data-testid='bookmark-button'
+        className={`btn btn-sm ${bookmarked ? 'btn-secondary' : 'btn-outline-secondary'}`}
+      >
+        {bookmarked ? 'Unbookmark' : 'Bookmark'}
+      </button>
+    </Form>
+  );
+}
+
 function ArticleMeta({ article, viewer }: { article: Article; viewer: SessionUser | null }) {
   const isAuthor = viewer?.username === article.author.username;
   return (
@@ -50,7 +66,7 @@ function ArticleMeta({ article, viewer }: { article: Article; viewer: SessionUse
 }
 
 export default page().render(function ArticlePage() {
-  const { article, comments, viewer } = useLoaderData<ArticlePageData>();
+  const { article, comments, viewer, bookmarked } = useLoaderData<ArticlePageData>();
   const result = useActionData<unknown, FormFailure>();
   const failed = result && !result.ok ? result : undefined;
   if (!article) {
@@ -68,6 +84,7 @@ export default page().render(function ArticlePage() {
         <div className='container'>
           <h1>{article.title}</h1>
           <ArticleMeta article={article} viewer={viewer} />
+          {viewer ? <BookmarkButton bookmarked={bookmarked} /> : null}
         </div>
       </div>
       <div className='container page'>

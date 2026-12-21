@@ -1,6 +1,7 @@
 import { redirect } from '@putnami/application';
 import { action, invalid } from '@putnami/web';
 import { ArticleService } from 'articles';
+import { BookmarkService } from 'bookmarks';
 import { CommentService } from 'comments';
 import { ProfileService } from 'profiles';
 import { viewerId } from '../../../http/request';
@@ -14,8 +15,8 @@ function backTo(value: string | undefined, fallback: string): string {
 
 export default action()
   .params({ slug: String })
-  .inject({ articles: ArticleService, comments: CommentService, profiles: ProfileService })
-  .handle(async ({ articles, comments, profiles }, ctx) => {
+  .inject({ articles: ArticleService, comments: CommentService, profiles: ProfileService, bookmarks: BookmarkService })
+  .handle(async ({ articles, comments, profiles, bookmarks }, ctx) => {
     const id = viewerId(ctx);
     if (!id) return redirect('/login', 303);
     const form = (await ctx.body<Record<string, string>>()) ?? {};
@@ -34,6 +35,12 @@ export default action()
           return redirect(here, 303);
         case 'unfollow':
           await profiles.unfollow(id, form['username'] ?? '');
+          return redirect(here, 303);
+        case 'bookmark':
+          await bookmarks.add(id, slug);
+          return redirect(here, 303);
+        case 'unbookmark':
+          await bookmarks.remove(id, slug);
           return redirect(here, 303);
         case 'delete':
           await articles.delete(id, slug);

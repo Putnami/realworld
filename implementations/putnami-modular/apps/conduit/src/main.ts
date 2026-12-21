@@ -14,6 +14,7 @@ import {
 import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
 import { articlesModule } from 'articles';
+import { bookmarksModule } from 'bookmarks';
 import { commentsModule } from 'comments';
 import { identityModule, jwtSecret, SESSION_COOKIE } from 'identity';
 import { profilesModule } from 'profiles';
@@ -65,7 +66,7 @@ export const app = () =>
     )
     .use(sql({ autoApply: true }))
     .use(
-      composeModules([identityModule(), profilesModule(), articlesModule(), commentsModule()], {
+      composeModules([identityModule(), profilesModule(), articlesModule(), commentsModule(), bookmarksModule()], {
         name: 'conduit-domains',
       }),
     )

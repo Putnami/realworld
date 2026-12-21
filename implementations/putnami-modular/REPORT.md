@@ -157,3 +157,83 @@ Gain:
 ## Not finished
 
 Nothing in the brief. The 7 lint warnings are left as they are.
+
+## Evolution
+
+Article bookmarks, as `experiments/next-vs-putnami/evolution/EVOLUTION.md`
+asks. The change is a new domain project, `bookmarks`, that owns its table
+and reaches articles only through the public `ArticleService`: `ref(slug)`
+(id of a slug, 404 when unknown), `itemsByIds(ids, viewer)` (list items in a
+given order) and `onDelete(listener)` (to drop the bookmarks of a deleted
+article). All three already existed, so the `articles` project, and every
+other domain, is untouched. The application composes `bookmarksModule()`,
+serves the three endpoints, shows the button on the article page, the navbar
+link and the `/bookmarks` page.
+
+### Timeline (UTC)
+
+| Checkpoint | Time | From start of the task |
+|---|---|---|
+| Start of the task | 13:24:14 | 0 |
+| First file edited (`putnami projects create bookmarks`) | 13:24:24 | +0 min |
+| Hurl bookmarks green (22 / 22, first run) | 13:25:42 | +1.5 min |
+| Bookmarks E2E green (2 / 2, first run) | 13:25:52 | +1.6 min |
+| All suites green again (Hurl 157 / 157, E2E 92 passed / 48 skipped, bookmarks Hurl and E2E, on the rebuilt production executable; lint, tests, build) | 13:29:38 | +5.4 min |
+
+### Files
+
+| Project | File | Lines (+/-) |
+|---|---|---|
+| `bookmarks` (new) | `src/bookmark.service.ts` | +59 |
+| | `src/bookmarks.table.ts` | +32 |
+| | `src/index.ts` | +16 |
+| | `test/bookmark.service.test.ts` | +80 |
+| | `package.json`, `putnami.json`, `tsconfig.json`, `README.md` (template), `infra/requirements.json` (generated) | +61 |
+| `conduit` | `src/api/articles/[slug]/bookmark/post.ts`, `delete.ts`, `src/api/user/bookmarks/get.ts` | +31 |
+| | `src/app/bookmarks/loader.ts`, `page.tsx` | +54 |
+| | `src/app/article/[slug]/page.tsx`, `loader.ts`, `action.ts`, `src/web/article.ts` | +33 / -6 |
+| | `src/app/layout.tsx`, `src/main.ts` | +3 / -1 |
+| | `playwright.evolution.config.ts` | +8 |
+| | `package.json`; `schema/http-routes.json` (generated) | +1; +58 |
+| Workspace root | `package.json`, `putnami.workspace.json`, `bun.lock` (written by the CLI) | +20 / -1 |
+| `identity`, `profiles`, `articles`, `comments` | none | 0 |
+
+Hand-written: about 316 lines added and 7 removed (187 in `bookmarks`, of
+which 80 are tests; 121 in `conduit`; 8 of config).
+
+### What the tooling re-ran
+
+`putnami lint,test,build --impacted --dry-run` before the commit, without a
+baseline, could not find one ("the remote's default branch has no local ref")
+and selected every project. With `--baseline HEAD`:
+
+```
+--impacted: diffs against HEAD at d400645 (from --baseline).
+--impacted: bun.lock changed: @putnami/typescript finds the share of 2 of the 6 project(s) it watches it for moved, 1 of them read the whole file (bun.lock lists no workspace at domains/bookmarks).
+--impacted: package.json changed: @putnami/typescript finds the share of 1 of the 6 project(s) it watches it for moved.
+--impacted: putnami.workspace.json changed: @putnami/typescript finds the share of 1 of the 6 project(s) it watches it for moved.
+
+  conduit    lint 2, test 7, build 5     (all UNKNOWN or NO-CACHE)
+  bookmarks  lint 2, test 6, build 3     (all UNKNOWN or NO-CACHE)
+  articles, comments, identity, profiles: test~generate and build~generate only, as dependencies
+
+33 jobs · 95 edges · 6 projects (2 selected · 4 dependency builds)
+cache: 29 unknown until an upstream task runs · 4 no cache
+by command: build 12, lint 4, test 17
+```
+
+The real run (`putnami lint,test,build --impacted --baseline HEAD`): 31 tasks,
+8 served from the cache (the `test~generate` and `build~generate` of the four
+untouched domains), 23 run, all in `conduit` and `bookmarks`; the tests of
+`identity`, `profiles`, `articles` and `comments` did not run. The CLI's
+summary: "Change size against HEAD: 26 files +456 -8 (code 23 files +338 -8 ·
+tests 1 file +80 -0 · docs 1 file +21 -0 · generated 1 file +17 -0)". A full
+`putnami lint,test,build --enforce-coverage` afterwards served 33 tasks from
+the cache and ran 29.
+
+The E2E and Hurl suites sit outside the workspace graph: I re-ran them in
+full by hand (Hurl 3.4 s, E2E 2.8 min, bookmarks E2E 3.5 s).
+
+### Tests that broke
+
+None. No existing test, unit, Hurl or E2E, failed during the change.
