@@ -1,0 +1,19 @@
+{
+  "$schema": "https://putnami.dev/schemas/putnami-workspace.json",
+  "name": "conduit",
+  "extensions": ["@putnami/typescript"],
+  "registries": {
+    "npm": {
+      "scopes": {
+        "@putnami": "https://npm.putnami.dev"
+      }
+    }
+  },
+  "includes": [
+    "apps/conduit",
+    "domains/identity",
+    "domains/profiles",
+    "domains/articles",
+    "domains/comments"
+  ]
+}
