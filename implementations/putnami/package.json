@@ -10,10 +10,12 @@
     "typescript": "^6.0.2"
   },
   "catalog": {
+    "@playwright/test": "1.63.0",
     "@putnami/application": "0.8.0-20261221123246-15900aa5a",
     "@putnami/database": "0.8.0-20261221123246-15900aa5a",
     "@putnami/runtime": "0.8.0-20261221123246-15900aa5a",
-    "@putnami/web": "0.8.0-20261221123246-15900aa5a"
+    "@putnami/web": "0.8.0-20261221123246-15900aa5a",
+    "marked": "^18.4.2"
   },
   "packageManager": "bun@1.4.5"
 }

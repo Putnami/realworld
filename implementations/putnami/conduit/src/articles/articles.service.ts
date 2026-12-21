@@ -150,7 +150,7 @@ export class ArticleService {
   async tags(): Promise<string[]> {
     const db = await database();
     const rows = await db<{ tag: string }[]>`
-      SELECT tag FROM article_tags GROUP BY tag ORDER BY COUNT(*) DESC, tag ASC LIMIT 20`;
+      SELECT tag FROM article_tags GROUP BY tag ORDER BY MAX(article_id) DESC, tag ASC LIMIT 20`;
     return rows.map((row) => row.tag);
   }
 

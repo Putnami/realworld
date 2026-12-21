@@ -11,3 +11,19 @@ CLI `0.8.0-20261221082107-f34c32b57`; `@putnami/web`, `@putnami/application`,
 - Cost: ~1 turn, no failed run (the skill said it).
 - Workaround: namespaces `conduit-1-users`, `conduit-2-articles`, `conduit-3-comments`.
 - Suggested fix: order migrations across namespaces by migration name (the timestamp), or let a source declare `after: ['users']`; at least say "namespace first" in `database/AI.md` and `migrations.md` where the order is described.
+
+## F2: `putnami serve` restarts on every file written under the project, test reports included
+- When: 13:05 UTC (turn ~75)
+- Category: tooling
+- What happened: the Playwright config sits in the project folder, as the brief asks, so Playwright wrote `conduit/test-results/` there. The watching `putnami serve conduit --port 3000` restarted the server 88 times during the E2E run ("server restarted — open pages reload"), and the requests that fell in a restart failed: 21 of 27 failures were `Failed to register user: 503` or a `waitForURL` timeout, not application bugs.
+- Cost: one full E2E run (~5 min) and a turn to find the cause in the serve log.
+- Workaround: `outputDir: '../.e2e-results'` in `playwright.config.ts`, ignored by Git.
+- Suggested fix: watch only the inputs of the build (`src/`, `conf/`, `public/`, the manifests), or honour `.gitignore` plus a default ignore list (`test-results`, `playwright-report`, `coverage`); log which file triggered a restart.
+
+## F3: No CLI entry point for a Playwright suite
+- When: 13:00 UTC (turn ~70)
+- Category: missing-feature
+- What happened: `AGENTS.md` says to run tests through `putnami`, but `putnami test` runs the project's `bun test` suites only, and `putnami help --all` lists no E2E or Playwright task. The shared suite lives outside the workspace (`specs/e2e`), so its `import '@playwright/test'` does not resolve from the project's `node_modules` either (`Cannot find module '@playwright/test'`).
+- Cost: 2 turns.
+- Workaround: `putnami deps add @playwright/test@1.63.0 --projects conduit --dev`, then `NODE_PATH=$PWD/node_modules node_modules/.bin/playwright test` from the project. Playwright's own `webServer` check also failed through the session's HTTPS proxy until `NO_PROXY=127.0.0.1,localhost` was set (environment, not framework).
+- Suggested fix: a documented way to run a Playwright suite as a project task (`putnami test --e2e`, or a `playwright` target the TypeScript extension recognises), with the served app's address handed to it.
