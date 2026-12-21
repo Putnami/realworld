@@ -1,0 +1,354 @@
+{
+  "$schema": "https://putnami.dev/schemas/putnami-http-routes-v1.json",
+  "protocol": "putnami.http-routes.v1",
+  "routes": [
+    {
+      "match": "exact",
+      "path": "/",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/page.tsx"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/articles",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/get.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/articles",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/post.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/articles/feed",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/feed/get.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}",
+      "methods": [
+        "DELETE"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/delete.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/get.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}",
+      "methods": [
+        "PUT"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/put.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}/comments",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/comments/get.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}/comments",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/comments/post.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}/comments/{id}",
+      "methods": [
+        "DELETE"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/comments/[id]/delete.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}/favorite",
+      "methods": [
+        "DELETE"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/favorite/delete.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/articles/{slug}/favorite",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/favorite/post.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/profiles/{username}",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/profiles/[username]/get.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/profiles/{username}/follow",
+      "methods": [
+        "DELETE"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/profiles/[username]/follow/delete.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/profiles/{username}/follow",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/profiles/[username]/follow/post.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/tags",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/tags/get.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/user",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/get.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/user",
+      "methods": [
+        "PUT"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/put.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/users",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/users/post.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/users/login",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/users/login/post.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/default-avatar.svg",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "public-file",
+        "evidencePath": "public/default-avatar.svg"
+      }
+    },
+    {
+      "match": "prefix",
+      "path": "/react-vendor/",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "static-mount",
+        "evidencePath": ".gen/public/react-vendor"
+      }
+    },
+    {
+      "match": "prefix",
+      "path": "/react/",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "static-mount",
+        "evidencePath": ".gen/public/react"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/styles.css",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "public-file",
+        "evidencePath": "public/styles.css"
+      }
+    }
+  ]
+}
