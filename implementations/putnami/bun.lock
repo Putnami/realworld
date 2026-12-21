@@ -1,0 +1,110 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "putnami",
+      "devDependencies": {
+        "@biomejs/biome": "2.5.15",
+        "@types/bun": "^1.4.0",
+        "typescript": "^6.0.2",
+      },
+    },
+    "conduit": {
+      "name": "conduit",
+      "version": "0.0.1",
+      "dependencies": {
+        "@putnami/application": "catalog:",
+        "@putnami/database": "catalog:",
+        "@putnami/runtime": "catalog:",
+        "@putnami/web": "catalog:",
+        "marked": "catalog:",
+        "react": "^19.2.3",
+        "react-dom": "^19.2.3",
+      },
+      "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@types/bun": "^1.4.0",
+        "@types/react": "^19.2.3",
+        "@types/react-dom": "^19.2.3",
+        "react-refresh": "^0.18.0",
+        "typescript": "^6.0.2",
+      },
+    },
+  },
+  "catalog": {
+    "@playwright/test": "1.63.0",
+    "@putnami/application": "0.8.0-20261221123246-15900aa5a",
+    "@putnami/database": "0.8.0-20261221123246-15900aa5a",
+    "@putnami/runtime": "0.8.0-20261221123246-15900aa5a",
+    "@putnami/web": "0.8.0-20261221123246-15900aa5a",
+    "marked": "^18.4.2",
+  },
+  "packages": {
+    "@biomejs/biome": ["@biomejs/biome@2.5.15", "", { "optionalDependencies": { "@biomejs/cli-darwin-arm64": "2.5.15", "@biomejs/cli-darwin-x64": "2.5.15", "@biomejs/cli-linux-arm64": "2.5.15", "@biomejs/cli-linux-arm64-musl": "2.5.15", "@biomejs/cli-linux-x64": "2.5.15", "@biomejs/cli-linux-x64-musl": "2.5.15", "@biomejs/cli-win32-arm64": "2.5.15", "@biomejs/cli-win32-x64": "2.5.15" }, "bin": { "biome": "bin/biome" } }, "sha512-WZTW4slm/pdkh92K6t/3aEN++44JD1PQ7squ7RCMLI1flHGl43DVOIGXvCjHiZgBMO1V4uYxoFNtqrIA4qGuIQ=="],
+
+    "@biomejs/cli-darwin-arm64": ["@biomejs/cli-darwin-arm64@2.5.15", "", { "os": "darwin", "cpu": "arm64" }, "sha512-BZVzFhJ/mUvTLMYbc9x6el0o2Uv5zP7bACYyhFb6fSc1giroXm7PL0a5KqMJ9F+/BnkYRjagD/ROSDVOZ6eapg=="],
+
+    "@biomejs/cli-darwin-x64": ["@biomejs/cli-darwin-x64@2.5.15", "", { "os": "darwin", "cpu": "x64" }, "sha512-V5Kw63V+fVGNFhFrizDxMbGXAzZCh8kYzJpy3GI6gTapWDg7bZK9oYC9CbVgQSEdTnupz0U5Efz8Ev+5vdBBXw=="],
+
+    "@biomejs/cli-linux-arm64": ["@biomejs/cli-linux-arm64@2.5.15", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-XaG7P7eeSLYETD3K9grfB0mQmpLQZjygdbsxekWBJAg4am79fGAtRpfRyNnTvXB2fZFNnJZG3nXm7HBat0+VUw=="],
+
+    "@biomejs/cli-linux-arm64-musl": ["@biomejs/cli-linux-arm64-musl@2.5.15", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-tGzZUTcJCV7tj5Adh/Gn6nR4MycqA3iohq2LEcrarAgRBkU0h0OKd2UzCRkOsOYOuUGaUJb4YmqRqyy2feGGSw=="],
+
+    "@biomejs/cli-linux-x64": ["@biomejs/cli-linux-x64@2.5.15", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-xE4iEW/3LqlYj9GFgGrFsFSH51dEEpUbYWBfeOv0q87WkUDxK2o/HhreSb7qMJqck70RVM6Lg96hgedcAYcOkA=="],
+
+    "@biomejs/cli-linux-x64-musl": ["@biomejs/cli-linux-x64-musl@2.5.15", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-IlxUcyxilVGPsE008x13pWdkTbU3nQpP2i9b5UrbOYj6goBkKsRX1XB7yJLcV+O1H9LBchIIm4adOaVLZBX0ZQ=="],
+
+    "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.5.15", "", { "os": "win32", "cpu": "arm64" }, "sha512-2kPKzhNlm8C+Ru3GcO0Me2ODkCBLrVOUNuyi84RJyWDVKAA4+Kjj3jMjL938lF6BRfvltC4vB2nPY9SvN51Ovg=="],
+
+    "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.5.15", "", { "os": "win32", "cpu": "x64" }, "sha512-yAzh4UqEImV6Hcy0zjUqNfJAsUhoD64FBQCdTG8Md/Z2wQeVP/ZmJ3XRYAs1g8J9fjTFyl2fCtc5FB5til47+g=="],
+
+    "@playwright/test": ["@playwright/test@1.63.0", "", { "dependencies": { "playwright": "1.63.0" }, "bin": { "playwright": "cli.js" } }, "sha512-oxMK4vllB9RK5NQ2l1pq1IfOf2AvnEuj/vYGDj0H2nMtmtZpKtCwt/l00GEO6xjGfpBNAvjovvYdCm50dRQkpQ=="],
+
+    "@putnami/application": ["@putnami/application@0.8.0-20261221123246-15900aa5a", "https://npm.putnami.dev/@putnami/application/-/application-0.8.0-20261221123246-15900aa5a.tgz", { "dependencies": { "@putnami/migration": "0.8.0-20261221123246-15900aa5a", "@putnami/runtime": "0.8.0-20261221123246-15900aa5a", "@putnami/utils": "0.8.0-20261221123246-15900aa5a" }, "bin": { "putnami-application-config-extract": "./bin/config-extract.js", "putnami-application-generate": "./bin/generate.js", "putnami-build": "./bin/putnami-build.js", "putnami-dev": "./bin/putnami-dev.js", "putnami-generate": "./bin/putnami-generate.js" } }, "sha256-Eof4nzE21VgfHrNvGoxdvsqhCgtJ0N9NPJTrDs9MqUw=="],
+
+    "@putnami/database": ["@putnami/database@0.8.0-20261221123246-15900aa5a", "https://npm.putnami.dev/@putnami/database/-/database-0.8.0-20261221123246-15900aa5a.tgz", { "dependencies": { "@putnami/application": "0.8.0-20261221123246-15900aa5a", "@putnami/migration": "0.8.0-20261221123246-15900aa5a", "@putnami/runtime": "0.8.0-20261221123246-15900aa5a", "@putnami/utils": "0.8.0-20261221123246-15900aa5a" } }, "sha256-av4apebQBea6sNdgDMIHG+T+GUK5mq95FOkBgPpR9n8=="],
+
+    "@putnami/migration": ["@putnami/migration@0.8.0-20261221123246-15900aa5a", "https://npm.putnami.dev/@putnami/migration/-/migration-0.8.0-20261221123246-15900aa5a.tgz", { "dependencies": { "@putnami/runtime": "0.8.0-20261221123246-15900aa5a" } }, "sha256-JfUsykwQNFHpch2F8d+P0QP86UuhPN+cGEUbTNG778c=="],
+
+    "@putnami/runtime": ["@putnami/runtime@0.8.0-20261221123246-15900aa5a", "https://npm.putnami.dev/@putnami/runtime/-/runtime-0.8.0-20261221123246-15900aa5a.tgz", { "dependencies": { "@putnami/spectest": "0.8.0-20261221123246-15900aa5a", "@putnami/utils": "0.8.0-20261221123246-15900aa5a" } }, "sha256-46gDT5NpghEIe3X6/YRVsKi5C8swLEsWqpHpC967fsw=="],
+
+    "@putnami/spectest": ["@putnami/spectest@0.8.0-20261221123246-15900aa5a", "https://npm.putnami.dev/@putnami/spectest/-/spectest-0.8.0-20261221123246-15900aa5a.tgz", {}, "sha256-g6Xuz2Wv2U9/8OLwq5EoyDjx33iGyHqz+KSlZxGFKno=="],
+
+    "@putnami/utils": ["@putnami/utils@0.8.0-20261221123246-15900aa5a", "https://npm.putnami.dev/@putnami/utils/-/utils-0.8.0-20261221123246-15900aa5a.tgz", {}, "sha256-JZz4ZxOTbMtmMjuZc2mh8LQ68VxBFL0Q/PwE65lgJuE=="],
+
+    "@putnami/web": ["@putnami/web@0.8.0-20261221123246-15900aa5a", "https://npm.putnami.dev/@putnami/web/-/web-0.8.0-20261221123246-15900aa5a.tgz", { "dependencies": { "@putnami/application": "0.8.0-20261221123246-15900aa5a", "@putnami/runtime": "0.8.0-20261221123246-15900aa5a", "@putnami/utils": "0.8.0-20261221123246-15900aa5a", "react": "^19.2.3", "react-dom": "^19.2.3" }, "bin": { "putnami-react-generate": "./bin/generate.js", "putnami-web-client-build": "./bin/client-build.js", "putnami-web-manifest-budget": "./bin/manifest-budget.js", "putnami-web-manifest-diff": "./bin/manifest-diff.js" } }, "sha256-UGrCIWYo7isbFJ2UZ5G4oh8jKqmxmIompkoAcfn1RFw=="],
+
+    "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
+
+    "@types/node": ["@types/node@26.6.12", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
+
+    "@types/react": ["@types/react@19.3.4", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA=="],
+
+    "@types/react-dom": ["@types/react-dom@19.3.0", "", { "peerDependencies": { "@types/react": "^19.3.0" } }, "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="],
+
+    "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
+
+    "conduit": ["conduit@workspace:conduit"],
+
+    "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
+
+    "marked": ["marked@18.4.2", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ=="],
+
+    "playwright": ["playwright@1.63.0", "", { "dependencies": { "playwright-core": "1.63.0" }, "bin": { "playwright": "cli.js" } }, "sha512-+7ziBLidS4NaNCdt57SUDT+wYmmd5fmiQejUic/kb+YsYSCPyOOE9sebzMjNmQrsnNpDJqd4WHvV/8lfKfUDUg=="],
+
+    "playwright-core": ["playwright-core@1.63.0", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-rYCsBF/M5HjUch52bbtVONEFjv6Xu8sm8h72dNlR5bzIE1fvC/bxgspzkjSfU+MweEMmPM8KJebG6nnyxo5mCg=="],
+
+    "react": ["react@19.3.1", "", {}, "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="],
+
+    "react-dom": ["react-dom@19.3.1", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.1" } }, "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ=="],
+
+    "react-refresh": ["react-refresh@0.18.0", "", {}, "sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw=="],
+
+    "scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
+
+    "typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
+
+    "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
+  }
+}
