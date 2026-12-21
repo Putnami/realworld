@@ -237,3 +237,151 @@ full by hand (Hurl 3.4 s, E2E 2.8 min, bookmarks E2E 3.5 s).
 ### Tests that broke
 
 None. No existing test, unit, Hurl or E2E, failed during the change.
+
+## Compared with earlier runs
+
+The three earlier modular runs, read with `git show` once this run's brief
+and evolution were done: `origin/work/adoring-thompson-4y8k45-putnami-modular`
+(CLI and packages 0.7.1, 2026-12-17), `...-putnami-modular-canary` (canary
+`0.7.2-20261218…`, 2026-12-18) and `...-putnami-modular-canary-2` (canary
+`0.7.2-20261219120029`, 2026-12-19). Same brief, addendum, evolution and
+oracles. All four runs reached the same results (Hurl 157 / 157, E2E 92 / 0 /
+48, bookmarks 22 / 22 and 2 / 2). This run used canary
+`0.8.0-20261221123246-15900aa5a`. Its cut is that of the 12-19 run: four
+domains, no `kernel`, the error helper in `identity`; the domains are
+`domains/*` and export module factories (`identityModule()`), not instances.
+
+### Frictions of the earlier runs
+
+0.7.1 run (its numbering):
+
+| 0.7.1 friction | This run |
+|---|---|
+| F1 `putnami init` creates a nested git repository | **Gone** ("Git repository reused") |
+| F2 project graph stale after a series of `deps add` | **Gone**: `projects deps` was right after twelve `deps add` |
+| F3 a library module exported as a factory gets no test database | **Gone**: all four domains export `…Module()` factories, and each test got its own migrated database on the first run |
+| F4 `infra/requirements.json` does not invalidate a cached failure | **Not met** |
+| F5 sibling `require()`: the error named the wrong fix | **Message fixed, need still there**: the error now names `composeModules`; logged here as F2 because public still stops at the parent |
+| F6 `exists()` ignores non-key columns; `save()` hides the database error | **Not met** |
+| F7 a second `.inject()` replaces a preset's | **Not met** (no presets) |
+| F8 a root provider cannot depend on a module's public provider | **Not met**; the seed plugin resolves services through `app.context`, as `plugins.md` now documents |
+| F10 a scoped provider in a module resolves in the root | **Not met** |
+| F12 file outside the workspace: ignored option, silent 404 | **Not tried**: the theme files were copied into `apps/conduit/public/` |
+| F13 `<Style href>` renders `<style href>` | **Gone** |
+| F14 where to widen the page CSP | **Still there, no turn lost**: the default policy still blocks the theme's CDN and external avatars; `web/doc/configuration.md` shows `react({ securityHeaders })`, which I applied before any test failed |
+| F15 running the shared Playwright suite | **Still there in part**: `NODE_PATH` and `@playwright/test` as a dev dependency, and the config inside a project is type-checked (F5) |
+| F16 nothing stops a deep import into another domain | **Gone**: `putnami validate` and the type check refuse it; the gap moved to tables (F6) |
+| F17 `--impacted` blind in a workspace nested in the repository | **Gone**: `--baseline HEAD` selected exactly `conduit` and `bookmarks` |
+| E2 regenerated `http-routes.json` fails the build | **Gone** (a warning) |
+| E3 `serve` restarts on Playwright's files | **Still there** (F4 here), the costliest friction of this run: one 10-minute E2E run lost |
+
+12-18 canary run (its numbering):
+
+| Canary friction | This run |
+|---|---|
+| F1 the init channel does not reach the package catalog | **Gone** |
+| F2 completions warning on `upgrade` | **Gone** |
+| F3 `context pack` does not list the `AI.md` paths | **Gone**: it lists the four, with token estimates |
+| F4 `declared_edge` warnings until imports exist | **Still there** (F1 here): 13 warning lines on one command |
+| F5 no HS256 signer | **Gone**: `signHmacJwt` and `verifyHmacJwt` |
+| F6 theme files outside the nested workspace | **Not tried** (copied) |
+| F7 `redirect()` throws | **Not met** (`throw redirect()` in loaders, `return redirect()` in actions) |
+| F8 default CSP blocks the icons | **Avoided** (see F14 above) |
+| F9 the executable's path is not printed | **Gone**: the build prints the path and where to start it |
+| F10 the test type-check reads `playwright.config.ts` | **Still there** (F5 here) |
+| F11 `lint` rewrites files | **Still there, not logged**: "lint --fix rewrote 8 files"; the copied theme was left alone |
+| F12 no rule on allowed edges | **Improved**: `validate` holds imports; edge rules not tried |
+| E1 repository method named `exists` clashes | **Not met** |
+| E2 `--impacted` selects everything without a trunk ref | **Still there** (E1 here): "the remote's default branch has no local ref" |
+| E3 the dry run cannot predict cache hits | **Still there** (E1 here): 29 of 33 jobs `UNKNOWN`, the real run served 8 |
+
+12-19 canary run (its numbering):
+
+| Canary-2 friction | This run |
+|---|---|
+| F1 `provideRepository()` cannot make a repository private | **Gone**: `provideRepository(T, { visibility: 'private' })`, documented in `AI.md` |
+| F2 no exported HS256 verifier | **Gone**: `verifyHmacJwt` |
+| F3 `options.generate.assets` refuses a file outside the workspace | **Not tried** |
+| F4 no documented way for a plugin to resolve a provider at start | **Gone**: `plugins.md` shows the seed plugin, which I used as is |
+| F5 the default CSP blocks the theme silently | **Still there, avoided** from the docs |
+| E1 on a feature branch, `--impacted` selects every project | **Still there** (E1 here) |
+| F6 the executable's path is not printed | **Gone** |
+
+New in this run: F3 (a domain's test database lacks the tables of the
+domains it requires; the 12-19 run avoided it with a fake `ArticleService`),
+F6 (tables are not covered by the boundaries) and E2 (a domain's test
+assembles the whole chain of required modules by hand). F2 is the 0.7.1 F5
+with the right message; F4 is the 0.7.1 E3; F5 is the 12-18 F10.
+
+| Count | 0.7.1 | Canary 12-18 | Canary 12-19 | Canary 12-21 (this run) |
+|---|---|---|---|---|
+| Friction entries, brief | 15 (+2 withdrawn) | 12 | 6 | 6 |
+| Friction entries, evolution | 2 (+1 withdrawn) | 3 | 1 | 2 |
+| Turns lost, as logged (brief) | ~39 | ~25 | ~8 | ~9 |
+| Minutes lost, as logged (brief) | ~61 | ~34 | ~19 | ~18 (12 of them F4) |
+| Frictions in DI and module composition | 4, ~17 min | 0 | 2, ~7 min | 2 (F2, F3), ~3 min; +1 in the evolution (E2) |
+
+### Cost and timeline
+
+Turns are my estimates; the session records are authoritative.
+
+| | 0.7.1 | Canary 12-18 | Canary 12-19 | Canary 12-21 (this run) |
+|---|---|---|---|---|
+| Wall time, brief (start to report) | 32 min | 31 min | 30 min | 37 min (12:47:04 to 13:24) |
+| First source file | +2 min | +4 min | +4 min | +5 min |
+| First request / page served | +9 min | +10 min | +8 min | +10 min (placeholder home page and `/api/tags`) |
+| Hurl fully green | +10 min, first run | +10 min, first run | +9 min, first run | +11 min, first run |
+| First full E2E run | not recorded | +18 min, 16 failed | +16 min, 3 failed | +14 min, aborted after 10 min of watch restarts (F4); next full run +26 min, 1 failed, 1 flaky |
+| E2E fully green (executable) | +29 min | +26.5 min | +21.5 min | +35 min |
+| Turns, brief | 255 with the evolution (session records) | ~160 | ~125 | ~105 |
+| Wall time, evolution | ~10 min | 5.3 min | 4.4 min | 5.4 min (13:24:14 to 13:29:38) |
+| Turns, evolution | in the 255 | ~20 | ~15 | ~17 |
+| Evolution: bookmarks Hurl / E2E green | +2 / +2 min, first run | +1.6 / +1.8 min, first run | +1.4 / +1.5 min, first run | +1.5 / +1.6 min, first run |
+| Evolution: projects touched | 3 (one new; `articles` gained `byIds`) | 2 (one new) | 2 (one new) | 2 (one new); `articles` already exposed `ref`, `itemsByIds`, `onDelete` |
+| Evolution: files edited or created by hand | ~20 | ~20 | ~16 | 17 (7 in `bookmarks`, 10 in `conduit`), plus 4 CLI-written root files |
+| Evolution: hand-written lines | ~450 added, 12 removed | ~364 added, 7 removed | ~365 added, 11 removed | ~316 added, 7 removed (107 domain, 80 domain test, 121 application, 8 config) |
+| Evolution: what `--impacted` re-ran | missed `articles` and `comments` (F17); `--all` re-ran 65 tasks, 7 cached | `--baseline HEAD`: 2 selected, 28 ran, 5 cached | `--baseline HEAD`: 2 selected, 24 ran, 7 cached | `--baseline HEAD`: 2 selected, 23 ran, 8 cached (the `generate` steps of the four untouched domains); no other domain's suite re-ran |
+| Hand-written lines, brief | ~3,390 (402 of tests) | ~3,140 (402 of tests) | ~3,300 (513 of tests) | ~2,790 (362 of tests) |
+
+### Tests
+
+| Project | 0.7.1 (brief → evolution) | Canary 12-18 | Canary 12-19 | Canary 12-21 (this run) |
+|---|---|---|---|---|
+| kernel | 2 | 2 | – | – |
+| identity | 3 | 4 | 5 | 4 |
+| profiles | 2 | 2 | 4 | 3 |
+| articles | 3 → 4 | 5 | 6 | 5 |
+| comments | 2 | 3 | 4 | 3 |
+| bookmarks | – → 2 | – → 2 | – → 4 | – → 3 |
+| conduit | 6 | 9 → 10 | 8 | 6 |
+| Total | 18 → 21 | 25 → 28 | 27 → 31 | 21 → 24 |
+| Hurl | 157 / 157; bookmarks 22 / 22 | same | same | same |
+| E2E `ssr` | 92 / 0 / 48; bookmarks 2 / 2 | same | same | same |
+
+### Reading
+
+- The setup and the module story are now smooth. Nothing in this run's
+  domain layer cost more than two turns: private repositories, factory
+  modules with their own test databases, a start plugin that seeds through
+  the services, HS256 signing and verifying, and import boundaries all worked
+  as documented, on the first try. The composition error carries its own fix.
+  Every 12-19 friction that the run reached is gone.
+- What remains sits where the workspace meets tools it does not own: the
+  serve watcher and Playwright's output (F4, the costliest, and a repeat of
+  0.7.1's E3), the type check and a Playwright config (F5), `--impacted` on a
+  work branch and a dry run that cannot predict the cache (E1, the third run
+  in a row). Three gaps are about testing a domain in isolation: it needs
+  its dependencies' modules, composed by hand (F2, E2), and their migrations
+  (F3).
+- The brief's wall time did not improve (37 minutes against 30 to 32), and
+  the reason is visible: 10 minutes went to one E2E run that the serve
+  watcher spoiled. Without it, the brief would have taken about 27 minutes,
+  with Hurl green at +11 and the E2E suite green at about +25. The turn count
+  kept falling (about 105 against about 125, 160 and 255), and the code got
+  smaller (about 2,790 lines against 3,140 to 3,390), mostly because the
+  frontend shares one view per page family (home and tag, profile and
+  favorites).
+- The evolution costs the same as in the two previous canary runs (about 5
+  minutes, two projects, nothing broken), and `--impacted` re-ran only the two
+  projects the change reached. With `--baseline HEAD` it is now right, root
+  files included; without it, it still selects everything.
