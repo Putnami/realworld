@@ -24,4 +24,3 @@ export function errorLines(error: unknown): string[] {
   if (!errors) throw error;
   return Object.entries(errors).flatMap(([field, messages]) => messages.map((m) => `${field} ${m}`));
 }
-

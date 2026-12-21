@@ -60,3 +60,35 @@ Putnami canary: CLI `0.8.0-20261221082107-f34c32b57`, framework packages
 - Suggested fix: bundle, for a library's tests, the migrations of the
   workspace libraries its exported module requires (or that the test
   composes), or document `autoApply` as the way to add them.
+
+## F4: `putnami serve` restarts the server on files a test runner writes into the project
+- When: 13:12 UTC (turn ~75)
+- Category: tooling
+- What happened: with `putnami serve conduit --port 3100` running in watch
+  mode, the Playwright suite (config in `apps/conduit/`) writes its
+  `test-results/` folder into the project. The watcher regenerated and
+  restarted the server on each write: the log shows "Found 1 layouts, 10
+  pages" 205 times and "[watch] server restarted" during the run, so tests
+  failed and retried until I stopped the run after 10 minutes. `test-results`
+  is a well-known output folder, and nothing in the log says which file
+  triggered each restart.
+- Cost: 3 turns, about 12 minutes (most of it the wasted E2E run).
+- Workaround: `outputDir: '../../.playwright/test-results'` in the Playwright
+  config, outside the project, and gitignored.
+- Suggested fix: ignore gitignored paths and common tool outputs
+  (`test-results`, `playwright-report`, `coverage`) in the serve watcher, and
+  name the changed path in the "server restarted" line.
+
+## F5: The test task type-checks a config file the project's tsconfig does not include
+- When: 13:20 UTC (turn ~88)
+- Category: tooling
+- What happened: `putnami test --projects conduit` failed in `test~types` on
+  `apps/conduit/playwright.config.ts` ("Cannot find module
+  '@playwright/test'", from the shared `specs/e2e/playwright.base.ts` outside
+  the workspace), although the project's `tsconfig.json` `include` lists only
+  `src/**` and `test/**`.
+- Cost: 1 turn, 1 minute.
+- Workaround: `"exclude": ["playwright.config.ts", "playwright.*.config.ts"]`
+  in the project's `tsconfig.json`.
+- Suggested fix: type-check what the tsconfig includes, or name in the error
+  that the file was added by the task (and why) rather than by the tsconfig.

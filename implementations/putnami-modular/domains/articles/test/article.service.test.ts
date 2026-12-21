@@ -36,7 +36,12 @@ async function newUser(prefix: string) {
   return { name, id: userIdOfToken(token) ?? '' };
 }
 
-const draft = (title: string, tagList: string[] = []) => ({ title, description: 'About it', body: 'The body', tagList });
+const draft = (title: string, tagList: string[] = []) => ({
+  title,
+  description: 'About it',
+  body: 'The body',
+  tagList,
+});
 
 describe('ArticleService', () => {
   it('creates an article with its tags in order and a unique slug', async () => {

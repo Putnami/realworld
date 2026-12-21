@@ -52,7 +52,7 @@ describe('CommentService', () => {
     await expect(comments.delete(other.id, slug, first.id)).rejects.toMatchObject({ status: 403 });
     await comments.delete(author.id, slug, first.id);
     expect((await comments.list(slug)).map((c) => c.body)).toEqual(['Second']);
-    await expect(comments.delete(author.id, slug, 99999)).rejects.toMatchObject({
+    await expect(comments.delete(author.id, slug, 99_999)).rejects.toMatchObject({
       response: { errors: { comment: ['not found'] } },
     });
   });

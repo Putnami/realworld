@@ -10,3 +10,4 @@ __pycache__
 .env.local.yaml
 .env.prod.yaml
 .secrets.*.yaml
+.playwright

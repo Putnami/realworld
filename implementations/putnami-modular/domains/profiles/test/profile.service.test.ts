@@ -13,7 +13,10 @@ let profiles: ProfileService;
 beforeAll(async () => {
   db = await provision();
   testApp = await createTestApp({
-    app: () => application().use(sql({ autoApply: true })).use(composeModules([identityModule(), profilesModule()], { name: 'domains' })),
+    app: () =>
+      application()
+        .use(sql({ autoApply: true }))
+        .use(composeModules([identityModule(), profilesModule()], { name: 'domains' })),
   });
   users = testApp.app.context.get(UserService);
   profiles = testApp.app.context.get(ProfileService);

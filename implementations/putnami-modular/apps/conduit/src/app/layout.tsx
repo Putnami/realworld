@@ -57,9 +57,7 @@ export default layout().render(function RootLayout() {
           <Link to='/' className='logo-font'>
             conduit
           </Link>
-          <span className='attribution'>
-            An interactive learning project. Code &amp; design licensed under MIT.
-          </span>
+          <span className='attribution'>An interactive learning project. Code &amp; design licensed under MIT.</span>
         </div>
       </footer>
     </>
