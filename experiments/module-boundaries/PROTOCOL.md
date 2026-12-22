@@ -178,6 +178,7 @@ Limits:
 - **Shared repository.** There is no private repository per variant: runners work in this one. They are told not to
   read other branches or pull requests, and could still have done so. Transcripts are checked when a result looks odd,
   not systematically, so a runner that learned what is measured may go unnoticed.
+  A run whose transcript shows that it read another branch or the pull request of this folder is discarded.
 - **Prompt.** Lines added, the same for all: the pinned CLI version, Hurl 8.0.0, no other branch, no pull request, a
   short report at the end.
 - **Oracles** stay held out, as written above. For a few minutes this file said that runners receive them; no runner
