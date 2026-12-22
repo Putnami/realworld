@@ -41,3 +41,11 @@ Run started 2026-12-22 14:04:56 UTC. One entry per friction, written when it hap
 - Cost: 1 E2E run, about 2 minutes.
 - Workaround: `key={comments.length}` on the form, so React remounts it after each new comment.
 - Suggested fix: document it in `forms-and-actions.md` (reset after a successful post), or reset a submitted form when its action redirects to the page it is on.
+
+## F6: A deep import of another domain's internals fails with "Cannot find package", which names the wrong cause
+- When: 14:33 UTC (turn ~80)
+- Category: error-message
+- What happened: to check the boundaries, `libs/profiles/src/index.ts` imported `identity/src/users.table`. The build refuses it, which is what the modular brief wants (the library's `package.json` `exports` only `.`), but the error reads `src/index.ts: Cannot find package 'identity' imported from .../libs/profiles/src/index.ts`, although `identity` is a declared, installed dependency. The same text answers an import of a project that is not declared at all (`articles` from `profiles`), where the fix is different (`putnami deps add`, or a cycle to avoid).
+- Cost: 1 turn to tell the two cases apart.
+- Workaround: none needed; the boundary holds.
+- Suggested fix: say "'identity' does not export './src/users.table'; import from 'identity'" for a subpath outside `exports`, and "'articles' is not a dependency of profiles: `putnami deps add articles --projects profiles`" for an undeclared project.
