@@ -322,6 +322,49 @@
     },
     {
       "match": "exact",
+      "path": "/api/user/notifications",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/notifications/get.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/user/notifications/read",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/notifications/read/post.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/user/notifications/{id}/read",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/notifications/[id]/read/post.ts"
+      }
+    },
+    {
+      "match": "exact",
       "path": "/api/users",
       "methods": [
         "POST"
@@ -492,6 +535,35 @@
         "package": "@putnami/web",
         "sourceKind": "file-route",
         "evidencePath": "src/app/login/action.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/notifications",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/notifications/page.tsx"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/notifications",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/notifications/action.ts"
       }
     },
     {

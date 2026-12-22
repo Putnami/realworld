@@ -65,6 +65,46 @@ describe('the API', () => {
     expect(await api('/search/articles?sort=oldest')).toEqual(refused);
     expect(await api('/search/articles?sort=')).toEqual(refused);
   });
+
+  it('serves the notifications, and marks them as read', async () => {
+    const register = async (prefix: string) => {
+      const name = `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+      const body = { user: { username: name, email: `${name}@example.com`, password: 'password123' } };
+      return { name, token: (await api('/users', { method: 'POST', body })).json.user.token as string };
+    };
+    const reader = await register('rd');
+    const fan = await register('fan');
+    await api(`/profiles/${reader.name}/follow`, { method: 'POST', token: fan.token });
+    const listed = await api('/user/notifications', { token: reader.token });
+    expect(listed).toMatchObject({ status: 200, json: { notificationsCount: 1, unreadCount: 1 } });
+    const [notification] = listed.json.notifications;
+    expect(await api(`/user/notifications/${notification.id}/read`, { method: 'POST', token: reader.token })).toEqual({
+      status: 200,
+      json: { notification: { ...notification, read: true } },
+    });
+    expect(await api(`/user/notifications/${notification.id}/read`, { method: 'POST', token: fan.token })).toEqual({
+      status: 404,
+      json: { errors: { notification: ['not found'] } },
+    });
+    expect(await api('/user/notifications/read', { method: 'POST', token: reader.token })).toEqual({
+      status: 200,
+      json: { unreadCount: 0 },
+    });
+    for (const [method, path] of [
+      ['GET', '/user/notifications'],
+      ['POST', '/user/notifications/read'],
+      ['POST', `/user/notifications/${notification.id}/read`],
+    ] as const) {
+      expect((await api(path, { method })).status).toBe(401);
+    }
+  });
+
+  it('answers the RealWorld error format for a malformed query', async () => {
+    expect(await api('/articles?limit=abc')).toEqual({
+      status: 400,
+      json: { errors: { limit: ['must be of type number'] } },
+    });
+  });
 });
 
 describe('the pages', () => {
@@ -103,5 +143,12 @@ describe('the pages', () => {
     const response = await testApp.fetch('/editor', { redirect: 'manual' });
     expect(response.status).toBeGreaterThanOrEqual(300);
     expect(response.headers.get('location')).toBe('/login');
+  });
+
+  it('sends a signed-out visitor of the notifications to the login page', async () => {
+    const response = await testApp.fetch('/notifications', { redirect: 'manual' });
+    expect(response.headers.get('location')).toBe('/login');
+    const marked = await testApp.submitForm('/notifications', { intent: 'markAllRead' });
+    expect(marked.headers.get('location')).toBe('/login');
   });
 });

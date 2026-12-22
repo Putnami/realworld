@@ -20,6 +20,8 @@ import { CommentService } from './comments';
 import { CommentsTable, commentsMigrations } from './comments/comments.table';
 import { jwtSecret, SESSION_COOKIE, UserService } from './identity';
 import { identityMigrations, UsersTable } from './identity/users.table';
+import { NotificationService } from './notifications';
+import { NotificationsTable, notificationsMigrations } from './notifications/notifications.table';
 import { ProfileService } from './profiles';
 import { FollowsTable, profilesMigrations } from './profiles/follows.table';
 import { SearchService } from './search';
@@ -39,12 +41,24 @@ const contentSecurityPolicy = [
   "form-action 'self'",
 ].join('; ');
 
+/** The framework's refusals of an input, `query.limit must be an integer`, as RealWorld errors by field. */
+function inputErrors(refusals: readonly { field: string; message: string }[]): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  for (const { field, message } of refusals) {
+    const name = field.replace(/^(query|params|body)\./, '');
+    const text = message.startsWith(`${field} `) ? message.slice(field.length + 1) : message;
+    errors[name] = [...(errors[name] ?? []), text];
+  }
+  return errors;
+}
+
 /** Answers every API refusal in the RealWorld error format. */
 function onError(error: unknown) {
   if (error instanceof UnauthorizedException) return json({ errors: { token: ['is missing'] } }, { status: 401 });
   if (isHttpException(error)) {
     const body = error.getResponse();
     if (typeof body === 'object' && body !== null && 'errors' in body) {
+      if (Array.isArray(body.errors)) return json({ errors: inputErrors(body.errors) }, { status: error.getStatus() });
       return json(body, { status: error.getStatus() });
     }
   }
@@ -94,6 +108,11 @@ export const app = () =>
     .register(provideRepository(BookmarksTable))
     .provide(BookmarkService, { deps: [ArticleService, repositoryToken(BookmarksTable)] })
     .provide(SearchService, { deps: [UserService, ArticleService, CommentService] })
+    .use(notificationsMigrations)
+    .register(provideRepository(NotificationsTable))
+    .provide(NotificationService, {
+      deps: [ArticleService, CommentService, ProfileService, repositoryToken(NotificationsTable)],
+    })
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
     .use(new DemoSeedPlugin())
