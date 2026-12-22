@@ -43,12 +43,25 @@ describe('the API', () => {
     const created = await api('/articles', {
       method: 'POST',
       token,
-      body: { article: { title: 'From the app test', description: 'd', body: 'b', tagList: ['apptest'] } },
+      body: { article: { title: 'From the app test 7', description: 'd', body: 'b', tagList: ['apptest'] } },
     });
     expect(created.status).toBe(201);
     const listed = await api(`/articles?author=${name}`);
     expect(listed.json.articlesCount).toBe(1);
     expect(listed.json.articles[0].body).toBeUndefined();
+    expect(await api(`/search/articles?q=${name}`)).toEqual(listed);
+    expect((await api('/search/articles?q=&limit=1')).json.articles).toHaveLength(1);
+    // A text of digits stays a text: `0000000007` is not 7.
+    expect((await api('/search/articles?q=0000000007')).json.articlesCount).toBe(0);
+  });
+
+  it('refuses an unknown search sort', async () => {
+    for (const sort of ['oldest', '']) {
+      expect(await api(`/search/articles?sort=${sort}`)).toEqual({
+        status: 422,
+        json: { errors: { sort: ['is invalid'] } },
+      });
+    }
   });
 });
 
@@ -58,6 +71,17 @@ describe('the pages', () => {
     expect(html).toContain('Global Feed');
     expect(html).toContain('Welcome to Conduit');
     expect(html).toContain('class="tag-pill tag-default"');
+  });
+
+  it('renders the search page with the text, the order and the results', async () => {
+    const html = await (await testApp.fetch('/search?q=CONDUIT+johndoe&sort=popular')).text();
+    expect(html).toContain('value="CONDUIT johndoe"');
+    expect(html).toContain('href="/search?q=CONDUIT+johndoe&amp;sort=recent"');
+    expect(html).toContain('Welcome to Conduit');
+    expect(html).not.toContain('Notes from Jane');
+    expect(await (await testApp.fetch('/search?q=no-such-words')).text()).toContain('No articles found.');
+    expect(await (await testApp.fetch('/search')).text()).toContain('Notes from Jane');
+    expect((await testApp.fetch('/search?sort=oldest')).status).toBe(200);
   });
 
   it('signs in through the form and keeps the token in an httpOnly cookie', async () => {

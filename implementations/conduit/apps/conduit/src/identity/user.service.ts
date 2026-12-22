@@ -17,6 +17,12 @@ export interface AuthenticatedUser extends Omit<User, 'id'> {
   token: string;
 }
 
+/** A user whose username contains a searched word. */
+export interface UsernameMatch {
+  word: string;
+  userId: string;
+}
+
 export interface Registration {
   username?: unknown;
   email?: unknown;
@@ -140,6 +146,19 @@ export class UserService {
     if (ids.length === 0) return [];
     const rows = await this.users.find({ id: { in: [...new Set(ids)] } });
     return rows.map(toUser);
+  }
+
+  /** The users whose username contains each word, whatever the case. */
+  async matchingUsernames(words: readonly string[]): Promise<UsernameMatch[]> {
+    if (words.length === 0) return [];
+    const conn = await this.users.conn('read');
+    // The ICU collation lowers accented letters too, whatever the locale of the database.
+    return conn<UsernameMatch[]>`
+      SELECT searched.word, users.id AS user_id
+      FROM users
+      JOIN unnest(${[...words]}::text[]) AS searched (word)
+        ON strpos(lower(users.username COLLATE "und-x-icu"), lower(searched.word COLLATE "und-x-icu")) > 0
+    `;
   }
 
   private authenticated(user: User): AuthenticatedUser {

@@ -34,6 +34,17 @@ export interface ArticleQuery {
   offset?: number;
 }
 
+export interface ArticleSearch {
+  /** An article matches when its title, its body or its author matches each word. */
+  words: readonly string[];
+  /** The authors whose username matches a word. */
+  authors: readonly { word: string; userId: string }[];
+  /** Orders by favorites plus this count of each article, highest first; without it, the newest come first. */
+  popularity?: ReadonlyMap<string, number>;
+  limit?: number;
+  offset?: number;
+}
+
 export interface ArticleInput {
   title?: unknown;
   description?: unknown;
@@ -129,6 +140,49 @@ export class ArticleService {
     const followed = await this.profiles.followedIds(viewerId);
     if (followed.length === 0) return { articles: [], articlesCount: 0 };
     return this.page({ authorId: { in: followed } }, query, viewerId);
+  }
+
+  /** The articles that match every word, whatever the case, among all the articles when there is no word. */
+  async search(search: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
+    const limit = bounded(search.limit, DEFAULT_LIMIT, 100);
+    const offset = bounded(search.offset, 0, Number.MAX_SAFE_INTEGER);
+    const conn = await this.articles.conn('read');
+    // The ICU collation lowers accented letters too, whatever the locale of the database.
+    const matches = conn`
+      NOT EXISTS (
+        SELECT 1 FROM unnest(${[...search.words]}::text[]) AS searched (word)
+        WHERE strpos(lower(articles.title COLLATE "und-x-icu"), lower(searched.word COLLATE "und-x-icu")) = 0
+          AND strpos(lower(articles.body COLLATE "und-x-icu"), lower(searched.word COLLATE "und-x-icu")) = 0
+          AND NOT EXISTS (
+            SELECT 1
+            FROM unnest(
+              ${search.authors.map((author) => author.word)}::text[],
+              ${search.authors.map((author) => author.userId)}::uuid[]
+            ) AS matching (word, user_id)
+            WHERE matching.word = searched.word AND matching.user_id = articles.author_id
+          )
+      )
+    `;
+    const { popularity } = search;
+    const page = popularity
+      ? conn<{ id: string }[]>`
+          SELECT articles.id FROM articles
+          LEFT JOIN (SELECT article_id, count(*) AS count FROM favorites GROUP BY article_id) AS favorited
+            ON favorited.article_id = articles.id
+          LEFT JOIN unnest(${[...popularity.keys()]}::uuid[], ${[...popularity.values()]}::int[]) AS extra (article_id, count)
+            ON extra.article_id = articles.id
+          WHERE ${matches}
+          ORDER BY coalesce(favorited.count, 0) + coalesce(extra.count, 0) DESC, articles.created_at DESC, articles.id
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      : conn<{ id: string }[]>`
+          SELECT articles.id FROM articles WHERE ${matches}
+          ORDER BY articles.created_at DESC, articles.id
+          LIMIT ${limit} OFFSET ${offset}
+        `;
+    const ids = (await page).map((row) => row.id);
+    const [total] = await conn<{ count: number }[]>`SELECT count(*)::int AS count FROM articles WHERE ${matches}`;
+    return { articles: await this.itemsByIds(ids, viewerId), articlesCount: total?.count ?? 0 };
   }
 
   async get(slug: string, viewerId?: string): Promise<Article> {
