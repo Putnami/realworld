@@ -1,4 +1,5 @@
 import type { Repository } from '@putnami/database';
+import type { BlockService } from '../blocks';
 import { conduitError, type User, type UserService } from '../identity';
 import { atomically } from '../lib/transaction';
 import type { FollowsTable } from './follows.table';
@@ -21,8 +22,14 @@ export class ProfileService {
 
   constructor(
     private readonly users: UserService,
+    private readonly blocks: BlockService,
     private readonly follows: Repository<typeof FollowsTable>,
-  ) {}
+  ) {
+    blocks.onBlock(async (blockerId, blockedId) => {
+      await this.endFollow(blockerId, blockedId);
+      await this.endFollow(blockedId, blockerId);
+    });
+  }
 
   /** Subscribes to new follows. */
   onFollow(listener: FollowListener): void {
@@ -40,8 +47,10 @@ export class ProfileService {
     return this.toProfile(user, viewerId ? await this.isFollowing(viewerId, user.id) : false);
   }
 
+  /** Follows a user; 403 when they block the viewer. */
   async follow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
+    if (await this.blocks.isBlocking(user.id, viewerId)) throw conduitError(403, 'profile', 'forbidden');
     if (user.id !== viewerId && !(await this.isFollowing(viewerId, user.id))) {
       await atomically(async () => {
         await this.follows.save({ followerId: viewerId, followeeId: user.id });
@@ -53,10 +62,7 @@ export class ProfileService {
 
   async unfollow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
-    await atomically(async () => {
-      await this.follows.delete({ followerId: viewerId, followeeId: user.id });
-      for (const listener of this.unfollowListeners) await listener(viewerId, user.id);
-    });
+    await this.endFollow(viewerId, user.id);
     return this.toProfile(user, false);
   }
 
@@ -80,6 +86,13 @@ export class ProfileService {
   /** The id of a username, or undefined. */
   async idOf(username: string): Promise<string | undefined> {
     return (await this.users.byUsername(username))?.id;
+  }
+
+  private async endFollow(followerId: string, followeeId: string): Promise<void> {
+    await atomically(async () => {
+      await this.follows.delete({ followerId, followeeId });
+      for (const listener of this.unfollowListeners) await listener(followerId, followeeId);
+    });
   }
 
   private async isFollowing(followerId: string, followeeId: string): Promise<boolean> {

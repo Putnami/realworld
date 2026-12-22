@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticleRef, ArticleService } from '../articles';
+import type { BlockService } from '../blocks';
 import { conduitError } from '../identity';
 import { atomically } from '../lib/transaction';
 import type { Profile, ProfileService } from '../profiles';
@@ -37,6 +38,7 @@ export class CommentService {
   constructor(
     private readonly articles: ArticleService,
     private readonly profiles: ProfileService,
+    private readonly blocks: BlockService,
     private readonly comments: Repository<typeof CommentsTable>,
   ) {
     articles.onDelete((articleId) => this.dropArticle(articleId));
@@ -52,11 +54,17 @@ export class CommentService {
     this.deletedListeners.push(listener);
   }
 
-  /** The comments of an article, oldest first; 404 when the article is unknown. */
+  /** The comments of an article, oldest first, without those of the users the viewer blocks; 404 when the article is unknown. */
   async list(slug: string, viewerId?: string): Promise<Comment[]> {
     const article = await this.articles.ref(slug);
-    const rows = await this.comments.find({ articleId: article.id }, { orderBy: 'id ASC' });
-    return this.toComments(rows, viewerId);
+    const [rows, hidden] = await Promise.all([
+      this.comments.find({ articleId: article.id }, { orderBy: 'id ASC' }),
+      this.blocks.hiddenFrom(viewerId),
+    ]);
+    return this.toComments(
+      rows.filter((row) => !hidden.includes(row.authorId)),
+      viewerId,
+    );
   }
 
   /** The number of comments of each article that has some, by article id. */
@@ -68,8 +76,9 @@ export class CommentService {
     return new Map(rows.map((row) => [row.articleId, row.count]));
   }
 
+  /** Comments an article; 403 when its author blocks the user. */
   async add(authorId: string, slug: string, body: unknown): Promise<Comment> {
-    const article = await this.articles.ref(slug);
+    const article = await this.articles.openRef(slug, authorId);
     if (typeof body !== 'string' || body.trim() === '') throw conduitError(422, 'body', "can't be blank");
     const row = await atomically(async () => {
       const conn = await this.comments.conn();

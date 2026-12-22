@@ -43,13 +43,17 @@ export class BookmarkService {
     return this.bookmarks.exists({ userId, articleId: article.id });
   }
 
-  /** The user's bookmarked articles, newest bookmark first, as list items. */
-  async list(userId: string, query: { limit?: number; offset?: number }, viewerId?: string): Promise<ArticlePage> {
+  /** The user's bookmarked articles, newest bookmark first, without those of the authors the viewer blocks. */
+  async list(userId: string, query: { limit?: number; offset?: number }, viewerId = userId): Promise<ArticlePage> {
     const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
     const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
     const all = await this.bookmarks.find({ userId }, { orderBy: 'createdAt DESC' });
-    const page = all.slice(offset, offset + limit).map((row) => row.articleId);
-    return { articles: await this.articles.itemsByIds(page, viewerId ?? userId), articlesCount: all.length };
+    const visible = await this.articles.visibleIds(
+      all.map((row) => row.articleId),
+      viewerId,
+    );
+    const page = visible.slice(offset, offset + limit);
+    return { articles: await this.articles.itemsByIds(page, viewerId), articlesCount: visible.length };
   }
 
   private async dropArticle(articleId: string): Promise<void> {

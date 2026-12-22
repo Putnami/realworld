@@ -1,4 +1,5 @@
 import type { Repository } from '@putnami/database';
+import type { BlockService } from '../blocks';
 import { conduitError } from '../identity';
 import { atomically } from '../lib/transaction';
 import type { Profile, ProfileService } from '../profiles';
@@ -73,7 +74,7 @@ export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 /** Called with the user who favorites, or no longer favorites, an article. */
 export type FavoriteListener = (userId: string, article: ArticleRef) => Promise<void>;
 
-type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
+type Filter = { authorId?: { in?: string[]; notIn?: string[] }; id?: { in: string[] } };
 
 const DEFAULT_LIMIT = 20;
 
@@ -115,6 +116,7 @@ export class ArticleService {
 
   constructor(
     private readonly profiles: ProfileService,
+    private readonly blocks: BlockService,
     private readonly articles: Repository<typeof ArticlesTable>,
     private readonly tags: Repository<typeof ArticleTagsTable>,
     private readonly favorites: Repository<typeof FavoritesTable>,
@@ -135,6 +137,7 @@ export class ArticleService {
     this.unfavoriteListeners.push(listener);
   }
 
+  /** The articles that match the query, newest first, without those of the authors the viewer blocks. */
   async list(query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
     const filter: Filter = {};
     if (query.author !== undefined) {
@@ -158,17 +161,18 @@ export class ArticleService {
     return this.page(filter, query, viewerId);
   }
 
-  /** The articles that match every word, ignoring case. */
+  /** The articles that match every word, ignoring case, without those of the authors the viewer blocks. */
   async search(search: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
     const limit = bounded(search.limit, DEFAULT_LIMIT, 100);
     const offset = bounded(search.offset, 0, Number.MAX_SAFE_INTEGER);
+    const hidden = await this.blocks.hiddenFrom(viewerId);
     const conn = await this.articles.conn('read');
     const authorIds = search.authorMatches.map((match) => match.authorId);
     const authorWords = search.authorMatches.map((match) => match.word);
     // strpos() and not LIKE: `%`, `_` and `\` are ordinary characters of a word.
     // The collation makes lower() know every letter, also in a database of the C locale.
     const matching = () => conn`
-      NOT EXISTS (
+      a.author_id::text <> ALL(${hidden}::text[]) AND NOT EXISTS (
         SELECT 1 FROM unnest(${[...search.words]}::text[]) AS w (word)
         WHERE strpos(lower(a.title COLLATE "und-x-icu"), lower(w.word COLLATE "und-x-icu")) = 0
           AND strpos(lower(a.body COLLATE "und-x-icu"), lower(w.word COLLATE "und-x-icu")) = 0
@@ -198,7 +202,7 @@ export class ArticleService {
     return { articles: await this.itemsByIds(ids, viewerId), articlesCount: total?.count ?? 0 };
   }
 
-  /** The articles of the authors the viewer follows, newest first. */
+  /** The articles of the authors the viewer follows and does not block, newest first. */
   async feed(viewerId: string, query: Pick<ArticleQuery, 'limit' | 'offset'>): Promise<ArticlePage> {
     const followed = await this.profiles.followedIds(viewerId);
     if (followed.length === 0) return { articles: [], articlesCount: 0 };
@@ -259,8 +263,9 @@ export class ArticleService {
     });
   }
 
+  /** Favorites an article; 403 when its author blocks the user. */
   async favorite(userId: string, slug: string): Promise<Article> {
-    const row = await this.rowOf(slug);
+    const row = await this.openRef(slug, userId);
     if (!(await this.favorites.exists({ userId, articleId: row.id }))) {
       await atomically(async () => {
         await this.favorites.save({ userId, articleId: row.id });
@@ -294,6 +299,25 @@ export class ArticleService {
     return { id, slug, authorId };
   }
 
+  /** The id and author of an article a user reacts to; 404 when unknown, 403 when its author blocks the user. */
+  async openRef(slug: string, userId: string): Promise<ArticleRef> {
+    const article = await this.ref(slug);
+    if (await this.blocks.isBlocking(article.authorId, userId)) throw conduitError(403, 'article', 'forbidden');
+    return article;
+  }
+
+  /** Those of these article ids whose author the viewer does not block, in the order given. */
+  async visibleIds(ids: readonly string[], viewerId: string): Promise<string[]> {
+    const hidden = await this.blocks.hiddenFrom(viewerId);
+    if (hidden.length === 0 || ids.length === 0) return [...ids];
+    const conn = await this.articles.conn('read');
+    const rows = await conn<{ id: string }[]>`
+      SELECT id FROM articles WHERE id::text = ANY(${[...ids]}::text[]) AND author_id::text = ANY(${hidden}::text[])
+    `;
+    const left = new Set(rows.map((row) => row.id));
+    return ids.filter((id) => !left.has(id));
+  }
+
   /** The list items of these article ids, seen by a viewer, in the order given. */
   async itemsByIds(ids: readonly string[], viewerId?: string): Promise<ArticleListItem[]> {
     if (ids.length === 0) return [];
@@ -312,7 +336,9 @@ export class ArticleService {
     return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
   }
 
-  private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
+  private async page(wanted: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
+    const hidden = await this.blocks.hiddenFrom(viewerId);
+    const filter = hidden.length > 0 ? { ...wanted, authorId: { ...wanted.authorId, notIn: hidden } } : wanted;
     const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
     const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
     const rows = await this.articles.find(filter, { orderBy: 'createdAt DESC', limit, offset });
@@ -322,10 +348,12 @@ export class ArticleService {
   private async count(filter: Filter): Promise<number> {
     const conn = await this.articles.conn('read');
     const authors = filter.authorId?.in;
+    const hidden = filter.authorId?.notIn ?? [];
     const ids = filter.id?.in;
     const [row] = await conn<{ count: number }[]>`
       SELECT count(*)::int AS count FROM articles
       WHERE (${authors === undefined} OR author_id::text = ANY(${authors ?? []}::text[]))
+        AND author_id::text <> ALL(${hidden}::text[])
         AND (${ids === undefined} OR id::text = ANY(${ids ?? []}::text[]))
     `;
     return row?.count ?? 0;

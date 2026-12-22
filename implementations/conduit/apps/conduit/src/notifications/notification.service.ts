@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticleRef, ArticleService, ArticleTitle } from '../articles';
+import type { BlockService } from '../blocks';
 import type { CommentService } from '../comments';
 import { conduitError } from '../identity';
 import type { Profile, ProfileService } from '../profiles';
@@ -20,7 +21,7 @@ export interface Notification {
 
 export interface NotificationPage {
   notifications: Notification[];
-  /** All the user's notifications, whatever the page. */
+  /** All the notifications the user sees, whatever the page. */
   notificationsCount: number;
   unreadCount: number;
 }
@@ -33,12 +34,16 @@ function bounded(value: number | undefined, fallback: number, max: number): numb
   return Math.min(Math.floor(value), max);
 }
 
-/** Tells users who follows them, favorites their articles and comments on them. */
+/**
+ * Tells users who follows them, favorites their articles and comments on them. The notifications of a blocked user
+ * are kept, out of reach: they come back, read or not as they were, when the user is unblocked.
+ */
 export class NotificationService {
   constructor(
     private readonly articles: ArticleService,
     comments: CommentService,
     private readonly profiles: ProfileService,
+    private readonly blocks: BlockService,
     private readonly notifications: Repository<typeof NotificationsTable>,
   ) {
     profiles.onFollow((followerId, followeeId) => this.add('follow', followeeId, followerId));
@@ -54,14 +59,16 @@ export class NotificationService {
   async list(userId: string, query: { limit?: number; offset?: number }): Promise<NotificationPage> {
     const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
     const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
+    const hidden = await this.blocks.hiddenFrom(userId);
     const conn = await this.notifications.conn('read');
     const rows = await conn<NotificationRow[]>`
       SELECT id, user_id, actor_id, type, article_id, comment_id, read, created_at FROM notifications
-      WHERE user_id = ${userId} ORDER BY created_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}
+      WHERE user_id = ${userId} AND actor_id::text <> ALL(${hidden}::text[])
+      ORDER BY created_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}
     `;
     const [counts] = await conn<{ total: number; unread: number }[]>`
       SELECT count(*)::int AS total, (count(*) FILTER (WHERE NOT read))::int AS unread
-      FROM notifications WHERE user_id = ${userId}
+      FROM notifications WHERE user_id = ${userId} AND actor_id::text <> ALL(${hidden}::text[])
     `;
     return {
       notifications: await this.toNotifications(rows, userId),
@@ -71,19 +78,23 @@ export class NotificationService {
   }
 
   async unreadCount(userId: string): Promise<number> {
+    const hidden = await this.blocks.hiddenFrom(userId);
     const conn = await this.notifications.conn('read');
     const [row] = await conn<{ unread: number }[]>`
-      SELECT count(*)::int AS unread FROM notifications WHERE user_id = ${userId} AND NOT read
+      SELECT count(*)::int AS unread FROM notifications
+      WHERE user_id = ${userId} AND NOT read AND actor_id::text <> ALL(${hidden}::text[])
     `;
     return row?.unread ?? 0;
   }
 
-  /** Marks a notification as read, also when it already is; 404 when the user has no such notification. */
+  /** Marks a notification as read, also when it already is; 404 when the user sees no such notification. */
   async markRead(userId: string, id: string): Promise<Notification> {
+    const hidden = await this.blocks.hiddenFrom(userId);
     const conn = await this.notifications.conn();
     const rows = UUID.test(id)
       ? await conn<NotificationRow[]>`
-          UPDATE notifications SET read = true WHERE id = ${id} AND user_id = ${userId}
+          UPDATE notifications SET read = true
+          WHERE id = ${id} AND user_id = ${userId} AND actor_id::text <> ALL(${hidden}::text[])
           RETURNING id, user_id, actor_id, type, article_id, comment_id, read, created_at
         `
       : [];
@@ -92,9 +103,14 @@ export class NotificationService {
     return notification;
   }
 
+  /** Marks as read all the notifications the user sees. */
   async markAllRead(userId: string): Promise<void> {
+    const hidden = await this.blocks.hiddenFrom(userId);
     const conn = await this.notifications.conn();
-    await conn`UPDATE notifications SET read = true WHERE user_id = ${userId} AND NOT read`;
+    await conn`
+      UPDATE notifications SET read = true
+      WHERE user_id = ${userId} AND NOT read AND actor_id::text <> ALL(${hidden}::text[])
+    `;
   }
 
   /** Notifies a user once per event, and never of what they do themselves. */

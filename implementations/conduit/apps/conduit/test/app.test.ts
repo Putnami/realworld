@@ -99,6 +99,43 @@ describe('the API', () => {
     }
   });
 
+  it('blocks, lists the blocks and unblocks', async () => {
+    const register = async (prefix: string) => {
+      const name = `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+      const body = { user: { username: name, email: `${name}@example.com`, password: 'password123' } };
+      return { name, token: (await api('/users', { method: 'POST', body })).json.user.token as string };
+    };
+    const alice = await register('alice');
+    const bob = await register('bob');
+    const path = `/profiles/${bob.name}/block`;
+    const blocked = await api(path, { method: 'POST', token: alice.token });
+    expect(blocked).toEqual({
+      status: 200,
+      json: { block: { username: bob.name, createdAt: expect.any(String) } },
+    });
+    expect(await api(path, { method: 'POST', token: alice.token })).toEqual(blocked);
+    expect(await api('/user/blocks', { token: alice.token })).toEqual({
+      status: 200,
+      json: { blocks: [blocked.json.block], blocksCount: 1 },
+    });
+    expect(await api(`/profiles/${alice.name}/follow`, { method: 'POST', token: bob.token })).toEqual({
+      status: 403,
+      json: { errors: { profile: ['forbidden'] } },
+    });
+    expect(await api(`/profiles/${alice.name}/block`, { method: 'POST', token: alice.token })).toEqual({
+      status: 422,
+      json: { errors: { username: ["can't be yourself"] } },
+    });
+    for (let i = 0; i < 2; i++) {
+      expect(await api(path, { method: 'DELETE', token: alice.token })).toEqual({ status: 204, json: null });
+    }
+    for (const method of ['POST', 'DELETE']) {
+      expect((await api('/profiles/nobody-here/block', { method, token: alice.token })).status).toBe(404);
+      expect((await api(path, { method })).status).toBe(401);
+    }
+    expect((await api('/user/blocks')).status).toBe(401);
+  });
+
   it('answers the RealWorld error format for a malformed query', async () => {
     expect(await api('/articles?limit=abc')).toEqual({
       status: 400,
@@ -143,6 +180,12 @@ describe('the pages', () => {
     const response = await testApp.fetch('/editor', { redirect: 'manual' });
     expect(response.status).toBeGreaterThanOrEqual(300);
     expect(response.headers.get('location')).toBe('/login');
+  });
+
+  it('shows no block button to a signed-out visitor', async () => {
+    const html = await (await testApp.fetch('/profile/johndoe')).text();
+    expect(html).toContain('johndoe');
+    expect(html).not.toContain('block-button');
   });
 
   it('sends a signed-out visitor of the notifications to the login page', async () => {

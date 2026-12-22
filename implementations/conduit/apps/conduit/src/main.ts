@@ -14,6 +14,8 @@ import { provideRepository, repositoryToken, sql } from '@putnami/database';
 import { react } from '@putnami/web';
 import { ArticleService } from './articles';
 import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } from './articles/articles.tables';
+import { BlockService } from './blocks';
+import { BlocksTable, blocksMigrations } from './blocks/blocks.table';
 import { BookmarkService } from './bookmarks';
 import { BookmarksTable, bookmarksMigrations } from './bookmarks/bookmarks.table';
 import { CommentService } from './comments';
@@ -86,9 +88,12 @@ export const app = () =>
     .use(identityMigrations)
     .register(provideRepository(UsersTable))
     .provide(UserService, { deps: [repositoryToken(UsersTable)] })
+    .use(blocksMigrations)
+    .register(provideRepository(BlocksTable))
+    .provide(BlockService, { deps: [UserService, repositoryToken(BlocksTable)] })
     .use(profilesMigrations)
     .register(provideRepository(FollowsTable))
-    .provide(ProfileService, { deps: [UserService, repositoryToken(FollowsTable)] })
+    .provide(ProfileService, { deps: [UserService, BlockService, repositoryToken(FollowsTable)] })
     .use(articlesMigrations)
     .register(provideRepository(ArticlesTable))
     .register(provideRepository(ArticleTagsTable))
@@ -96,6 +101,7 @@ export const app = () =>
     .provide(ArticleService, {
       deps: [
         ProfileService,
+        BlockService,
         repositoryToken(ArticlesTable),
         repositoryToken(ArticleTagsTable),
         repositoryToken(FavoritesTable),
@@ -103,7 +109,7 @@ export const app = () =>
     })
     .use(commentsMigrations)
     .register(provideRepository(CommentsTable))
-    .provide(CommentService, { deps: [ArticleService, ProfileService, repositoryToken(CommentsTable)] })
+    .provide(CommentService, { deps: [ArticleService, ProfileService, BlockService, repositoryToken(CommentsTable)] })
     .use(bookmarksMigrations)
     .register(provideRepository(BookmarksTable))
     .provide(BookmarkService, { deps: [ArticleService, repositoryToken(BookmarksTable)] })
@@ -111,7 +117,7 @@ export const app = () =>
     .use(notificationsMigrations)
     .register(provideRepository(NotificationsTable))
     .provide(NotificationService, {
-      deps: [ArticleService, CommentService, ProfileService, repositoryToken(NotificationsTable)],
+      deps: [ArticleService, CommentService, ProfileService, BlockService, repositoryToken(NotificationsTable)],
     })
     .use(api({ prefix: '/api' }))
     .use(staticFiles())

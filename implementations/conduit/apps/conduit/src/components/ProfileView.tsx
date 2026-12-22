@@ -1,11 +1,14 @@
-import { Link } from '@putnami/web';
-import { avatar } from '../lib/view';
+import { Link, useActionData } from '@putnami/web';
+import { avatar, type FormFailure } from '../lib/view';
 import type { ProfilePageData } from '../web/profile';
 import { ArticleList } from './ArticleList';
-import { FollowButton } from './buttons';
+import { BlockButton, FollowButton } from './buttons';
+import { ErrorList } from './ErrorList';
 
 export function ProfileView({ data }: { data: ProfilePageData }) {
   const { profile } = data;
+  const result = useActionData<unknown, FormFailure>();
+  const failed = result && !result.ok ? result : undefined;
   if (!profile) {
     return (
       <div className='profile-page'>
@@ -35,7 +38,10 @@ export function ProfileView({ data }: { data: ProfilePageData }) {
                   &nbsp; Edit Profile Settings
                 </Link>
               ) : data.signedIn ? (
-                <FollowButton profile={profile} />
+                <>
+                  <FollowButton profile={profile} />
+                  <BlockButton username={profile.username} blocked={data.blocked} />
+                </>
               ) : null}
             </div>
           </div>
@@ -44,6 +50,7 @@ export function ProfileView({ data }: { data: ProfilePageData }) {
       <div className='container'>
         <div className='row'>
           <div className='col-xs-12 col-md-10 offset-md-1'>
+            <ErrorList errors={failed?.errors} />
             <div className='articles-toggle'>
               <ul className='nav nav-pills outline-active'>
                 <li className='nav-item'>
