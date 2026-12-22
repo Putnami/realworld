@@ -214,7 +214,8 @@ Limits:
 
 ### 2026-12-22, while T4 was running, before any T4 figure
 
-- **T3.** The one failing assertion the rule allows went back to the runner of `modules` (an unstable unit test). Its
+- **T3.** The one failing assertion the rule allows went back to the runner of `modules`: a unit test that fails at
+  random, because the base code does not order articles of the same millisecond. Its
   T4 starts from the fixed commit, a little after the other two. The first result of T3 stays a failure in the data,
   and the added cost is recorded apart.
 - **What the wall time of `--impacted` measures.** In T3, `projects` passed the mark written above, a third less wall
