@@ -26,13 +26,13 @@ Run started 2026-12-22 14:04:56 UTC. One entry per friction, written when it hap
 - Workaround: signed-out buttons are `<button>`s in a `GET /login` form.
 - Suggested fix (spec): state in `SELECTORS.md` that the page holds exactly one `a[href="/login"]` when signed out, or scope the locator to `.navbar`.
 
-## F4: The icon font from the CDN does not load in the test browser, so clickable `<i>` icons have no size
-- When: 14:26 UTC (turn ~60)
-- Category: environment
-- What happened: the suite clicks `.tag-list .tag-pill i` and `span.mod-options i.ion-trash-a`. The template loads Ionicons from cdnjs, which the sandboxed Chromium does not reach; the empty `<i>` has zero size and `locator.click` times out ("element is not visible").
-- Cost: 1 E2E run, about 2 minutes.
-- Workaround: a small `public/app.css` that gives those icons a minimum size.
-- Suggested fix: none for the framework; the spec could note that tests click icon elements.
+## F4: The default page CSP blocks the theme's CDN stylesheets; the warning was only in the serve log
+- When: 14:26 UTC (turn ~60); cause found at 14:41 (turn ~120)
+- Category: convention
+- What happened: the suite clicks `.tag-list .tag-pill i` and `span.mod-options i.ion-trash-a`, and `locator.click` timed out ("element is not visible"): the empty `<i>` icons had no size because the Ionicons stylesheet never loaded. I first put it down to the sandbox's network. The cause was the default `Content-Security-Policy` of the pages (`style-src 'self' 'unsafe-inline'; img-src 'self' data:`), which refuses the template's cdnjs and Google Fonts stylesheets, and avatars at external URLs. `putnami serve` had said so, once per route, in its log ("the page's Content-Security-Policy refuses https://cdnjs.cloudflare.com to its link ... add https://cdnjs.cloudflare.com to style-src in react({ securityHeaders: { contentSecurityPolicy } })"), but the serve ran in the background and I read its log only for the ready line. The browser blocks silently, and a production server checks nothing.
+- Cost: 1 E2E run and a workaround (about 4 minutes), then 3 turns to find the cause while writing the comparison.
+- Workaround: first `public/app.css` (a minimum size for the clickable icons, kept); then `react({ securityHeaders: { contentSecurityPolicy } })` with the theme's CDNs in `style-src` and `font-src` and `https:` in `img-src`, as `web/doc/configuration.md` shows.
+- Suggested fix: the warning is precise; show it where it is seen, such as on stderr of `putnami build` for the head links it can read statically, or in the dev error overlay of the page. The same default was logged by the three earlier canary runs.
 
 ## F5: An enhanced `<Form>` keeps its textarea's text after the action redirects back to the same page
 - When: 14:26 UTC (turn ~60)

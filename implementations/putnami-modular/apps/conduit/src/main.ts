@@ -35,6 +35,20 @@ const onError = (error: unknown, ctx: { req: { url: string } }) => {
 
 const secret = jwtSecret();
 
+/** The default policy, widened to the theme's icon and font stylesheets and to avatars at any HTTPS URL. */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+  "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 export const app = () =>
   application()
     .use(logger())
@@ -54,4 +68,4 @@ export const app = () =>
     .use(new DemoSeed())
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
-    .use(react());
+    .use(react({ securityHeaders: { contentSecurityPolicy } }));
