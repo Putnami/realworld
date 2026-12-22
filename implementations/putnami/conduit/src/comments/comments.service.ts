@@ -18,7 +18,8 @@ export class CommentService {
     const articleId = await this.articles.idOf(slug);
     const id = await this.comments.insert(articleId, authorId, body);
     const [comment] = await this.comments.ofArticle(articleId, authorId, id);
-    return comment!;
+    if (!comment) throw notFound('comment');
+    return comment;
   }
 
   async remove(slug: string, userId: string, id: number): Promise<void> {

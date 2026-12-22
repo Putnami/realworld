@@ -4,6 +4,9 @@ import { ErrorList } from '../../../components/ErrorList';
 import { avatarOf, formatDate } from '../../../lib/avatar';
 import type { Article, Comment } from '../../../lib/types';
 
+/** Keeps an icon clickable when its icon font has not loaded. */
+const ICON = { display: 'inline-block', minWidth: '1em', minHeight: '1em' } as const;
+
 interface ArticleData {
   article: Article;
   bodyHtml: string;
@@ -11,7 +14,12 @@ interface ArticleData {
   viewer: { username: string; image: string | null } | null;
 }
 
-function IntentButton({ intent, className, children, extra }: {
+function IntentButton({
+  intent,
+  className,
+  children,
+  extra,
+}: {
   intent: string;
   className: string;
   children: React.ReactNode;
@@ -95,6 +103,7 @@ export default page().render(function ArticlePage() {
       <div className='container page'>
         <div className='row article-content'>
           <div className='col-md-12'>
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: the loader renders the Markdown with raw HTML escaped (src/lib/markdown.ts) */}
             <div dangerouslySetInnerHTML={{ __html: data.bodyHtml }} />
             <ul className='tag-list'>
               {article.tagList.map((tag) => (
@@ -117,7 +126,13 @@ export default page().render(function ArticlePage() {
                 <Form method='post' className='card comment-form'>
                   <CsrfInput />
                   <div className='card-block'>
-                    <textarea className='form-control' name='body' placeholder='Write a comment...' rows={3} />
+                    <textarea
+                      key={comments.length}
+                      className='form-control'
+                      name='body'
+                      placeholder='Write a comment...'
+                      rows={3}
+                    />
                   </div>
                   <div className='card-footer'>
                     <img src={avatarOf(viewer.image)} className='comment-author-img' alt={viewer.username} />
@@ -129,7 +144,8 @@ export default page().render(function ArticlePage() {
               </>
             ) : (
               <p>
-                <Link to='/login'>Sign in</Link> or <Link to='/register'>sign up</Link> to add comments on this article.
+                <Link to={`/login?from=/article/${article.slug}`}>Sign in</Link> or{' '}
+                <Link to={`/register?from=/article/${article.slug}`}>sign up</Link> to add comments on this article.
               </p>
             )}
             {comments.map((comment) => (
@@ -139,7 +155,11 @@ export default page().render(function ArticlePage() {
                 </div>
                 <div className='card-footer'>
                   <Link to={`/profile/${comment.author.username}`} className='comment-author'>
-                    <img src={avatarOf(comment.author.image)} className='comment-author-img' alt={comment.author.username} />
+                    <img
+                      src={avatarOf(comment.author.image)}
+                      className='comment-author-img'
+                      alt={comment.author.username}
+                    />
                   </Link>
                   &nbsp;
                   <Link to={`/profile/${comment.author.username}`} className='comment-author'>
@@ -158,7 +178,7 @@ export default page().render(function ArticlePage() {
                           style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}
                           aria-label='Delete comment'
                         >
-                          <i className='ion-trash-a' />
+                          <i className='ion-trash-a' style={ICON} />
                         </button>
                       </Form>
                     </span>

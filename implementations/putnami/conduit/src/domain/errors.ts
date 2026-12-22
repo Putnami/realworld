@@ -4,7 +4,11 @@ export class ConduitError extends Error {
     readonly status: number,
     readonly errors: Record<string, string[]>,
   ) {
-    super(Object.entries(errors).map(([field, messages]) => `${field} ${messages.join(', ')}`).join('; '));
+    super(
+      Object.entries(errors)
+        .map(([field, messages]) => `${field} ${messages.join(', ')}`)
+        .join('; '),
+    );
   }
 }
 

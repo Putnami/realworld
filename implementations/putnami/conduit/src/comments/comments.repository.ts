@@ -48,6 +48,8 @@ export class CommentRepository extends Repository<typeof CommentsTable> {
   async insert(articleId: string, authorId: string, body: string): Promise<number> {
     const rows = await this.sql<{ id: number }[]>`
       INSERT INTO comments (article_id, author_id, body) VALUES (${articleId}, ${authorId}, ${body}) RETURNING id`;
-    return rows[0]!.id;
+    const row = rows[0];
+    if (!row) throw new Error('INSERT ... RETURNING id returned no row');
+    return row.id;
   }
 }

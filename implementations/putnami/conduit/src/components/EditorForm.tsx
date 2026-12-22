@@ -10,7 +10,13 @@ export interface EditorValues {
 }
 
 /** The article editor: Enter in the tag input adds a tag, which the hidden `tags` field carries as JSON. */
-export function EditorForm({ values, errors }: { values: EditorValues; errors?: Record<string, string[]> | undefined }) {
+export function EditorForm({
+  values,
+  errors,
+}: {
+  values: EditorValues;
+  errors?: Record<string, string[]> | undefined;
+}) {
   const [tags, setTags] = useState<string[]>(values.tagList);
   const [draft, setDraft] = useState('');
   const addTag = () => {
@@ -73,7 +79,18 @@ export function EditorForm({ values, errors }: { values: EditorValues; errors?: 
                   <div className='tag-list'>
                     {tags.map((tag) => (
                       <span key={tag} className='tag-default tag-pill'>
-                        <i className='ion-close-round' onClick={() => setTags(tags.filter((t) => t !== tag))} /> {tag}
+                        <button
+                          type='button'
+                          aria-label={`Remove ${tag}`}
+                          style={{ border: 0, background: 'none', padding: 0, color: 'inherit', cursor: 'pointer' }}
+                          onClick={() => setTags(tags.filter((t) => t !== tag))}
+                        >
+                          <i
+                            className='ion-close-round'
+                            style={{ display: 'inline-block', minWidth: '1em', minHeight: '1em' }}
+                          />
+                        </button>{' '}
+                        {tag}
                       </span>
                     ))}
                   </div>

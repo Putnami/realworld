@@ -22,6 +22,8 @@ export async function loadHome(
     },
     viewer?.id,
   );
-  const user = viewer ? { username: viewer.username, email: viewer.email, bio: viewer.bio ?? null, image: viewer.image ?? null } : null;
+  const user = viewer
+    ? { username: viewer.username, email: viewer.email, bio: viewer.bio ?? null, image: viewer.image ?? null }
+    : null;
   return { ...list, tags: await articles.tags(), feed, tag: options.tag, page, user };
 }

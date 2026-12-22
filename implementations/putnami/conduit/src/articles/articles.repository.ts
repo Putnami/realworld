@@ -59,7 +59,10 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
   }
 
   /** One page of articles, newest first, with the total count of the filter. */
-  async list(filter: ArticleFilter, viewerId: string | undefined): Promise<{ articles: Article[]; articlesCount: number }> {
+  async list(
+    filter: ArticleFilter,
+    viewerId: string | undefined,
+  ): Promise<{ articles: Article[]; articlesCount: number }> {
     const tag = filter.tag ?? null;
     const author = filter.author ?? null;
     const favorited = filter.favorited ?? null;
@@ -99,7 +102,10 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
   }
 
   /** One article with its body, as the viewer sees it. */
-  async bySlug(slug: string, viewerId: string | undefined): Promise<(Article & { id: string; authorId: string }) | undefined> {
+  async bySlug(
+    slug: string,
+    viewerId: string | undefined,
+  ): Promise<(Article & { id: string; authorId: string }) | undefined> {
     const viewer = viewerId ?? null;
     const rows = await this.sql<(ArticleQueryRow & { authorId: string })[]>`
       SELECT a.id, a.slug, a.title, a.description, a.body, a.created_at, a.updated_at, a.author_id,
@@ -127,7 +133,8 @@ export class ArticleRepository extends Repository<typeof ArticlesTable> {
 
   async favorite(userId: string, articleId: string, favorite: boolean): Promise<void> {
     if (favorite) {
-      await this.sql`INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${articleId}) ON CONFLICT DO NOTHING`;
+      await this
+        .sql`INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${articleId}) ON CONFLICT DO NOTHING`;
     } else {
       await this.sql`DELETE FROM favorites WHERE user_id = ${userId} AND article_id = ${articleId}`;
     }

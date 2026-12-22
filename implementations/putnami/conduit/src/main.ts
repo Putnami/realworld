@@ -32,7 +32,10 @@ const onError = (error: unknown) => {
   if (error instanceof BadRequestException) {
     const body = error.getResponse() as { errors?: { field: string; message: string }[]; message?: string };
     const errors: Record<string, string[]> = {};
-    for (const e of body?.errors ?? []) (errors[e.field.replace(/^(body|query|params)\./, '')] ??= []).push(e.message);
+    for (const e of body?.errors ?? []) {
+      const field = e.field.replace(/^(body|query|params)\./, '');
+      errors[field] = [...(errors[field] ?? []), e.message];
+    }
     if (Object.keys(errors).length === 0) errors['body'] = [body?.message ?? 'is invalid'];
     return json({ errors }, { status: 422 });
   }

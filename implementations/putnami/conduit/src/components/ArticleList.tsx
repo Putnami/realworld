@@ -59,16 +59,18 @@ export function ArticleList({
   page,
   pageHref,
   back,
+  emptyMessage,
 }: {
   articles: Article[];
   articlesCount: number;
   page: number;
   pageHref: (page: number) => string;
   back: string;
+  emptyMessage?: React.ReactNode;
 }) {
   const pages = Math.ceil(articlesCount / PAGE_SIZE);
   if (articles.length === 0) {
-    return <div className='article-preview empty-feed-message'>No articles are here... yet.</div>;
+    return <div className='article-preview empty-feed-message'>{emptyMessage ?? 'No articles are here... yet.'}</div>;
   }
   return (
     <>

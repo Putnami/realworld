@@ -60,6 +60,13 @@ export function HomeView({ data }: { data: HomeData }) {
               page={data.page}
               pageHref={pageHref}
               back={pageHref(data.page)}
+              emptyMessage={
+                data.feed === 'following' ? (
+                  <>
+                    Your feed is empty. Follow some authors, or browse the <Link to='/'>Global Feed</Link>.
+                  </>
+                ) : undefined
+              }
             />
           </div>
           <div className='col-md-3'>

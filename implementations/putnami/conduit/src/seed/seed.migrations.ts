@@ -50,7 +50,7 @@ const seedSql = [
         `INSERT INTO article_tags (article_id, tag, position) VALUES (${q(a.id)}, ${q(tag)}, ${position}) ON CONFLICT DO NOTHING;`,
     ),
   ]),
-  `INSERT INTO comments (article_id, author_id, body) VALUES (${q(articles[2]!.id)}, ${q(JOHNDOE)}, 'Thanks for reading!');`,
+  `INSERT INTO comments (article_id, author_id, body) VALUES (${q('00000000-0000-4000-8000-000000000103')}, ${q(JOHNDOE)}, 'Thanks for reading!');`,
 ].join('\n');
 
 export const seedMigrations = {

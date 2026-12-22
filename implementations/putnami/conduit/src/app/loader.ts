@@ -1,4 +1,4 @@
-import { Int, Optional } from '@putnami/application';
+import { Int, Optional, redirect } from '@putnami/application';
 import { loader } from '@putnami/web';
 import { ArticleService } from '../articles/articles.service';
 import { viewerOf } from '../auth/viewer';
@@ -10,5 +10,6 @@ export default loader()
   .inject({ articles: ArticleService, users: UserService })
   .handle(async ({ articles, users }, ctx) => {
     const query = ctx.queryParams();
+    if (query.feed === 'following' && !viewerOf(ctx)) return redirect('/login', 303);
     return loadHome(articles, users, viewerOf(ctx), { feed: query.feed, page: query.page });
   });
