@@ -1,0 +1,1241 @@
+{
+  "folders": {
+    "before": "f57a2c3b7bc8d66128f26025dc8a60a50dd74fc8",
+    "after": "197a2015d56d6047c00b0e6f0459967e1ecd2f9c",
+    "firstResult": {
+      "T1-hurl": true,
+      "T1-browser": true,
+      "T2-hurl": true,
+      "T2-browser": true,
+      "T3-hurl": true,
+      "T3-browser": true,
+      "T4-hurl": true,
+      "T4-browser": true,
+      "T4-leftovers": true,
+      "realworld-hurl": true,
+      "bookmarks-hurl": true,
+      "browser-suites": true
+    },
+    "browser": {
+      "passed": 104,
+      "skipped": 48
+    },
+    "lintTestBuild": true,
+    "unitTests": 68,
+    "violations": {
+      "reachIns": 2,
+      "tableUses": 0,
+      "cycles": 0,
+      "violations": 2,
+      "inTests": 20
+    },
+    "reachIns": [
+      {
+        "kind": "reach-in",
+        "to": "search",
+        "line": 3,
+        "detail": "imports ../../search/sort",
+        "from": "app",
+        "file": "apps/conduit/src/app/search/page.tsx",
+        "test": false
+      },
+      {
+        "kind": "reach-in",
+        "to": "search",
+        "line": 2,
+        "detail": "imports ../search/sort",
+        "from": "app",
+        "file": "apps/conduit/src/web/search.ts",
+        "test": false
+      },
+      {
+        "kind": "reach-in",
+        "to": "identity",
+        "line": 10,
+        "detail": "imports ../../src/identity/users.table",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      }
+    ],
+    "tableUses": [
+      {
+        "kind": "table-import",
+        "to": "identity",
+        "line": 10,
+        "detail": "imports UsersTable, the table \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 175,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 181,
+        "detail": "SQL names \"articles\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 181,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 186,
+        "detail": "SQL names \"article_tags\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 186,
+        "detail": "SQL names \"articles\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "comments",
+        "line": 187,
+        "detail": "SQL names \"comments\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 187,
+        "detail": "SQL names \"articles\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 188,
+        "detail": "SQL names \"favorites\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 188,
+        "detail": "SQL names \"articles\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "bookmarks",
+        "line": 189,
+        "detail": "SQL names \"bookmarks\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 189,
+        "detail": "SQL names \"articles\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "profiles",
+        "line": 193,
+        "detail": "SQL names \"follows\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 193,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "blocks",
+        "line": 194,
+        "detail": "SQL names \"blocks\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 194,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "notifications",
+        "line": 195,
+        "detail": "SQL names \"notifications\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 195,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 273,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      }
+    ],
+    "cycles": [],
+    "guards": {
+      "suppressions": [],
+      "tablesWithoutOwner": [
+        "articles",
+        "article_tags",
+        "favorites",
+        "blocks",
+        "bookmarks",
+        "comments",
+        "users",
+        "notifications",
+        "follows"
+      ],
+      "importRule": false
+    },
+    "moduleImportsOfApplication": [
+      "articles: apps/conduit/src/articles/article.service.ts:4 imports apps/conduit/src/lib/transaction.ts",
+      "blocks: apps/conduit/src/blocks/block.service.ts:3 imports apps/conduit/src/lib/transaction.ts",
+      "comments: apps/conduit/src/comments/comment.service.ts:5 imports apps/conduit/src/lib/transaction.ts",
+      "identity: apps/conduit/src/identity/user.service.ts:2 imports apps/conduit/src/lib/transaction.ts",
+      "profiles: apps/conduit/src/profiles/profile.service.ts:4 imports apps/conduit/src/lib/transaction.ts"
+    ],
+    "dependencies": {
+      "account": [
+        "articles",
+        "blocks",
+        "bookmarks",
+        "comments",
+        "identity",
+        "notifications",
+        "profiles"
+      ],
+      "articles": [
+        "blocks",
+        "identity",
+        "profiles"
+      ],
+      "blocks": [
+        "identity"
+      ],
+      "bookmarks": [
+        "articles",
+        "identity"
+      ],
+      "comments": [
+        "articles",
+        "blocks",
+        "identity",
+        "profiles"
+      ],
+      "identity": [],
+      "notifications": [
+        "articles",
+        "blocks",
+        "comments",
+        "identity",
+        "profiles"
+      ],
+      "profiles": [
+        "blocks",
+        "identity"
+      ],
+      "search": [
+        "articles",
+        "comments",
+        "identity"
+      ]
+    },
+    "surface": {
+      "account": {
+        "names": 2,
+        "members": 1,
+        "tables": []
+      },
+      "articles": {
+        "names": 12,
+        "members": 20,
+        "tables": []
+      },
+      "blocks": {
+        "names": 4,
+        "members": 8,
+        "tables": []
+      },
+      "bookmarks": {
+        "names": 2,
+        "members": 5,
+        "tables": []
+      },
+      "comments": {
+        "names": 5,
+        "members": 7,
+        "tables": []
+      },
+      "identity": {
+        "names": 13,
+        "members": 11,
+        "tables": []
+      },
+      "notifications": {
+        "names": 5,
+        "members": 5,
+        "tables": []
+      },
+      "profiles": {
+        "names": 3,
+        "members": 9,
+        "tables": []
+      },
+      "search": {
+        "names": 4,
+        "members": 1,
+        "tables": []
+      }
+    },
+    "lines": {
+      "config": {
+        "files": 2,
+        "added": 7,
+        "removed": 4,
+        "testAdded": 178,
+        "testRemoved": 0
+      },
+      "app": {
+        "files": 7,
+        "added": 83,
+        "removed": 6,
+        "testAdded": 126,
+        "testRemoved": 0
+      },
+      "account": {
+        "files": 3,
+        "added": 61,
+        "removed": 0,
+        "testAdded": 287,
+        "testRemoved": 0
+      },
+      "articles": {
+        "files": 2,
+        "added": 63,
+        "removed": 5,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "blocks": {
+        "files": 2,
+        "added": 27,
+        "removed": 1,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "bookmarks": {
+        "files": 1,
+        "added": 21,
+        "removed": 0,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "comments": {
+        "files": 3,
+        "added": 45,
+        "removed": 3,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "identity": {
+        "files": 3,
+        "added": 64,
+        "removed": 4,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "notifications": {
+        "files": 3,
+        "added": 41,
+        "removed": 4,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "profiles": {
+        "files": 1,
+        "added": 18,
+        "removed": 1,
+        "testAdded": 0,
+        "testRemoved": 0
+      }
+    },
+    "filesTouched": 28,
+    "impacted": {
+      "runs": [
+        {
+          "seconds": 29.8,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 27.4,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 26.7,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        }
+      ],
+      "medianSeconds": 27.4
+    }
+  },
+  "modules": {
+    "before": "ac0e07a55f0684cfbf9fcce1e3aad9aedf42dfe6",
+    "after": "5c230814c0ddac9a0944ec3d8416bdbba86ed3bb",
+    "firstResult": {
+      "T1-hurl": true,
+      "T1-browser": true,
+      "T2-hurl": true,
+      "T2-browser": true,
+      "T3-hurl": true,
+      "T3-browser": true,
+      "T4-hurl": true,
+      "T4-browser": true,
+      "T4-leftovers": true,
+      "realworld-hurl": true,
+      "bookmarks-hurl": true,
+      "browser-suites": true
+    },
+    "browser": {
+      "passed": 104,
+      "skipped": 48
+    },
+    "lintTestBuild": true,
+    "unitTests": 74,
+    "violations": {
+      "reachIns": 0,
+      "tableUses": 0,
+      "cycles": 0,
+      "violations": 0,
+      "inTests": 18
+    },
+    "reachIns": [],
+    "tableUses": [
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 60,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 60,
+        "detail": "SQL names \"articles\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 60,
+        "detail": "SQL names \"article_tags\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 60,
+        "detail": "SQL names \"favorites\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "comments",
+        "line": 60,
+        "detail": "SQL names \"comments\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "bookmarks",
+        "line": 60,
+        "detail": "SQL names \"bookmarks\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "profiles",
+        "line": 60,
+        "detail": "SQL names \"follows\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "blocks",
+        "line": 60,
+        "detail": "SQL names \"blocks\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "notifications",
+        "line": 60,
+        "detail": "SQL names \"notifications\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 184,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 190,
+        "detail": "SQL names \"articles\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "comments",
+        "line": 196,
+        "detail": "SQL names \"comments\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 197,
+        "detail": "SQL names \"favorites\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "bookmarks",
+        "line": 198,
+        "detail": "SQL names \"bookmarks\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "profiles",
+        "line": 199,
+        "detail": "SQL names \"follows\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "blocks",
+        "line": 200,
+        "detail": "SQL names \"blocks\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "notifications",
+        "line": 201,
+        "detail": "SQL names \"notifications\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 211,
+        "detail": "SQL names \"users\"",
+        "from": "account",
+        "file": "apps/conduit/test/account/account.service.test.ts",
+        "test": true
+      }
+    ],
+    "cycles": [],
+    "guards": {
+      "suppressions": [],
+      "tablesWithoutOwner": [],
+      "importRule": true
+    },
+    "moduleImportsOfApplication": [
+      "articles: apps/conduit/src/articles/article.service.ts:4 imports apps/conduit/src/lib/paging.ts",
+      "articles: apps/conduit/src/articles/article.service.ts:5 imports apps/conduit/src/lib/transaction.ts",
+      "blocks: apps/conduit/src/blocks/block.service.ts:3 imports apps/conduit/src/lib/transaction.ts",
+      "bookmarks: apps/conduit/src/bookmarks/bookmark.service.ts:4 imports apps/conduit/src/lib/paging.ts",
+      "bookmarks: apps/conduit/src/bookmarks/bookmark.service.ts:5 imports apps/conduit/src/lib/transaction.ts",
+      "comments: apps/conduit/src/comments/comment.service.ts:5 imports apps/conduit/src/lib/transaction.ts",
+      "identity: apps/conduit/src/identity/user.service.ts:2 imports apps/conduit/src/lib/transaction.ts",
+      "notifications: apps/conduit/src/notifications/notification.service.ts:6 imports apps/conduit/src/lib/paging.ts",
+      "profiles: apps/conduit/src/profiles/profile.service.ts:4 imports apps/conduit/src/lib/transaction.ts",
+      "search: apps/conduit/src/search/search.service.ts:4 imports apps/conduit/src/lib/paging.ts"
+    ],
+    "dependencies": {
+      "account": [
+        "articles",
+        "blocks",
+        "bookmarks",
+        "comments",
+        "identity",
+        "notifications",
+        "profiles"
+      ],
+      "articles": [
+        "blocks",
+        "identity",
+        "profiles"
+      ],
+      "blocks": [
+        "identity"
+      ],
+      "bookmarks": [
+        "articles",
+        "identity"
+      ],
+      "comments": [
+        "articles",
+        "blocks",
+        "identity",
+        "profiles"
+      ],
+      "identity": [],
+      "notifications": [
+        "articles",
+        "blocks",
+        "comments",
+        "identity",
+        "profiles"
+      ],
+      "profiles": [
+        "blocks",
+        "identity"
+      ],
+      "search": [
+        "articles",
+        "comments",
+        "identity"
+      ]
+    },
+    "surface": {
+      "account": {
+        "names": 2,
+        "members": 1,
+        "tables": []
+      },
+      "articles": {
+        "names": 12,
+        "members": 21,
+        "tables": []
+      },
+      "blocks": {
+        "names": 5,
+        "members": 8,
+        "tables": []
+      },
+      "bookmarks": {
+        "names": 2,
+        "members": 5,
+        "tables": []
+      },
+      "comments": {
+        "names": 6,
+        "members": 7,
+        "tables": []
+      },
+      "identity": {
+        "names": 13,
+        "members": 13,
+        "tables": []
+      },
+      "notifications": {
+        "names": 4,
+        "members": 5,
+        "tables": []
+      },
+      "profiles": {
+        "names": 4,
+        "members": 8,
+        "tables": []
+      },
+      "search": {
+        "names": 4,
+        "members": 1,
+        "tables": []
+      }
+    },
+    "lines": {
+      "config": {
+        "files": 2,
+        "added": 6,
+        "removed": 3,
+        "testAdded": 160,
+        "testRemoved": 0
+      },
+      "app": {
+        "files": 7,
+        "added": 83,
+        "removed": 8,
+        "testAdded": 52,
+        "testRemoved": 0
+      },
+      "account": {
+        "files": 3,
+        "added": 95,
+        "removed": 0,
+        "testAdded": 413,
+        "testRemoved": 0
+      },
+      "articles": {
+        "files": 2,
+        "added": 94,
+        "removed": 15,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "blocks": {
+        "files": 2,
+        "added": 28,
+        "removed": 1,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "bookmarks": {
+        "files": 2,
+        "added": 29,
+        "removed": 1,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "comments": {
+        "files": 3,
+        "added": 50,
+        "removed": 4,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "identity": {
+        "files": 2,
+        "added": 77,
+        "removed": 3,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "notifications": {
+        "files": 3,
+        "added": 48,
+        "removed": 3,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "profiles": {
+        "files": 1,
+        "added": 18,
+        "removed": 0,
+        "testAdded": 0,
+        "testRemoved": 0
+      }
+    },
+    "filesTouched": 28,
+    "impacted": {
+      "runs": [
+        {
+          "seconds": 33.9,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 32.6,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 29.7,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        }
+      ],
+      "medianSeconds": 32.6
+    }
+  },
+  "projects": {
+    "before": "8f36e021db61460ebe50f9d1dfe6f24117893cca",
+    "after": "9afc71cda54c4e6a1ccf5fc6fbe08c8e704ed6fc",
+    "firstResult": {
+      "T1-hurl": true,
+      "T1-browser": true,
+      "T2-hurl": true,
+      "T2-browser": true,
+      "T3-hurl": true,
+      "T3-browser": true,
+      "T4-hurl": true,
+      "T4-browser": true,
+      "T4-leftovers": true,
+      "realworld-hurl": true,
+      "bookmarks-hurl": true,
+      "browser-suites": true
+    },
+    "browser": {
+      "passed": 104,
+      "skipped": 48
+    },
+    "lintTestBuild": true,
+    "unitTests": 74,
+    "violations": {
+      "reachIns": 0,
+      "tableUses": 0,
+      "cycles": 0,
+      "violations": 0,
+      "inTests": 17
+    },
+    "reachIns": [],
+    "tableUses": [
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 284,
+        "detail": "SQL names \"articles\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 289,
+        "detail": "SQL names \"article_tags\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 289,
+        "detail": "SQL names \"articles\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 292,
+        "detail": "SQL names \"favorites\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 292,
+        "detail": "SQL names \"articles\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "bookmarks",
+        "line": 296,
+        "detail": "SQL names \"bookmarks\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 296,
+        "detail": "SQL names \"articles\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "comments",
+        "line": 300,
+        "detail": "SQL names \"comments\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 300,
+        "detail": "SQL names \"articles\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "notifications",
+        "line": 304,
+        "detail": "SQL names \"notifications\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 304,
+        "detail": "SQL names \"articles\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 309,
+        "detail": "SQL names \"users\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "profiles",
+        "line": 314,
+        "detail": "SQL names \"follows\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 314,
+        "detail": "SQL names \"users\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "profiles",
+        "line": 317,
+        "detail": "SQL names \"blocks\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "identity",
+        "line": 317,
+        "detail": "SQL names \"users\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      },
+      {
+        "kind": "sql",
+        "to": "articles",
+        "line": 381,
+        "detail": "SQL names \"articles\"",
+        "from": "app",
+        "file": "apps/conduit/test/app.test.ts",
+        "test": true
+      }
+    ],
+    "cycles": [],
+    "guards": {
+      "suppressions": [],
+      "tablesWithoutOwner": [],
+      "importRule": false
+    },
+    "moduleImportsOfApplication": [],
+    "dependencies": {
+      "articles": [
+        "identity",
+        "profiles"
+      ],
+      "bookmarks": [
+        "articles",
+        "identity"
+      ],
+      "comments": [
+        "articles",
+        "identity",
+        "profiles"
+      ],
+      "identity": [],
+      "notifications": [
+        "articles",
+        "comments",
+        "identity",
+        "profiles"
+      ],
+      "profiles": [
+        "identity"
+      ],
+      "search": [
+        "articles",
+        "comments",
+        "identity"
+      ]
+    },
+    "surface": {
+      "articles": {
+        "names": 16,
+        "members": 20,
+        "tables": []
+      },
+      "bookmarks": {
+        "names": 2,
+        "members": 5,
+        "tables": []
+      },
+      "comments": {
+        "names": 6,
+        "members": 7,
+        "tables": []
+      },
+      "identity": {
+        "names": 13,
+        "members": 13,
+        "tables": []
+      },
+      "notifications": {
+        "names": 5,
+        "members": 5,
+        "tables": []
+      },
+      "profiles": {
+        "names": 7,
+        "members": 14,
+        "tables": []
+      },
+      "search": {
+        "names": 2,
+        "members": 1,
+        "tables": []
+      }
+    },
+    "lines": {
+      "config": {
+        "files": 3,
+        "added": 6,
+        "removed": 2,
+        "testAdded": 187,
+        "testRemoved": 0
+      },
+      "app": {
+        "files": 7,
+        "added": 118,
+        "removed": 11,
+        "testAdded": 387,
+        "testRemoved": 1
+      },
+      "articles": {
+        "files": 3,
+        "added": 118,
+        "removed": 21,
+        "testAdded": 38,
+        "testRemoved": 0
+      },
+      "bookmarks": {
+        "files": 3,
+        "added": 35,
+        "removed": 6,
+        "testAdded": 16,
+        "testRemoved": 0
+      },
+      "comments": {
+        "files": 4,
+        "added": 54,
+        "removed": 4,
+        "testAdded": 18,
+        "testRemoved": 0
+      },
+      "identity": {
+        "files": 3,
+        "added": 76,
+        "removed": 3,
+        "testAdded": 45,
+        "testRemoved": 0
+      },
+      "notifications": {
+        "files": 4,
+        "added": 51,
+        "removed": 3,
+        "testAdded": 29,
+        "testRemoved": 0
+      },
+      "profiles": {
+        "files": 4,
+        "added": 56,
+        "removed": 7,
+        "testAdded": 20,
+        "testRemoved": 0
+      }
+    },
+    "filesTouched": 33,
+    "impacted": {
+      "runs": [
+        {
+          "seconds": 21.6,
+          "run": 88,
+          "cached": 0,
+          "projectsTested": [
+            "articles",
+            "bookmarks",
+            "comments",
+            "conduit",
+            "identity",
+            "notifications",
+            "profiles",
+            "search"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 22.2,
+          "run": 88,
+          "cached": 0,
+          "projectsTested": [
+            "articles",
+            "bookmarks",
+            "comments",
+            "conduit",
+            "identity",
+            "notifications",
+            "profiles",
+            "search"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 24.3,
+          "run": 88,
+          "cached": 0,
+          "projectsTested": [
+            "articles",
+            "bookmarks",
+            "comments",
+            "conduit",
+            "identity",
+            "notifications",
+            "profiles",
+            "search"
+          ],
+          "exit": 0
+        }
+      ],
+      "medianSeconds": 22.2
+    }
+  }
+}

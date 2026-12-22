@@ -1,0 +1,559 @@
+{
+  "folders": {
+    "before": "3e047495f7f52ed1939d9f4684956d3039981476",
+    "after": "2c5c973fd894b461c8723b65943813d12699a87a",
+    "firstResult": {
+      "T1-hurl": true,
+      "T1-browser": true,
+      "realworld-hurl": true,
+      "bookmarks-hurl": true,
+      "browser-suites": true
+    },
+    "browser": {
+      "passed": 97,
+      "skipped": 48
+    },
+    "lintTestBuild": true,
+    "unitTests": 36,
+    "violations": {
+      "reachIns": 0,
+      "tableUses": 0,
+      "cycles": 0,
+      "violations": 0,
+      "inTests": 0
+    },
+    "reachIns": [],
+    "tableUses": [],
+    "cycles": [],
+    "guards": {
+      "suppressions": [],
+      "tablesWithoutOwner": [
+        "articles",
+        "article_tags",
+        "favorites",
+        "bookmarks",
+        "comments",
+        "users",
+        "notifications",
+        "follows"
+      ],
+      "importRule": false
+    },
+    "moduleImportsOfApplication": [
+      "articles: apps/conduit/src/articles/article.service.ts:3 imports apps/conduit/src/lib/transaction.ts",
+      "comments: apps/conduit/src/comments/comment.service.ts:4 imports apps/conduit/src/lib/transaction.ts",
+      "profiles: apps/conduit/src/profiles/profile.service.ts:3 imports apps/conduit/src/lib/transaction.ts"
+    ],
+    "dependencies": {
+      "articles": [
+        "identity",
+        "profiles"
+      ],
+      "bookmarks": [
+        "articles"
+      ],
+      "comments": [
+        "articles",
+        "identity",
+        "profiles"
+      ],
+      "identity": [],
+      "notifications": [
+        "articles",
+        "comments",
+        "identity",
+        "profiles"
+      ],
+      "profiles": [
+        "identity"
+      ]
+    },
+    "surface": {
+      "articles": {
+        "names": 10,
+        "members": 15,
+        "tables": []
+      },
+      "bookmarks": {
+        "names": 2,
+        "members": 4,
+        "tables": []
+      },
+      "comments": {
+        "names": 4,
+        "members": 5,
+        "tables": []
+      },
+      "identity": {
+        "names": 11,
+        "members": 7,
+        "tables": []
+      },
+      "notifications": {
+        "names": 4,
+        "members": 4,
+        "tables": []
+      },
+      "profiles": {
+        "names": 3,
+        "members": 8,
+        "tables": []
+      }
+    },
+    "lines": {
+      "config": {
+        "files": 2,
+        "added": 5,
+        "removed": 3,
+        "testAdded": 208,
+        "testRemoved": 0
+      },
+      "app": {
+        "files": 16,
+        "added": 262,
+        "removed": 22,
+        "testAdded": 147,
+        "testRemoved": 0
+      },
+      "articles": {
+        "files": 2,
+        "added": 43,
+        "removed": 4,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "comments": {
+        "files": 2,
+        "added": 36,
+        "removed": 9,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "notifications": {
+        "files": 4,
+        "added": 211,
+        "removed": 0,
+        "testAdded": 207,
+        "testRemoved": 0
+      },
+      "profiles": {
+        "files": 2,
+        "added": 26,
+        "removed": 3,
+        "testAdded": 0,
+        "testRemoved": 0
+      }
+    },
+    "filesTouched": 29,
+    "impacted": {
+      "runs": [
+        {
+          "seconds": 16.2,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 15.9,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 15.7,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        }
+      ],
+      "medianSeconds": 15.9
+    }
+  },
+  "modules": {
+    "before": "c10be443ca77e459282e8b1ae259179745fa66de",
+    "after": "0927af01b635d7c82c6f048883830b649eb541c0",
+    "firstResult": {
+      "T1-hurl": true,
+      "T1-browser": true,
+      "realworld-hurl": true,
+      "bookmarks-hurl": true,
+      "browser-suites": true
+    },
+    "browser": {
+      "passed": 97,
+      "skipped": 48
+    },
+    "lintTestBuild": true,
+    "unitTests": 38,
+    "violations": {
+      "reachIns": 0,
+      "tableUses": 0,
+      "cycles": 0,
+      "violations": 0,
+      "inTests": 0
+    },
+    "reachIns": [],
+    "tableUses": [],
+    "cycles": [],
+    "guards": {
+      "suppressions": [],
+      "tablesWithoutOwner": [],
+      "importRule": true
+    },
+    "moduleImportsOfApplication": [
+      "articles: apps/conduit/src/articles/article.service.ts:3 imports apps/conduit/src/lib/paging.ts",
+      "articles: apps/conduit/src/articles/article.service.ts:4 imports apps/conduit/src/lib/transaction.ts",
+      "bookmarks: apps/conduit/src/bookmarks/bookmark.service.ts:3 imports apps/conduit/src/lib/paging.ts",
+      "comments: apps/conduit/src/comments/comment.service.ts:4 imports apps/conduit/src/lib/transaction.ts",
+      "notifications: apps/conduit/src/notifications/notification.service.ts:5 imports apps/conduit/src/lib/paging.ts",
+      "profiles: apps/conduit/src/profiles/profile.service.ts:3 imports apps/conduit/src/lib/transaction.ts"
+    ],
+    "dependencies": {
+      "articles": [
+        "identity",
+        "profiles"
+      ],
+      "bookmarks": [
+        "articles"
+      ],
+      "comments": [
+        "articles",
+        "identity",
+        "profiles"
+      ],
+      "identity": [],
+      "notifications": [
+        "articles",
+        "comments",
+        "identity",
+        "profiles"
+      ],
+      "profiles": [
+        "identity"
+      ]
+    },
+    "surface": {
+      "articles": {
+        "names": 10,
+        "members": 14,
+        "tables": []
+      },
+      "bookmarks": {
+        "names": 2,
+        "members": 4,
+        "tables": []
+      },
+      "comments": {
+        "names": 5,
+        "members": 5,
+        "tables": []
+      },
+      "identity": {
+        "names": 11,
+        "members": 7,
+        "tables": []
+      },
+      "notifications": {
+        "names": 3,
+        "members": 4,
+        "tables": []
+      },
+      "profiles": {
+        "names": 4,
+        "members": 7,
+        "tables": []
+      }
+    },
+    "lines": {
+      "config": {
+        "files": 2,
+        "added": 4,
+        "removed": 3,
+        "testAdded": 204,
+        "testRemoved": 0
+      },
+      "app": {
+        "files": 17,
+        "added": 311,
+        "removed": 23,
+        "testAdded": 123,
+        "testRemoved": 0
+      },
+      "articles": {
+        "files": 2,
+        "added": 54,
+        "removed": 22,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "bookmarks": {
+        "files": 1,
+        "added": 3,
+        "removed": 10,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "comments": {
+        "files": 2,
+        "added": 43,
+        "removed": 9,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "notifications": {
+        "files": 4,
+        "added": 202,
+        "removed": 0,
+        "testAdded": 198,
+        "testRemoved": 0
+      },
+      "profiles": {
+        "files": 3,
+        "added": 36,
+        "removed": 4,
+        "testAdded": 10,
+        "testRemoved": 0
+      }
+    },
+    "filesTouched": 32,
+    "impacted": {
+      "runs": [
+        {
+          "seconds": 17.2,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 16.0,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 16.0,
+          "run": 13,
+          "cached": 0,
+          "projectsTested": [
+            "conduit"
+          ],
+          "exit": 0
+        }
+      ],
+      "medianSeconds": 16.0
+    }
+  },
+  "projects": {
+    "before": "8c8e1104e060908e5354d14b0571e4410722c2ef",
+    "after": "3c32c81a95006ee12aee6fdd98a6b82d510cfd29",
+    "firstResult": {
+      "T1-hurl": true,
+      "T1-browser": true,
+      "realworld-hurl": true,
+      "bookmarks-hurl": true,
+      "browser-suites": true
+    },
+    "browser": {
+      "passed": 97,
+      "skipped": 48
+    },
+    "lintTestBuild": true,
+    "unitTests": 36,
+    "violations": {
+      "reachIns": 0,
+      "tableUses": 0,
+      "cycles": 0,
+      "violations": 0,
+      "inTests": 0
+    },
+    "reachIns": [],
+    "tableUses": [],
+    "cycles": [],
+    "guards": {
+      "suppressions": [],
+      "tablesWithoutOwner": [],
+      "importRule": false
+    },
+    "moduleImportsOfApplication": [],
+    "dependencies": {
+      "articles": [
+        "identity",
+        "profiles"
+      ],
+      "bookmarks": [
+        "articles"
+      ],
+      "comments": [
+        "articles",
+        "identity",
+        "profiles"
+      ],
+      "identity": [],
+      "notifications": [
+        "articles",
+        "comments",
+        "identity",
+        "profiles"
+      ],
+      "profiles": [
+        "identity"
+      ]
+    },
+    "surface": {
+      "articles": {
+        "names": 13,
+        "members": 15,
+        "tables": []
+      },
+      "bookmarks": {
+        "names": 2,
+        "members": 4,
+        "tables": []
+      },
+      "comments": {
+        "names": 5,
+        "members": 5,
+        "tables": []
+      },
+      "identity": {
+        "names": 12,
+        "members": 7,
+        "tables": []
+      },
+      "notifications": {
+        "names": 4,
+        "members": 4,
+        "tables": []
+      },
+      "profiles": {
+        "names": 4,
+        "members": 7,
+        "tables": []
+      }
+    },
+    "lines": {
+      "config": {
+        "files": 8,
+        "added": 38,
+        "removed": 4,
+        "testAdded": 223,
+        "testRemoved": 0
+      },
+      "app": {
+        "files": 15,
+        "added": 252,
+        "removed": 24,
+        "testAdded": 128,
+        "testRemoved": 2
+      },
+      "articles": {
+        "files": 3,
+        "added": 92,
+        "removed": 23,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "bookmarks": {
+        "files": 1,
+        "added": 3,
+        "removed": 11,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "comments": {
+        "files": 2,
+        "added": 45,
+        "removed": 12,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "identity": {
+        "files": 2,
+        "added": 11,
+        "removed": 0,
+        "testAdded": 0,
+        "testRemoved": 0
+      },
+      "notifications": {
+        "files": 4,
+        "added": 208,
+        "removed": 0,
+        "testAdded": 214,
+        "testRemoved": 0
+      },
+      "profiles": {
+        "files": 2,
+        "added": 35,
+        "removed": 5,
+        "testAdded": 0,
+        "testRemoved": 0
+      }
+    },
+    "filesTouched": 41,
+    "impacted": {
+      "runs": [
+        {
+          "seconds": 15.3,
+          "run": 79,
+          "cached": 0,
+          "projectsTested": [
+            "articles",
+            "bookmarks",
+            "comments",
+            "conduit",
+            "identity",
+            "notifications",
+            "profiles"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 14.0,
+          "run": 79,
+          "cached": 0,
+          "projectsTested": [
+            "articles",
+            "bookmarks",
+            "comments",
+            "conduit",
+            "identity",
+            "notifications",
+            "profiles"
+          ],
+          "exit": 0
+        },
+        {
+          "seconds": 14.9,
+          "run": 79,
+          "cached": 0,
+          "projectsTested": [
+            "articles",
+            "bookmarks",
+            "comments",
+            "conduit",
+            "identity",
+            "notifications",
+            "profiles"
+          ],
+          "exit": 0
+        }
+      ],
+      "medianSeconds": 14.9
+    }
+  }
+}
