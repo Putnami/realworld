@@ -8,6 +8,12 @@ export interface SessionUser {
   image: string | null;
 }
 
+/** What every page shows of the signed-in user. */
+export interface LayoutData {
+  user: SessionUser | null;
+  unreadCount: number;
+}
+
 export const DEFAULT_AVATAR = '/default-avatar.svg';
 
 /** The avatar to show: the user's image when it is an http(s) URL, else the default avatar. */

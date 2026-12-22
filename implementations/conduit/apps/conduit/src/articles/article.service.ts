@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import { conduitError } from '../identity';
+import { atomically } from '../lib/transaction';
 import type { Profile, ProfileService } from '../profiles';
 import type { ArticleRow, ArticlesTable, ArticleTagsTable, FavoritesTable } from './articles.tables';
 
@@ -48,8 +49,17 @@ export interface ArticleRef {
   authorId: string;
 }
 
+/** What a link to an article needs. */
+export interface ArticleTitle {
+  slug: string;
+  title: string;
+}
+
 /** Called with the id of each deleted article. */
 export type ArticleDeletedListener = (articleId: string) => Promise<void>;
+
+/** Called with the user who favorites, or no longer favorites, an article. */
+export type FavoriteListener = (userId: string, article: ArticleRef) => Promise<void>;
 
 type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
 
@@ -88,6 +98,8 @@ function bounded(value: number | undefined, fallback: number, max: number): numb
 /** Articles, their tags, favorites and the feed. */
 export class ArticleService {
   private readonly deletedListeners: ArticleDeletedListener[] = [];
+  private readonly favoriteListeners: FavoriteListener[] = [];
+  private readonly unfavoriteListeners: FavoriteListener[] = [];
 
   constructor(
     private readonly profiles: ProfileService,
@@ -99,6 +111,16 @@ export class ArticleService {
   /** Subscribes to article deletions. */
   onDelete(listener: ArticleDeletedListener): void {
     this.deletedListeners.push(listener);
+  }
+
+  /** Subscribes to new favorites. */
+  onFavorite(listener: FavoriteListener): void {
+    this.favoriteListeners.push(listener);
+  }
+
+  /** Subscribes to removed favorites. */
+  onUnfavorite(listener: FavoriteListener): void {
+    this.unfavoriteListeners.push(listener);
   }
 
   async list(query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
@@ -179,21 +201,29 @@ export class ArticleService {
 
   async delete(userId: string, slug: string): Promise<void> {
     const row = await this.ownedRow(userId, slug);
-    for (const listener of this.deletedListeners) await listener(row.id);
-    await this.articles.delete({ id: row.id });
+    await atomically(async () => {
+      for (const listener of this.deletedListeners) await listener(row.id);
+      await this.articles.delete({ id: row.id });
+    });
   }
 
   async favorite(userId: string, slug: string): Promise<Article> {
     const row = await this.rowOf(slug);
     if (!(await this.favorites.exists({ userId, articleId: row.id }))) {
-      await this.favorites.save({ userId, articleId: row.id });
+      await atomically(async () => {
+        await this.favorites.save({ userId, articleId: row.id });
+        for (const listener of this.favoriteListeners) await listener(userId, row);
+      });
     }
     return this.get(slug, userId);
   }
 
   async unfavorite(userId: string, slug: string): Promise<Article> {
     const row = await this.rowOf(slug);
-    await this.favorites.delete({ userId, articleId: row.id });
+    await atomically(async () => {
+      await this.favorites.delete({ userId, articleId: row.id });
+      for (const listener of this.unfavoriteListeners) await listener(userId, row);
+    });
     return this.get(slug, userId);
   }
 
@@ -221,6 +251,13 @@ export class ArticleService {
       ids.map((id) => byId.get(id)).filter((row): row is ArticleRow => row !== undefined),
       viewerId,
     );
+  }
+
+  /** The slugs and titles of these article ids, by article id. */
+  async titlesByIds(ids: readonly string[]): Promise<Map<string, ArticleTitle>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.articles.find({ id: { in: [...new Set(ids)] } });
+    return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
   }
 
   private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {

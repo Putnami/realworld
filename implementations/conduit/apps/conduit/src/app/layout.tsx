@@ -1,11 +1,11 @@
 import { Link, layout, Outlet, Style, Title, useLoaderData, useLocation } from '@putnami/web';
-import { avatar, type SessionUser } from '../lib/view';
+import { avatar, type LayoutData } from '../lib/view';
 
-function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
+function NavLink({ to, testId, children }: { to: string; testId?: string; children: React.ReactNode }) {
   const { pathname } = useLocation();
   return (
     <li className='nav-item'>
-      <Link className={`nav-link${pathname === to ? ' active' : ''}`} to={to}>
+      <Link className={`nav-link${pathname === to ? ' active' : ''}`} to={to} data-testid={testId}>
         {children}
       </Link>
     </li>
@@ -13,7 +13,7 @@ function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
 }
 
 export default layout().render(function RootLayout() {
-  const { user } = useLoaderData<{ user: SessionUser | null }>();
+  const { user, unreadCount } = useLoaderData<LayoutData>();
   return (
     <>
       <Title>Conduit</Title>
@@ -34,6 +34,17 @@ export default layout().render(function RootLayout() {
                   &nbsp;New Article
                 </NavLink>
                 <NavLink to='/bookmarks'>Bookmarks</NavLink>
+                <NavLink to='/notifications' testId='notifications-link'>
+                  Notifications
+                  {unreadCount > 0 ? (
+                    <>
+                      {' '}
+                      <span className='tag-pill tag-default' data-testid='unread-count'>
+                        {unreadCount}
+                      </span>
+                    </>
+                  ) : null}
+                </NavLink>
                 <NavLink to='/settings'>
                   <i className='ion-gear-a' />
                   &nbsp;Settings
