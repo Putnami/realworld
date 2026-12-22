@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticlePage, ArticleService } from '../articles';
+import type { UserService } from '../identity';
 import type { BookmarksTable } from './bookmarks.table';
 
 export interface Bookmark {
@@ -17,10 +18,12 @@ function bounded(value: number | undefined, fallback: number, max: number): numb
 /** A user's private reading list. */
 export class BookmarkService {
   constructor(
+    users: UserService,
     private readonly articles: ArticleService,
     private readonly bookmarks: Repository<typeof BookmarksTable>,
   ) {
     articles.onDelete((articleId) => this.dropArticle(articleId));
+    users.onDelete((userId) => this.dropUser(userId));
   }
 
   /** Bookmarks an article; bookmarking twice keeps the first bookmark. 404 when the article is unknown. */
@@ -54,6 +57,24 @@ export class BookmarkService {
     );
     const page = visible.slice(offset, offset + limit);
     return { articles: await this.articles.itemsByIds(page, viewerId), articlesCount: visible.length };
+  }
+
+  /** All the bookmarks of a user, oldest first, also those of the authors they block. */
+  async exportOf(userId: string): Promise<Bookmark[]> {
+    const conn = await this.bookmarks.conn('read');
+    const rows = await conn<{ articleId: string; createdAt: string }[]>`
+      SELECT article_id, created_at FROM bookmarks WHERE user_id = ${userId} ORDER BY created_at, article_id
+    `;
+    const articles = await this.articles.titlesByIds(rows.map((row) => row.articleId));
+    return rows.flatMap((row) => {
+      const article = articles.get(row.articleId);
+      return article ? { slug: article.slug, createdAt: new Date(row.createdAt).toISOString() } : [];
+    });
+  }
+
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.bookmarks.conn();
+    await conn`DELETE FROM bookmarks WHERE user_id = ${userId}`;
   }
 
   private async dropArticle(articleId: string): Promise<void> {

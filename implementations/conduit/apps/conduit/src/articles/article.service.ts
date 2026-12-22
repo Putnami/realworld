@@ -1,6 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { BlockService } from '../blocks';
-import { conduitError } from '../identity';
+import { conduitError, type UserService } from '../identity';
 import { atomically } from '../lib/transaction';
 import type { Profile, ProfileService } from '../profiles';
 import type { ArticleRow, ArticlesTable, ArticleTagsTable, FavoritesTable } from './articles.tables';
@@ -68,6 +68,12 @@ export interface ArticleTitle {
   title: string;
 }
 
+/** An article as its author exports it. */
+export type ArticleExport = Pick<
+  Article,
+  'slug' | 'title' | 'description' | 'body' | 'tagList' | 'createdAt' | 'updatedAt'
+>;
+
 /** Called with the id of each deleted article. */
 export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 
@@ -115,14 +121,17 @@ export class ArticleService {
   private readonly unfavoriteListeners: FavoriteListener[] = [];
 
   constructor(
+    users: UserService,
     private readonly profiles: ProfileService,
     private readonly blocks: BlockService,
     private readonly articles: Repository<typeof ArticlesTable>,
     private readonly tags: Repository<typeof ArticleTagsTable>,
     private readonly favorites: Repository<typeof FavoritesTable>,
-  ) {}
+  ) {
+    users.onDelete((userId) => this.dropUser(userId));
+  }
 
-  /** Subscribes to article deletions. */
+  /** Subscribes to article deletions, also those of a deleted author. */
   onDelete(listener: ArticleDeletedListener): void {
     this.deletedListeners.push(listener);
   }
@@ -132,7 +141,7 @@ export class ArticleService {
     this.favoriteListeners.push(listener);
   }
 
-  /** Subscribes to removed favorites. */
+  /** Subscribes to removed favorites; a deleted user drops theirs without a call. */
   onUnfavorite(listener: FavoriteListener): void {
     this.unfavoriteListeners.push(listener);
   }
@@ -284,6 +293,39 @@ export class ArticleService {
     return this.get(slug, userId);
   }
 
+  /** All the articles of a user, oldest first. */
+  async exportOf(userId: string): Promise<ArticleExport[]> {
+    const conn = await this.articles.conn('read');
+    const rows = await conn<ArticleRow[]>`
+      SELECT id, slug, title, description, body, created_at, updated_at FROM articles
+      WHERE author_id = ${userId} ORDER BY created_at, id
+    `;
+    const tagRows = await conn<{ articleId: string; tag: string }[]>`
+      SELECT t.article_id, t.tag FROM article_tags t JOIN articles a ON a.id = t.article_id
+      WHERE a.author_id = ${userId} ORDER BY t.position
+    `;
+    const tags = Map.groupBy(tagRows, (row) => row.articleId);
+    return rows.map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      description: row.description,
+      body: row.body,
+      tagList: (tags.get(row.id) ?? []).map(({ tag }) => tag),
+      createdAt: new Date(row.createdAt).toISOString(),
+      updatedAt: new Date(row.updatedAt).toISOString(),
+    }));
+  }
+
+  /** The slugs of all the articles a user favorited, the oldest favorite first. */
+  async exportFavoritesOf(userId: string): Promise<string[]> {
+    const conn = await this.favorites.conn('read');
+    const rows = await conn<{ slug: string }[]>`
+      SELECT a.slug FROM favorites f JOIN articles a ON a.id = f.article_id
+      WHERE f.user_id = ${userId} ORDER BY f.created_at, a.id
+    `;
+    return rows.map((row) => row.slug);
+  }
+
   /** Every tag in use, the most used first. */
   async allTags(): Promise<string[]> {
     const conn = await this.tags.conn('read');
@@ -332,8 +374,23 @@ export class ArticleService {
   /** The slugs and titles of these article ids, by article id. */
   async titlesByIds(ids: readonly string[]): Promise<Map<string, ArticleTitle>> {
     if (ids.length === 0) return new Map();
-    const rows = await this.articles.find({ id: { in: [...new Set(ids)] } });
+    // Not find(), which returns 1000 rows at most.
+    const conn = await this.articles.conn('read');
+    const rows = await conn<{ id: string; slug: string; title: string }[]>`
+      SELECT id, slug, title FROM articles WHERE id = ANY(${[...new Set(ids)]}::text[]::uuid[])
+    `;
     return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
+  }
+
+  /** Drops the favorites and the articles of a deleted user, each article as its own deletion does. */
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.articles.conn();
+    await conn`DELETE FROM favorites WHERE user_id = ${userId}`;
+    const rows = await conn<{ id: string }[]>`SELECT id FROM articles WHERE author_id = ${userId}`;
+    for (const { id } of rows) {
+      for (const listener of this.deletedListeners) await listener(id);
+    }
+    await conn`DELETE FROM articles WHERE author_id = ${userId}`;
   }
 
   private async page(wanted: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {

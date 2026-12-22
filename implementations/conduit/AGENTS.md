@@ -18,9 +18,11 @@ This is a Putnami workspace.
   under `/api`, and `src/web/`, `src/http/`, `src/lib/` and `src/components/` what they share.
 - `apps/conduit/src/` holds one folder per business domain: `identity` (users, sign-in, tokens), `blocks` (who
   blocks whom), `profiles` (follows), `articles` (articles, tags, favorites, feed), `comments`, `bookmarks`,
-  `notifications` and `search`, which has no table and asks the other services. A service that lists what users write
-  leaves out what `BlockService.hiddenFrom()` names. A folder keeps its tables, migrations and service, with its tests in
-  `test/<domain>/`; its `index.ts` exports its service and its types.
+  `notifications`, and `search` and `account` (the export of a user's data), which have no table and ask the other
+  services. A service that lists what users write leaves out what `BlockService.hiddenFrom()` names. A service that
+  keeps something of a user drops it in `UserService.onDelete()` and gives all of it, hidden or not, to the export in
+  `exportOf()`; `find()` returns 1000 rows at most, so a complete list is read with SQL. A folder keeps its tables,
+  migrations and service, with its tests in `test/<domain>/`; its `index.ts` exports its service and its types.
 - `src/main.ts` registers the repositories and the services; pages and endpoints inject the services.
 
 ## Checks
@@ -33,5 +35,6 @@ This is a Putnami workspace.
   `"$PWD/implementations/conduit/apps/conduit/e2e/bookmarks.hurl"` or
   `"$PWD/implementations/conduit/apps/conduit/e2e/blocks.hurl"` or
   `"$PWD/implementations/conduit/apps/conduit/e2e/notifications.hurl"` or
-  `"$PWD/implementations/conduit/apps/conduit/e2e/search.hurl"`.
+  `"$PWD/implementations/conduit/apps/conduit/e2e/search.hurl"` or
+  `"$PWD/implementations/conduit/apps/conduit/e2e/account.hurl"`.
 - Files under `specs/` are the specification: the application conforms to them, and they are never edited.

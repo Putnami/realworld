@@ -12,6 +12,7 @@ import {
 } from '@putnami/application';
 import { provideRepository, repositoryToken, sql } from '@putnami/database';
 import { react } from '@putnami/web';
+import { AccountService } from './account';
 import { ArticleService } from './articles';
 import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } from './articles/articles.tables';
 import { BlockService } from './blocks';
@@ -20,7 +21,7 @@ import { BookmarkService } from './bookmarks';
 import { BookmarksTable, bookmarksMigrations } from './bookmarks/bookmarks.table';
 import { CommentService } from './comments';
 import { CommentsTable, commentsMigrations } from './comments/comments.table';
-import { jwtSecret, SESSION_COOKIE, UserService } from './identity';
+import { existingUser, jwtSecret, SESSION_COOKIE, UserService } from './identity';
 import { identityMigrations, UsersTable } from './identity/users.table';
 import { NotificationService } from './notifications';
 import { NotificationsTable, notificationsMigrations } from './notifications/notifications.table';
@@ -78,8 +79,8 @@ export const app = () =>
       http({ onError }).prepend(
         authenticate({
           anyOf: [
-            hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE }),
-            hmacJwtStrategy({ secret: jwtSecret() }),
+            existingUser(hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE })),
+            existingUser(hmacJwtStrategy({ secret: jwtSecret() })),
           ],
         }),
       ),
@@ -100,6 +101,7 @@ export const app = () =>
     .register(provideRepository(FavoritesTable))
     .provide(ArticleService, {
       deps: [
+        UserService,
         ProfileService,
         BlockService,
         repositoryToken(ArticlesTable),
@@ -109,15 +111,35 @@ export const app = () =>
     })
     .use(commentsMigrations)
     .register(provideRepository(CommentsTable))
-    .provide(CommentService, { deps: [ArticleService, ProfileService, BlockService, repositoryToken(CommentsTable)] })
+    .provide(CommentService, {
+      deps: [UserService, ArticleService, ProfileService, BlockService, repositoryToken(CommentsTable)],
+    })
     .use(bookmarksMigrations)
     .register(provideRepository(BookmarksTable))
-    .provide(BookmarkService, { deps: [ArticleService, repositoryToken(BookmarksTable)] })
+    .provide(BookmarkService, { deps: [UserService, ArticleService, repositoryToken(BookmarksTable)] })
     .provide(SearchService, { deps: [UserService, ArticleService, CommentService] })
     .use(notificationsMigrations)
     .register(provideRepository(NotificationsTable))
     .provide(NotificationService, {
-      deps: [ArticleService, CommentService, ProfileService, BlockService, repositoryToken(NotificationsTable)],
+      deps: [
+        UserService,
+        ArticleService,
+        CommentService,
+        ProfileService,
+        BlockService,
+        repositoryToken(NotificationsTable),
+      ],
+    })
+    .provide(AccountService, {
+      deps: [
+        UserService,
+        ArticleService,
+        CommentService,
+        BookmarkService,
+        ProfileService,
+        BlockService,
+        NotificationService,
+      ],
     })
     .use(api({ prefix: '/api' }))
     .use(staticFiles())

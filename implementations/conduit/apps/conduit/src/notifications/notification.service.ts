@@ -2,7 +2,7 @@ import type { Repository } from '@putnami/database';
 import type { ArticleRef, ArticleService, ArticleTitle } from '../articles';
 import type { BlockService } from '../blocks';
 import type { CommentService } from '../comments';
-import { conduitError } from '../identity';
+import { conduitError, type UserService } from '../identity';
 import type { Profile, ProfileService } from '../profiles';
 import type { NotificationRow, NotificationsTable } from './notifications.table';
 
@@ -17,6 +17,15 @@ export interface Notification {
   actor: Profile;
   /** The article it is about; null for a follow. */
   article: ArticleTitle | null;
+}
+
+/** A notification as its reader exports it: the username of its actor and the slug of its article, if any. */
+export interface NotificationExport {
+  type: NotificationType;
+  createdAt: string;
+  read: boolean;
+  actor: string;
+  article: string | null;
 }
 
 export interface NotificationPage {
@@ -40,6 +49,7 @@ function bounded(value: number | undefined, fallback: number, max: number): numb
  */
 export class NotificationService {
   constructor(
+    users: UserService,
     private readonly articles: ArticleService,
     comments: CommentService,
     private readonly profiles: ProfileService,
@@ -53,6 +63,7 @@ export class NotificationService {
     articles.onDelete((articleId) => this.dropArticle(articleId));
     comments.onAdd((comment, article) => this.add('comment', article.authorId, comment.authorId, article, comment.id));
     comments.onDelete((commentId) => this.dropComment(commentId));
+    users.onDelete((userId) => this.dropUser(userId));
   }
 
   /** The user's notifications, newest first. */
@@ -75,6 +86,22 @@ export class NotificationService {
       notificationsCount: counts?.total ?? 0,
       unreadCount: counts?.unread ?? 0,
     };
+  }
+
+  /** All the notifications of a user, oldest first, also those of the users they block. */
+  async exportOf(userId: string): Promise<NotificationExport[]> {
+    const conn = await this.notifications.conn('read');
+    const rows = await conn<NotificationRow[]>`
+      SELECT id, user_id, actor_id, type, article_id, comment_id, read, created_at FROM notifications
+      WHERE user_id = ${userId} ORDER BY created_at, id
+    `;
+    return (await this.toNotifications(rows)).map(({ type, createdAt, read, actor, article }) => ({
+      type,
+      createdAt,
+      read,
+      actor: actor.username,
+      article: article?.slug ?? null,
+    }));
   }
 
   async unreadCount(userId: string): Promise<number> {
@@ -154,12 +181,17 @@ export class NotificationService {
     await conn`DELETE FROM notifications WHERE article_id = ${articleId}`;
   }
 
-  private async toNotifications(rows: readonly NotificationRow[], userId: string): Promise<Notification[]> {
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.notifications.conn();
+    await conn`DELETE FROM notifications WHERE user_id = ${userId} OR actor_id = ${userId}`;
+  }
+
+  private async toNotifications(rows: readonly NotificationRow[], viewerId?: string): Promise<Notification[]> {
     if (rows.length === 0) return [];
     const [actors, titles] = await Promise.all([
       this.profiles.profilesOf(
         rows.map((row) => row.actorId),
-        userId,
+        viewerId,
       ),
       this.articles.titlesByIds(rows.flatMap((row) => row.articleId ?? [])),
     ]);

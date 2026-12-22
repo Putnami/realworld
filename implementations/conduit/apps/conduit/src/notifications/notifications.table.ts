@@ -44,6 +44,11 @@ export const notificationsMigrations = {
           CREATE UNIQUE INDEX notifications_comment ON notifications (comment_id);`,
           down: 'DROP TABLE notifications;',
         },
+        {
+          name: '20261222001000-index-notifications-actor',
+          sql: 'CREATE INDEX notifications_actor ON notifications (actor_id);',
+          down: 'DROP INDEX notifications_actor;',
+        },
       ],
     }),
   ],

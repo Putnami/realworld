@@ -29,6 +29,7 @@ export class ProfileService {
       await this.endFollow(blockerId, blockedId);
       await this.endFollow(blockedId, blockerId);
     });
+    users.onDelete((userId) => this.dropUser(userId));
   }
 
   /** Subscribes to new follows. */
@@ -36,7 +37,7 @@ export class ProfileService {
     this.followListeners.push(listener);
   }
 
-  /** Subscribes to unfollows. */
+  /** Subscribes to unfollows; a deleted user drops their follows and their followers without a call. */
   onUnfollow(listener: FollowListener): void {
     this.unfollowListeners.push(listener);
   }
@@ -83,9 +84,25 @@ export class ProfileService {
     return rows.map((row) => row.followeeId);
   }
 
+  /** The usernames of all the users this user follows, the oldest follow first. */
+  async exportOf(userId: string): Promise<string[]> {
+    const conn = await this.follows.conn('read');
+    const rows = await conn<{ followeeId: string }[]>`
+      SELECT followee_id FROM follows WHERE follower_id = ${userId} ORDER BY created_at, followee_id
+    `;
+    const users = await this.users.byIds(rows.map((row) => row.followeeId));
+    const names = new Map(users.map((user) => [user.id, user.username]));
+    return rows.map((row) => names.get(row.followeeId) ?? 'unknown');
+  }
+
   /** The id of a username, or undefined. */
   async idOf(username: string): Promise<string | undefined> {
     return (await this.users.byUsername(username))?.id;
+  }
+
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.follows.conn();
+    await conn`DELETE FROM follows WHERE follower_id = ${userId} OR followee_id = ${userId}`;
   }
 
   private async endFollow(followerId: string, followeeId: string): Promise<void> {

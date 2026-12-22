@@ -24,7 +24,9 @@ export class BlockService {
   constructor(
     private readonly users: UserService,
     private readonly blocks: Repository<typeof BlocksTable>,
-  ) {}
+  ) {
+    users.onDelete((userId) => this.dropUser(userId));
+  }
 
   /** Subscribes to blocks, also to those of a user who is already blocked. */
   onBlock(listener: BlockListener): void {
@@ -63,6 +65,20 @@ export class BlockService {
     return { blocks, blocksCount: blocks.length };
   }
 
+  /** All the users this user blocks, the oldest block first. */
+  async exportOf(userId: string): Promise<Block[]> {
+    const conn = await this.blocks.conn('read');
+    const rows = await conn<{ blockedId: string; createdAt: string }[]>`
+      SELECT blocked_id, created_at FROM blocks WHERE blocker_id = ${userId} ORDER BY created_at, blocked_id
+    `;
+    const users = await this.users.byIds(rows.map((row) => row.blockedId));
+    const names = new Map(users.map((user) => [user.id, user.username]));
+    return rows.map((row) => ({
+      username: names.get(row.blockedId) ?? 'unknown',
+      createdAt: new Date(row.createdAt).toISOString(),
+    }));
+  }
+
   async isBlocking(blockerId: string, blockedId: string): Promise<boolean> {
     return this.blocks.exists({ blockerId, blockedId });
   }
@@ -77,6 +93,11 @@ export class BlockService {
   async hiddenFrom(viewerId: string | undefined): Promise<string[]> {
     if (viewerId === undefined) return [];
     return (await this.blocks.find({ blockerId: viewerId })).map((row) => row.blockedId);
+  }
+
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.blocks.conn();
+    await conn`DELETE FROM blocks WHERE blocker_id = ${userId} OR blocked_id = ${userId}`;
   }
 
   private async userNamed(username: string): Promise<User> {

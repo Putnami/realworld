@@ -1,6 +1,7 @@
 export type {
   Article,
   ArticleDeletedListener,
+  ArticleExport,
   ArticleInput,
   ArticleListItem,
   ArticlePage,

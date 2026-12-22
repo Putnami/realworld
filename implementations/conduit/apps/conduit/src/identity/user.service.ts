@@ -1,4 +1,5 @@
 import type { Repository } from '@putnami/database';
+import { atomically } from '../lib/transaction';
 import { conduitError } from './errors';
 import { issueToken } from './tokens';
 import type { UserRow, UsersTable } from './users.table';
@@ -36,6 +37,9 @@ export interface UserChanges {
   image?: unknown;
 }
 
+/** Called with the id of each deleted user, in the transaction that deletes them. */
+export type UserDeletedListener = (userId: string) => Promise<void>;
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
@@ -52,9 +56,16 @@ function nullable(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-/** Registration, login, the current user and its changes. */
+/** Registration, login, the current user, its changes and its deletion. */
 export class UserService {
+  private readonly deletedListeners: UserDeletedListener[] = [];
+
   constructor(private readonly users: Repository<typeof UsersTable>) {}
+
+  /** Subscribes to user deletions: each domain drops what it keeps of the user. */
+  onDelete(listener: UserDeletedListener): void {
+    this.deletedListeners.push(listener);
+  }
 
   async register(input: Registration): Promise<AuthenticatedUser> {
     if (isBlank(input.username)) throw conduitError(422, 'username', "can't be blank");
@@ -123,7 +134,32 @@ export class UserService {
     }
     if ('bio' in changes) next.bio = nullable(changes.bio);
     if ('image' in changes) next.image = nullable(changes.image);
-    return this.authenticated(toUser(await this.users.save(next)));
+    const saved = await atomically(async () => {
+      // save() inserts a missing row: without the lock, it would bring back an account deleted in the meantime.
+      const conn = await this.users.conn();
+      const [kept] = await conn<{ id: string }[]>`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+      if (!kept) throw conduitError(401, 'token', 'is invalid');
+      return this.users.save(next);
+    });
+    return this.authenticated(toUser(saved));
+  }
+
+  /** Deletes a user and all that the domains keep of them; 422 without their password, 403 with a wrong one. */
+  async delete(userId: string, password: unknown): Promise<void> {
+    if (isBlank(password)) throw conduitError(422, 'password', "can't be blank");
+    const row = await this.users.get({ id: userId });
+    if (!row) throw conduitError(401, 'token', 'is invalid');
+    if (!(await Bun.password.verify(String(password), row.passwordHash))) {
+      throw conduitError(403, 'password', 'is invalid');
+    }
+    await atomically(async () => {
+      await this.users.delete({ id: userId });
+      for (const listener of this.deletedListeners) await listener(userId);
+    });
+  }
+
+  async exists(id: string): Promise<boolean> {
+    return this.users.exists({ id });
   }
 
   async byId(id: string): Promise<User | undefined> {
@@ -138,7 +174,11 @@ export class UserService {
 
   async byIds(ids: readonly string[]): Promise<User[]> {
     if (ids.length === 0) return [];
-    const rows = await this.users.find({ id: { in: [...new Set(ids)] } });
+    // Not find(), which returns 1000 rows at most.
+    const conn = await this.users.conn('read');
+    const rows = await conn<UserRow[]>`
+      SELECT id, username, email, bio, image FROM users WHERE id = ANY(${[...new Set(ids)]}::text[]::uuid[])
+    `;
     return rows.map(toUser);
   }
 
