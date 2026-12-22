@@ -211,4 +211,31 @@ describe('NotificationService', () => {
     expect((await profiles.profile(author.name, fan.id)).following).toBe(false);
     expect((await notifications.list(author.id, {})).notificationsCount).toBe(0);
   });
+
+  it('hides the notifications of a blocked user, and brings them back as they were', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const carol = await newUser('car');
+    const { slug } = await newArticle(alice.id);
+    await profiles.follow(bob.id, alice.name);
+    await comments.add(carol.id, slug, 'One');
+    await comments.add(bob.id, slug, 'Two');
+    await articles.favorite(carol.id, slug);
+    await articles.favorite(bob.id, slug);
+    const hidden = (await notifications.list(alice.id, {})).notifications[0]?.id ?? '';
+
+    await profiles.block(alice.id, bob.name);
+    const page = await notifications.list(alice.id, { limit: 2 });
+    expect(page).toMatchObject({ notificationsCount: 2, unreadCount: 2 });
+    expect(page.notifications.map((n) => n.actor.username)).toEqual([carol.name, carol.name]);
+    expect(await notifications.unreadCount(alice.id)).toBe(2);
+    await expect(notifications.markRead(alice.id, hidden)).rejects.toMatchObject({ status: 404 });
+    await notifications.markAllRead(alice.id);
+    expect(await notifications.unreadCount(alice.id)).toBe(0);
+
+    // The follow ended with the block; the favorite and the comment are back, still unread.
+    await profiles.unblock(alice.id, bob.name);
+    expect(await notifications.list(alice.id, {})).toMatchObject({ notificationsCount: 4, unreadCount: 2 });
+    expect(await typesOf(alice.id)).toEqual(['favorite', 'favorite', 'comment', 'comment']);
+  });
 });

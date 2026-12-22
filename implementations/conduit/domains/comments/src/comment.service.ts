@@ -58,16 +58,21 @@ export class CommentService {
     this.deletedListeners.push(listener);
   }
 
-  /** The comments of an article, oldest first; 404 when the article is unknown. */
+  /** The comments of an article, oldest first, without those of the users the viewer blocks; 404 when unknown. */
   async list(slug: string, viewerId?: string): Promise<Comment[]> {
     const article = await this.articles.ref(slug);
     const rows = await this.comments.find({ articleId: article.id }, { orderBy: 'id ASC' });
-    return this.toComments(rows, viewerId);
+    const blocked = new Set(await this.profiles.blockedIds(viewerId));
+    return this.toComments(
+      rows.filter((row) => !blocked.has(row.authorId)),
+      viewerId,
+    );
   }
 
+  /** Adds a comment; 403 when the author of the article blocked the user. */
   async add(authorId: string, slug: string, body: unknown): Promise<Comment> {
     const row = await atomically(async () => {
-      const article = await this.articles.lockedRef(slug);
+      const article = await this.articles.openRef(slug, authorId);
       if (typeof body !== 'string' || body.trim() === '') throw conduitError(422, 'body', "can't be blank");
       const [added] = await this.comments.sql<CommentRow[]>`
         INSERT INTO comments (article_id, author_id, body) VALUES (${article.id}, ${authorId}, ${body})

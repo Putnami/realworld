@@ -58,4 +58,65 @@ describe('ProfileService', () => {
     expect(map.get(a.id)?.following).toBe(true);
     expect(map.get(b.id)).toMatchObject({ username: b.name, bio: null, image: null, following: false });
   });
+
+  it('blocks a user once and lists the blocks, newest first', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const carol = await newUser('car');
+    const first = await profiles.block(alice.id, bob.name);
+    expect(first).toEqual({
+      username: bob.name,
+      createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/),
+    });
+    const second = await profiles.block(alice.id, carol.name);
+    expect(await profiles.block(alice.id, bob.name)).toEqual(first);
+    expect(await profiles.blockList(alice.id)).toEqual({ blocks: [second, first], blocksCount: 2 });
+    expect(await profiles.blockList(bob.id)).toEqual({ blocks: [], blocksCount: 0 });
+
+    await profiles.unblock(alice.id, bob.name);
+    await profiles.unblock(alice.id, bob.name);
+    expect(await profiles.blockList(alice.id)).toEqual({ blocks: [second], blocksCount: 1 });
+  });
+
+  it('refuses to block oneself or an unknown user', async () => {
+    const alice = await newUser('al');
+    await expect(profiles.block(alice.id, alice.name)).rejects.toMatchObject({
+      status: 422,
+      response: { errors: { username: ["can't be yourself"] } },
+    });
+    await expect(profiles.block(alice.id, 'nobody-here')).rejects.toMatchObject({ status: 404 });
+    await expect(profiles.unblock(alice.id, 'nobody-here')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('ends the follows both ways, tells the listeners, and restores nothing', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    await profiles.follow(alice.id, bob.name);
+    await profiles.follow(bob.id, alice.name);
+    const ended: string[] = [];
+    profiles.onFollow(async ({ followerId, following }) => {
+      if (!following) ended.push(followerId);
+    });
+    await profiles.block(alice.id, bob.name);
+    expect(ended.sort()).toEqual([alice.id, bob.id].sort());
+    await expect(profiles.follow(bob.id, alice.name)).rejects.toMatchObject({
+      status: 403,
+      response: { errors: { profile: ['forbidden'] } },
+    });
+    expect((await profiles.unfollow(bob.id, alice.name)).following).toBe(false);
+
+    await profiles.unblock(alice.id, bob.name);
+    expect(await profiles.followedIds(alice.id)).toEqual([]);
+    expect(await profiles.followedIds(bob.id)).toEqual([]);
+    expect((await profiles.follow(bob.id, alice.name)).following).toBe(true);
+  });
+
+  it('leaves no follow behind a simultaneous block', async () => {
+    const alice = await newUser('al');
+    for (let i = 0; i < 10; i++) {
+      const bob = await newUser('bob');
+      await Promise.allSettled([profiles.follow(bob.id, alice.name), profiles.block(alice.id, bob.name)]);
+      expect(await profiles.followedIds(bob.id)).toEqual([]);
+    }
+  });
 });

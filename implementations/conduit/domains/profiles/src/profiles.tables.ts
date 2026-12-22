@@ -7,6 +7,13 @@ export const FollowsTable = Table('follows', {
   createdAt: Column(DateIso, { default: 'now()' }),
 });
 
+/** Who blocks whom. */
+export const BlocksTable = Table('blocks', {
+  blockerId: Key(Uuid),
+  blockedId: Key(Uuid),
+  createdAt: Column(DateIso, { default: 'now()' }),
+});
+
 export const profilesMigrations = {
   name: 'profiles-migrations',
   migrationSources: () => [
@@ -24,6 +31,16 @@ export const profilesMigrations = {
           );
           CREATE INDEX follows_followee ON follows (followee_id);`,
           down: 'DROP TABLE follows;',
+        },
+        {
+          name: '20261222000700-create-blocks',
+          sql: `CREATE TABLE blocks (
+            blocker_id UUID NOT NULL,
+            blocked_id UUID NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (blocker_id, blocked_id)
+          );`,
+          down: 'DROP TABLE blocks;',
         },
       ],
     }),

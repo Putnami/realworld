@@ -4,12 +4,13 @@ import { createTestApp, type TestApp } from '@putnami/application/testing';
 import { provision, sql } from '@putnami/database';
 import { ArticleService, articlesModule } from 'articles';
 import { identityModule, UserService, userIdOfToken } from 'identity';
-import { profilesModule } from 'profiles';
+import { ProfileService, profilesModule } from 'profiles';
 import { BookmarkService, bookmarksModule } from '../src';
 
 let db: Awaited<ReturnType<typeof provision>>;
 let testApp: TestApp;
 let users: UserService;
+let profiles: ProfileService;
 let articles: ArticleService;
 let bookmarks: BookmarkService;
 
@@ -20,6 +21,7 @@ beforeAll(async () => {
       application().use(sql()).use(identityModule()).use(profilesModule()).use(articlesModule()).use(bookmarksModule()),
   });
   users = testApp.app.context.get(UserService);
+  profiles = testApp.app.context.get(ProfileService);
   articles = testApp.app.context.get(ArticleService);
   bookmarks = testApp.app.context.get(BookmarkService);
 }, 120_000);
@@ -70,5 +72,22 @@ describe('BookmarkService', () => {
     await bookmarks.add(reader.id, slug);
     await articles.delete(reader.id, slug);
     expect((await bookmarks.list(reader.id, {})).articlesCount).toBe(0);
+  });
+
+  it('leaves out the articles of a blocked author, with full pages, until the unblock', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const slugs: string[] = [];
+    for (const author of [alice, bob, alice, bob]) {
+      const { slug } = await articles.create(author.id, draft('Kept'));
+      await bookmarks.add(alice.id, slug);
+      slugs.unshift(slug);
+    }
+    await profiles.block(alice.id, bob.name);
+    const page = await bookmarks.list(alice.id, { limit: 2 });
+    expect(page.articlesCount).toBe(2);
+    expect(page.articles.map((x) => x.slug)).toEqual([slugs[1], slugs[3]] as string[]);
+    await profiles.unblock(alice.id, bob.name);
+    expect((await bookmarks.list(alice.id, {})).articles.map((x) => x.slug)).toEqual(slugs);
   });
 });

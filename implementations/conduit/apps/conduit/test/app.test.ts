@@ -82,6 +82,40 @@ describe('the article search', () => {
   });
 });
 
+describe('the blocks', () => {
+  it('blocks, lists and unblocks a user', async () => {
+    const { json } = await api('/users/login', {
+      method: 'POST',
+      body: { user: { email: 'johndoe@example.com', password: 'password123' } },
+    });
+    const token = json.user.token as string;
+    for (const [method, path] of [
+      ['POST', '/profiles/janedoe/block'],
+      ['DELETE', '/profiles/janedoe/block'],
+      ['GET', '/user/blocks'],
+    ] as const) {
+      expect((await api(path, { method })).status).toBe(401);
+    }
+    const blocked = await api('/profiles/janedoe/block', { method: 'POST', token });
+    expect(blocked).toEqual({
+      status: 200,
+      json: { block: { username: 'janedoe', createdAt: expect.any(String) } },
+    });
+    expect(await api('/user/blocks', { token })).toEqual({
+      status: 200,
+      json: { blocks: [blocked.json.block], blocksCount: 1 },
+    });
+    expect(await api('/articles?author=janedoe', { token })).toEqual({
+      status: 200,
+      json: { articles: [], articlesCount: 0 },
+    });
+    for (let i = 0; i < 2; i++) {
+      expect((await api('/profiles/janedoe/block', { method: 'DELETE', token })).status).toBe(204);
+    }
+    expect((await api('/user/blocks', { token })).json).toEqual({ blocks: [], blocksCount: 0 });
+  });
+});
+
 describe('the pages', () => {
   it('shows the search text and order again, and an unknown order as the default one', async () => {
     const popular = await (await testApp.fetch('/search?q=welcome&sort=popular')).text();

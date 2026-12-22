@@ -1,17 +1,21 @@
 import { module } from '@putnami/application';
 import { ownTables, provideRepository, repositoryToken } from '@putnami/database';
 import { UserService } from 'identity';
-import { FollowsTable, profilesMigrations } from './follows.table';
 import { ProfileService } from './profile.service';
+import { BlocksTable, FollowsTable, profilesMigrations } from './profiles.tables';
 
-export type { FollowChange, FollowListener, Profile } from './profile.service';
+export type { Block, BlockList, FollowChange, FollowListener, Profile } from './profile.service';
 export { ProfileService } from './profile.service';
 
 /** The profiles module. */
 export const profilesModule = () =>
   module('profiles')
     .require(UserService)
-    .use(ownTables(FollowsTable))
+    .use(ownTables(FollowsTable, BlocksTable))
     .use(profilesMigrations)
     .register(provideRepository(FollowsTable, { visibility: 'private' }))
-    .provide(ProfileService, { deps: [UserService, repositoryToken(FollowsTable)], visibility: 'public' });
+    .register(provideRepository(BlocksTable, { visibility: 'private' }))
+    .provide(ProfileService, {
+      deps: [UserService, repositoryToken(FollowsTable), repositoryToken(BlocksTable)],
+      visibility: 'public',
+    });

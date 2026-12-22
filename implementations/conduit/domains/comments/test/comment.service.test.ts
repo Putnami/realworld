@@ -4,12 +4,13 @@ import { createTestApp, type TestApp } from '@putnami/application/testing';
 import { provision, sql } from '@putnami/database';
 import { ArticleService, articlesModule } from 'articles';
 import { identityModule, UserService, userIdOfToken } from 'identity';
-import { profilesModule } from 'profiles';
+import { ProfileService, profilesModule } from 'profiles';
 import { CommentService, commentsModule } from '../src';
 
 let db: Awaited<ReturnType<typeof provision>>;
 let testApp: TestApp;
 let users: UserService;
+let profiles: ProfileService;
 let articles: ArticleService;
 let comments: CommentService;
 
@@ -20,6 +21,7 @@ beforeAll(async () => {
       application().use(sql()).use(identityModule()).use(profilesModule()).use(articlesModule()).use(commentsModule()),
   });
   users = testApp.app.context.get(UserService);
+  profiles = testApp.app.context.get(ProfileService);
   articles = testApp.app.context.get(ArticleService);
   comments = testApp.app.context.get(CommentService);
 }, 120_000);
@@ -69,5 +71,39 @@ describe('CommentService', () => {
     await comments.add(author.id, slug, 'Soon gone');
     await articles.delete(author.id, slug);
     await expect(comments.list(slug)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('hides the comments of a blocked user from the blocker only, on every article', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const carol = await newUser('car');
+    const { slug } = await articles.create(carol.id, { title: 'Talk', description: 'd', body: 'b' });
+    await comments.add(bob.id, slug, 'From Bob');
+    await comments.add(carol.id, slug, 'From Carol');
+    await profiles.block(alice.id, bob.name);
+    const bodies = async (viewer?: string) => (await comments.list(slug, viewer)).map((c) => c.body);
+    expect(await bodies(alice.id)).toEqual(['From Carol']);
+    for (const viewer of [undefined, bob.id, carol.id]) {
+      expect(await bodies(viewer)).toEqual(['From Bob', 'From Carol']);
+    }
+    await profiles.unblock(alice.id, bob.name);
+    expect(await bodies(alice.id)).toEqual(['From Bob', 'From Carol']);
+  });
+
+  it('refuses the comment of a blocked user, who can still delete an earlier one', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const { slug } = await articles.create(alice.id, { title: 'Talk', description: 'd', body: 'b' });
+    const { id } = await comments.add(bob.id, slug, 'Before');
+    await profiles.block(alice.id, bob.name);
+    for (const body of ['After', '']) {
+      await expect(comments.add(bob.id, slug, body)).rejects.toMatchObject({
+        status: 403,
+        response: { errors: { article: ['forbidden'] } },
+      });
+    }
+    expect(await comments.list(slug)).toHaveLength(1);
+    await comments.delete(bob.id, slug, id);
+    expect(await comments.list(slug)).toEqual([]);
   });
 });

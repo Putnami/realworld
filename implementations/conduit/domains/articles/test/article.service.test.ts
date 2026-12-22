@@ -109,4 +109,66 @@ describe('ArticleService', () => {
     expect(deleted).toEqual([id]);
     await expect(articles.get(slug)).rejects.toMatchObject({ status: 404 });
   });
+
+  it('leaves the articles of a blocked author out of every list, for the blocker only', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const carol = await newUser('car');
+    const tag = `t${crypto.randomUUID().slice(0, 8)}`;
+    const slugs: string[] = [];
+    for (const author of [carol, bob, carol, bob, carol]) {
+      const { slug } = await articles.create(author.id, draft(`Post ${tag}`, [tag]));
+      await articles.favorite(carol.id, slug);
+      slugs.unshift(slug);
+    }
+    const [c3, b2, c2, b1, c1] = slugs;
+    await profiles.follow(alice.id, carol.name);
+    await profiles.block(alice.id, bob.name);
+    // Alice may follow Bob again: her feed still leaves him out.
+    await profiles.follow(alice.id, bob.name);
+
+    const lists = (viewer: string, window: { limit?: number; offset?: number } = {}) => [
+      articles.list({ tag, ...window }, viewer),
+      articles.list({ favorited: carol.name, ...window }, viewer),
+      articles.search({ words: [tag], ...window }, viewer),
+      articles.search({ words: [tag], popularity: new Map(), ...window }, viewer),
+    ];
+    const seen = async (page: ReturnType<typeof articles.list>) => {
+      const { articles: items, articlesCount } = await page;
+      return { slugs: items.map((item) => item.slug), articlesCount };
+    };
+    for (const page of [...lists(alice.id), articles.feed(alice.id, {})]) {
+      expect(await seen(page)).toEqual({ slugs: [c3, c2, c1] as string[], articlesCount: 3 });
+    }
+    for (const page of [...lists(alice.id, { limit: 2 }), articles.feed(alice.id, { limit: 2 })]) {
+      expect(await seen(page)).toEqual({ slugs: [c3, c2] as string[], articlesCount: 3 });
+    }
+    for (const page of [...lists(bob.id), ...lists(carol.id)]) {
+      expect(await seen(page)).toEqual({ slugs: [c3, b2, c2, b1, c1] as string[], articlesCount: 5 });
+    }
+    expect(await articles.list({ author: bob.name }, alice.id)).toEqual({ articles: [], articlesCount: 0 });
+    expect((await articles.list({ author: bob.name })).articlesCount).toBe(2);
+    expect((await articles.list({}, alice.id)).articlesCount).toBe((await articles.list({})).articlesCount - 2);
+    expect((await articles.get(b1 as string, alice.id)).slug).toBe(b1 as string);
+
+    await profiles.unblock(alice.id, bob.name);
+    expect((await articles.list({ tag }, alice.id)).articlesCount).toBe(5);
+  });
+
+  it('refuses the favorite of a blocked user, who keeps and can take back the earlier ones', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const kept = await articles.create(alice.id, draft('Kept'));
+    const other = await articles.create(alice.id, draft('Other'));
+    await articles.favorite(bob.id, kept.slug);
+    await profiles.block(alice.id, bob.name);
+    await expect(articles.favorite(bob.id, other.slug)).rejects.toMatchObject({
+      status: 403,
+      response: { errors: { article: ['forbidden'] } },
+    });
+    expect(await articles.get(kept.slug, bob.id)).toMatchObject({ favorited: true, favoritesCount: 1 });
+    expect((await articles.unfavorite(bob.id, kept.slug)).favorited).toBe(false);
+    const theirs = await articles.create(bob.id, draft('Theirs'));
+    expect((await articles.favorite(alice.id, theirs.slug)).favorited).toBe(true);
+  });
 });

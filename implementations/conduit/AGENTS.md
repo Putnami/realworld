@@ -16,12 +16,13 @@ This is a Putnami workspace.
 
 - `apps/conduit/` is the application: `src/main.ts` composes it, `src/app/` holds the pages, `src/api/` the endpoints
   under `/api`, and `src/web/`, `src/http/`, `src/lib/` and `src/components/` what they share.
-- `domains/` holds one library project per business domain: `identity` (users, sign-in, tokens), `profiles` (follows),
+- `domains/` holds one library project per business domain: `identity` (users, sign-in, tokens), `profiles` (follows, blocks),
   `articles` (articles, tags, favorites, feed), `comments`, `bookmarks`, `notifications` and `search`
   (which has no table). A project keeps its tables, migrations and service in `src/` and its tests in `test/`;
   `src/index.ts` exports its module, its service and its types.
 - A domain reacts to another through the listeners its service takes (`onFollow`, `onFavorite`, `onAdd`, `onDelete`),
   which run in the transaction of the change: `notifications` is written this way.
+- `ProfileService.blockedIds` names the users a viewer blocks: every list of what users write leaves theirs out.
 - `src/main.ts` of the application uses the modules; pages and endpoints inject the services.
 
 ## Checks

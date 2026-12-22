@@ -73,27 +73,30 @@ export class NotificationService {
     });
   }
 
-  /** The user's notifications, newest first. */
+  /** The user's notifications, newest first, without those of the users they block. */
   async list(userId: string, query: PageQuery): Promise<NotificationPage> {
     const { limit, offset } = pageWindow(query);
+    const visible = await this.visibleTo(userId);
     const [rows, notificationsCount, unreadCount] = await Promise.all([
       // A repository takes a limit of 0 for no limit.
-      limit === 0 ? [] : this.notifications.find({ userId }, { orderBy: 'createdAt DESC, id DESC', limit, offset }),
-      this.notifications.count({ userId }),
-      this.unreadCount(userId),
+      limit === 0 ? [] : this.notifications.find(visible, { orderBy: 'createdAt DESC, id DESC', limit, offset }),
+      this.notifications.count(visible),
+      this.notifications.count({ ...visible, read: false }),
     ]);
     return { notifications: await this.toNotifications(rows, userId), notificationsCount, unreadCount };
   }
 
   async unreadCount(userId: string): Promise<number> {
-    return this.notifications.count({ userId, read: false });
+    return this.notifications.count({ ...(await this.visibleTo(userId)), read: false });
   }
 
   /** Marks a notification as read, also when it already is; 404 when the user has no such notification. */
   async markRead(userId: string, id: string): Promise<Notification> {
+    const blocked = await this.profiles.blockedIds(userId);
     const [row] = UUID.test(id)
       ? await this.notifications.sql<NotificationRow[]>`
-          UPDATE notifications SET read = true WHERE id = ${id} AND user_id = ${userId}
+          UPDATE notifications SET read = true
+          WHERE id = ${id} AND user_id = ${userId} AND actor_id <> ALL(${blocked}::uuid[])
           RETURNING id, user_id, actor_id, type, article_id, comment_id, read, created_at
         `
       : [];
@@ -102,8 +105,18 @@ export class NotificationService {
     return notification as Notification;
   }
 
+  /** Marks as read all the notifications the user sees: those of a blocked user come back as they were. */
   async markAllRead(userId: string): Promise<void> {
-    await this.notifications.sql`UPDATE notifications SET read = true WHERE user_id = ${userId} AND NOT read`;
+    const blocked = await this.profiles.blockedIds(userId);
+    await this.notifications.sql`
+      UPDATE notifications SET read = true
+      WHERE user_id = ${userId} AND NOT read AND actor_id <> ALL(${blocked}::uuid[])
+    `;
+  }
+
+  private async visibleTo(userId: string) {
+    const blocked = await this.profiles.blockedIds(userId);
+    return blocked.length > 0 ? { userId, actorId: { notIn: blocked } } : { userId };
   }
 
   /** Nobody is notified of what they do themselves. */

@@ -73,7 +73,7 @@ export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 /** Called with each favorite added or removed, in the transaction that writes it. */
 export type FavoriteListener = (change: FavoriteChange) => Promise<void>;
 
-type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
+type Filter = { authorId?: { in?: string[]; notIn?: string[] }; id?: { in: string[] } };
 
 function blank(value: unknown): boolean {
   return typeof value !== 'string' || value.trim() === '';
@@ -155,12 +155,13 @@ export class ArticleService {
   /** The articles that match every word, in any case. */
   async search(query: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
     const { limit, offset } = pageWindow(query);
+    const blocked = await this.profiles.blockedIds(viewerId);
     const conn = await this.articles.conn('read');
     const words = await Promise.all(
       [...new Set(query.words)].map(async (word) => ({ word, authorIds: await this.profiles.idsNamedLike(word) })),
     );
     // The ICU collation folds the case of every letter; the database's own may fold ASCII only.
-    let matches = conn`TRUE`;
+    let matches = conn`a.author_id <> ALL(${blocked}::uuid[])`;
     for (const { word, authorIds } of words) {
       matches = conn`${matches} AND (
         strpos(lower(a.title COLLATE "und-x-icu"), lower(${word} COLLATE "und-x-icu")) > 0
@@ -250,9 +251,10 @@ export class ArticleService {
     });
   }
 
+  /** Favorites an article; 403 when its author blocked the user. */
   async favorite(userId: string, slug: string): Promise<Article> {
     await atomically(async () => {
-      const article = await this.lockedRef(slug);
+      const article = await this.openRef(slug, userId);
       const added = await this.favorites.sql`
         INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${article.id})
         ON CONFLICT DO NOTHING RETURNING article_id
@@ -295,6 +297,22 @@ export class ArticleService {
     return row;
   }
 
+  /** `lockedRef`, for a user who adds something to the article: 403 when its author blocked them. */
+  async openRef(slug: string, userId: string): Promise<ArticleRef> {
+    const article = await this.lockedRef(slug);
+    if (await this.profiles.hasBlocked(article.authorId, userId)) throw conduitError(403, 'article', 'forbidden');
+    return article;
+  }
+
+  /** These article ids, in the order given, without the articles of the authors the viewer blocks. */
+  async unblockedIds(ids: readonly string[], viewerId: string): Promise<string[]> {
+    const blocked = await this.profiles.blockedIds(viewerId);
+    if (blocked.length === 0 || ids.length === 0) return [...ids];
+    const rows = await this.articles.find({ id: { in: [...ids] }, authorId: { in: blocked } });
+    const hidden = new Set(rows.map((row) => row.id));
+    return ids.filter((id) => !hidden.has(id));
+  }
+
   /** The slugs and titles of these articles, by article id. */
   async headingsOf(ids: readonly string[]): Promise<Map<string, ArticleHeading>> {
     if (ids.length === 0) return new Map();
@@ -313,8 +331,11 @@ export class ArticleService {
     );
   }
 
-  private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
+  /** A page of the articles of the filter, without those of the authors the viewer blocks. */
+  private async page(base: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
     const { limit, offset } = pageWindow(query);
+    const blocked = await this.profiles.blockedIds(viewerId);
+    const filter = blocked.length > 0 ? { ...base, authorId: { ...base.authorId, notIn: blocked } } : base;
     const rows = await this.articles.find(filter, { orderBy: 'createdAt DESC', limit, offset });
     return { articles: await this.items(rows, viewerId), articlesCount: await this.count(filter) };
   }
@@ -322,10 +343,12 @@ export class ArticleService {
   private async count(filter: Filter): Promise<number> {
     const conn = await this.articles.conn('read');
     const authors = filter.authorId?.in;
+    const blocked = filter.authorId?.notIn ?? [];
     const ids = filter.id?.in;
     const [row] = await conn<{ count: number }[]>`
       SELECT count(*)::int AS count FROM articles
       WHERE (${authors === undefined} OR author_id::text = ANY(${authors ?? []}::text[]))
+        AND author_id::text <> ALL(${blocked}::text[])
         AND (${ids === undefined} OR id::text = ANY(${ids ?? []}::text[]))
     `;
     return row?.count ?? 0;
