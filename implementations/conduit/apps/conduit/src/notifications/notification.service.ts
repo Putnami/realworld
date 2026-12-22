@@ -17,6 +17,15 @@ export interface Notification {
   article: { slug: string; title: string } | null;
 }
 
+/** A notification as its user exports it: who acted, and the slug of the article. */
+export interface NotificationExport {
+  type: NotificationType;
+  createdAt: string;
+  read: boolean;
+  actor: string;
+  article: string | null;
+}
+
 export interface NotificationPage {
   notifications: Notification[];
   notificationsCount: number;
@@ -95,6 +104,24 @@ export class NotificationService {
   async markAllRead(userId: string): Promise<void> {
     const conn = await this.notifications.conn();
     await conn`UPDATE notifications SET read = true WHERE user_id = ${userId} AND NOT read`;
+  }
+
+  /** All the user's notifications, oldest first. */
+  async exportOf(userId: string): Promise<NotificationExport[]> {
+    const rows = await this.notifications.find({ userId }, { orderBy: 'createdAt ASC' });
+    return (await this.toNotifications(rows, userId)).map(({ type, createdAt, read, actor, article }) => ({
+      type,
+      createdAt,
+      read,
+      actor: actor.username,
+      article: article?.slug ?? null,
+    }));
+  }
+
+  /** Drops the notifications of a user, and those they caused. */
+  async dropUser(userId: string): Promise<void> {
+    await this.notifications.deleteMany({ userId });
+    await this.notifications.deleteMany({ actorId: userId });
   }
 
   private async notify(fact: Fact): Promise<void> {

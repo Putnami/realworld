@@ -308,6 +308,20 @@
       "match": "exact",
       "path": "/api/user",
       "methods": [
+        "DELETE"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/delete.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/user",
+      "methods": [
         "GET",
         "HEAD"
       ],
@@ -361,6 +375,21 @@
         "package": "@putnami/application",
         "sourceKind": "typed-api",
         "evidencePath": "src/api/user/bookmarks/get.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/user/export",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/export/get.ts"
       }
     },
     {

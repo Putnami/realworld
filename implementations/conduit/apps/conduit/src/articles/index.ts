@@ -8,6 +8,7 @@ import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } f
 export type {
   Article,
   ArticleDeletedListener,
+  ArticleExport,
   ArticleInput,
   ArticleListItem,
   ArticleMatch,

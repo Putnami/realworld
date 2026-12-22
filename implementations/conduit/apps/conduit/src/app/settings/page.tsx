@@ -73,6 +73,28 @@ export default page().render(function SettingsPage() {
                 Or click here to logout.
               </button>
             </Form>
+            <hr />
+            <p>
+              <a href='/api/user/export' download='conduit-export.json' data-testid='export-data'>
+                Export my data
+              </a>
+            </p>
+            <Form method='post'>
+              <CsrfInput />
+              <input type='hidden' name='intent' value='delete' />
+              <fieldset className='form-group'>
+                <input
+                  className='form-control'
+                  type='password'
+                  name='deletePassword'
+                  data-testid='delete-password'
+                  placeholder='Your password, to delete your account'
+                />
+              </fieldset>
+              <button type='submit' className='btn btn-danger' data-testid='delete-account'>
+                Delete my account
+              </button>
+            </Form>
           </div>
         </div>
       </div>

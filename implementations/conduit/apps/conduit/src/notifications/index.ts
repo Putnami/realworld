@@ -7,7 +7,7 @@ import { ProfileService } from '../profiles';
 import { NotificationService } from './notification.service';
 import { NotificationsTable, notificationsMigrations } from './notifications.table';
 
-export type { Notification, NotificationPage, NotificationType } from './notification.service';
+export type { Notification, NotificationExport, NotificationPage, NotificationType } from './notification.service';
 export { NotificationService } from './notification.service';
 
 /** The notifications module. */

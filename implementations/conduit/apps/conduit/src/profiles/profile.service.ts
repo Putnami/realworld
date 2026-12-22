@@ -79,6 +79,19 @@ export class ProfileService {
     return rows.map((row) => row.followeeId);
   }
 
+  /** The usernames the user follows, the first followed first. */
+  async followingOf(userId: string): Promise<string[]> {
+    const rows = await this.follows.find({ followerId: userId }, { orderBy: 'createdAt ASC' });
+    const users = new Map((await this.users.byIds(rows.map((row) => row.followeeId))).map((user) => [user.id, user]));
+    return rows.flatMap((row) => users.get(row.followeeId)?.username ?? []);
+  }
+
+  /** Drops the follows of a user, and those of their followers. */
+  async dropUser(userId: string): Promise<void> {
+    await this.follows.deleteMany({ followerId: userId });
+    await this.follows.deleteMany({ followeeId: userId });
+  }
+
   /** The id of a username, or undefined. */
   async idOf(username: string): Promise<string | undefined> {
     return (await this.users.byUsername(username))?.id;

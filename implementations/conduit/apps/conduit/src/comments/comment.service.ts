@@ -23,6 +23,9 @@ interface CommentRow {
   updatedAt: string;
 }
 
+/** A comment as its author exports it, with the slug of its article. */
+export type CommentExport = Omit<Comment, 'author'> & { article: string };
+
 /** Called with the author, the id and the article of a new comment. */
 export type CommentAddedListener = (authorId: string, commentId: number, article: ArticleRef) => Promise<void>;
 
@@ -96,6 +99,24 @@ export class CommentService {
       WHERE article_id::text = ANY(${[...articleIds]}::text[]) GROUP BY article_id
     `;
     return new Map(rows.map((row) => [row.articleId, row.count]));
+  }
+
+  /** The comments a user wrote, oldest first. */
+  async exportOf(userId: string): Promise<CommentExport[]> {
+    const rows = await this.comments.find({ authorId: userId }, { orderBy: 'id ASC' });
+    const headings = await this.articles.headings(rows.map((row) => row.articleId));
+    return rows.map((row) => ({
+      id: row.id,
+      article: headings.get(row.articleId)?.slug ?? '',
+      body: row.body,
+      createdAt: new Date(row.createdAt).toISOString(),
+      updatedAt: new Date(row.updatedAt).toISOString(),
+    }));
+  }
+
+  /** Drops the comments a user wrote. */
+  async dropUser(userId: string): Promise<void> {
+    await this.comments.deleteMany({ authorId: userId });
   }
 
   private async dropArticle(articleId: string): Promise<void> {

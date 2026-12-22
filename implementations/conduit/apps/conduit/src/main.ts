@@ -1,4 +1,5 @@
 import {
+  type AuthStrategy,
   api,
   application,
   authenticate,
@@ -12,11 +13,12 @@ import {
 } from '@putnami/application';
 import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
+import { accountModule } from './account';
 import { articlesModule } from './articles';
 import { blocksModule } from './blocks';
 import { bookmarksModule } from './bookmarks';
 import { commentsModule } from './comments';
-import { identityModule, jwtSecret, SESSION_COOKIE } from './identity';
+import { identityModule, jwtSecret, SESSION_COOKIE, UserService } from './identity';
 import { notificationsModule } from './notifications';
 import { profilesModule } from './profiles';
 import { searchModule } from './search';
@@ -52,15 +54,24 @@ function onError(error: unknown) {
  * Serves the RealWorld API under /api and the server-rendered frontend. The API reads
  * `Authorization: Token <jwt>`; the pages read the same token from the httpOnly session cookie.
  */
-export const app = () =>
-  application()
+export const app = () => {
+  const root = application();
+  // A token outlives the account it names: it authenticates only while the user exists.
+  const existing =
+    (strategy: AuthStrategy): AuthStrategy =>
+    async (ctx) => {
+      const principal = await strategy(ctx);
+      const known = principal?.sub ? await root.context.get(UserService).byId(principal.sub) : undefined;
+      return known ? principal : undefined;
+    };
+  return root
     .use(logger())
     .use(
       http({ onError }).prepend(
         authenticate({
           anyOf: [
-            hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE }),
-            hmacJwtStrategy({ secret: jwtSecret() }),
+            existing(hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE })),
+            existing(hmacJwtStrategy({ secret: jwtSecret() })),
           ],
         }),
       ),
@@ -74,7 +85,9 @@ export const app = () =>
     .use(bookmarksModule())
     .use(notificationsModule())
     .use(searchModule())
+    .use(accountModule())
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
     .use(new DemoSeedPlugin())
     .use(react({ securityHeaders: { contentSecurityPolicy } }));
+};

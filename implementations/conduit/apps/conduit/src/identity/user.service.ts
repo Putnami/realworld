@@ -126,6 +126,19 @@ export class UserService {
     return this.authenticated(toUser(await this.users.save(next)));
   }
 
+  /** Refuses a password that is not the user's. */
+  async confirmPassword(userId: string, password: unknown): Promise<void> {
+    if (isBlank(password)) throw conduitError(422, 'password', "can't be blank");
+    const row = await this.users.get({ id: userId });
+    if (!row || !(await Bun.password.verify(String(password), row.passwordHash))) {
+      throw conduitError(403, 'password', 'is invalid');
+    }
+  }
+
+  async remove(userId: string): Promise<void> {
+    await this.users.delete({ id: userId });
+  }
+
   async byId(id: string): Promise<User | undefined> {
     const row = await this.users.get({ id });
     return row ? toUser(row) : undefined;

@@ -58,6 +58,12 @@ export class BlockService {
     return (await this.blocks.find({ blockerId: userId })).map((row) => row.blockedId);
   }
 
+  /** Drops the blocks of a user, and those others put on them. */
+  async dropUser(userId: string): Promise<void> {
+    await this.blocks.deleteMany({ blockerId: userId });
+    await this.blocks.deleteMany({ blockedId: userId });
+  }
+
   isBlocked(blockerId: string, userId: string): Promise<boolean> {
     return this.blocks.exists({ blockerId, blockedId: userId });
   }

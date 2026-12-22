@@ -56,6 +56,21 @@ export class BookmarkService {
     return { articles: await this.articles.itemsByIds(page, viewerId ?? userId), articlesCount: visible.length };
   }
 
+  /** The user's bookmarks, oldest first. */
+  async exportOf(userId: string): Promise<Bookmark[]> {
+    const rows = await this.bookmarks.find({ userId }, { orderBy: 'createdAt ASC' });
+    const headings = await this.articles.headings(rows.map((row) => row.articleId));
+    return rows.map((row) => ({
+      slug: headings.get(row.articleId)?.slug ?? '',
+      createdAt: new Date(row.createdAt).toISOString(),
+    }));
+  }
+
+  /** Drops the bookmarks of a user. */
+  async dropUser(userId: string): Promise<void> {
+    await this.bookmarks.deleteMany({ userId });
+  }
+
   private async dropArticle(articleId: string): Promise<void> {
     const conn = await this.bookmarks.conn();
     await conn`DELETE FROM bookmarks WHERE article_id = ${articleId}`;

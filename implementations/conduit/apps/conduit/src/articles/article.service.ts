@@ -61,6 +61,9 @@ export interface ArticleMatch {
   favorites: number;
 }
 
+/** An article as its author exports it. */
+export type ArticleExport = Omit<Article, 'favorited' | 'favoritesCount' | 'author'>;
+
 /** Called with the id of each deleted article. */
 export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 
@@ -208,8 +211,7 @@ export class ArticleService {
 
   async delete(userId: string, slug: string): Promise<void> {
     const row = await this.ownedRow(userId, slug);
-    for (const listener of this.deletedListeners) await listener(row.id);
-    await this.articles.delete({ id: row.id });
+    await this.drop(row.id);
   }
 
   async favorite(userId: string, slug: string): Promise<Article> {
@@ -227,6 +229,35 @@ export class ArticleService {
     await this.favorites.delete({ userId, articleId: row.id });
     await Promise.all(this.unfavoriteListeners.map((listener) => listener(userId, row)));
     return this.get(slug, userId);
+  }
+
+  /** The articles of an author, oldest first, with their bodies and tags. */
+  async exportOf(authorId: string): Promise<ArticleExport[]> {
+    const rows = await this.articles.find({ authorId }, { orderBy: 'createdAt ASC' });
+    if (rows.length === 0) return [];
+    const tags = await this.tags.find({ articleId: { in: rows.map((row) => row.id) } }, { orderBy: 'position ASC' });
+    return rows.map(({ id, slug, title, description, body, createdAt, updatedAt }) => ({
+      slug,
+      title,
+      description,
+      body,
+      tagList: tags.filter((tag) => tag.articleId === id).map((tag) => tag.tag),
+      createdAt,
+      updatedAt,
+    }));
+  }
+
+  /** The slugs of the articles a user favorited, the first favorited first. */
+  async favoritesOf(userId: string): Promise<string[]> {
+    const rows = await this.favorites.find({ userId }, { orderBy: 'createdAt ASC' });
+    const headings = await this.headings(rows.map((row) => row.articleId));
+    return rows.flatMap((row) => headings.get(row.articleId)?.slug ?? []);
+  }
+
+  /** Drops the articles and the favorites of a user. */
+  async dropUser(userId: string): Promise<void> {
+    await this.favorites.deleteMany({ userId });
+    for (const row of await this.articles.find({ authorId: userId })) await this.drop(row.id);
   }
 
   /** Every tag in use, the most used first. */
@@ -289,6 +320,11 @@ export class ArticleService {
         AND NOT (a.author_id::text = ANY(${hidden}::text[]))
       GROUP BY a.id ORDER BY a.created_at DESC
     `;
+  }
+
+  private async drop(articleId: string): Promise<void> {
+    for (const listener of this.deletedListeners) await listener(articleId);
+    await this.articles.delete({ id: articleId });
   }
 
   private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
