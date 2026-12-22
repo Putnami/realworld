@@ -205,3 +205,9 @@ Limits:
   prompt names the commit to start from.
 - **CLI.** The upgrade of the global CLI was refused in two sessions, `folders` and `projects`. Their checks ran on the
   version the workspace pins, as reported by the sessions.
+
+### 2026-12-22, while T3 was running
+
+- **Prompt.** From T3 on, each runner is told the exact commit to start from, the T2 commit that was measured, and to
+  stop if its checkout is at another one. The line that upgraded the global CLI is gone: two sessions were refused it,
+  and the workspace pins its version. Both changes are the same for the three variants.
