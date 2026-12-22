@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticleService } from '../articles';
+import type { BlockService } from '../blocks';
 import type { CommentService } from '../comments';
 import { conduitError } from '../identity';
 import type { Profile, ProfileService } from '../profiles';
@@ -38,6 +39,7 @@ export class NotificationService {
     private readonly profiles: ProfileService,
     private readonly articles: ArticleService,
     comments: CommentService,
+    private readonly blocks: BlockService,
     private readonly notifications: Repository<typeof NotificationsTable>,
   ) {
     profiles.onFollow((actorId, userId) => this.notify({ userId, actorId, type: 'follow' }));
@@ -65,8 +67,12 @@ export class NotificationService {
   async list(userId: string, query: { limit?: number; offset?: number }): Promise<NotificationPage> {
     const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
     const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
+    const hidden = await this.blocks.blockedIds(userId);
     const [rows, notificationsCount, unreadCount] = await Promise.all([
-      this.notifications.find({ userId }, { orderBy: 'createdAt DESC', limit, offset }),
+      this.notifications.find(
+        { userId, ...(hidden.length > 0 && { actorId: { notIn: hidden } }) },
+        { orderBy: 'createdAt DESC', limit, offset },
+      ),
       this.count(userId, false),
       this.unreadCount(userId),
     ]);
@@ -108,9 +114,11 @@ export class NotificationService {
   }
 
   private async count(userId: string, unreadOnly: boolean): Promise<number> {
+    const hidden = await this.blocks.blockedIds(userId);
     const conn = await this.notifications.conn('read');
     const [row] = await conn<{ count: number }[]>`
-      SELECT count(*)::int AS count FROM notifications WHERE user_id = ${userId} AND (NOT ${unreadOnly} OR NOT read)
+      SELECT count(*)::int AS count FROM notifications
+      WHERE user_id = ${userId} AND (NOT ${unreadOnly} OR NOT read) AND NOT (actor_id::text = ANY(${hidden}::text[]))
     `;
     return row?.count ?? 0;
   }

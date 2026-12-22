@@ -13,6 +13,7 @@ import {
 import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
 import { articlesModule } from './articles';
+import { blocksModule } from './blocks';
 import { bookmarksModule } from './bookmarks';
 import { commentsModule } from './comments';
 import { identityModule, jwtSecret, SESSION_COOKIE } from './identity';
@@ -66,6 +67,7 @@ export const app = () =>
     )
     .use(sql({ autoApply: true }))
     .use(identityModule())
+    .use(blocksModule())
     .use(profilesModule())
     .use(articlesModule())
     .use(commentsModule())

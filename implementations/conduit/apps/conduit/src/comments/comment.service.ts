@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticleRef, ArticleService } from '../articles';
+import type { BlockService } from '../blocks';
 import { conduitError } from '../identity';
 import type { Profile, ProfileService } from '../profiles';
 import type { CommentsTable } from './comments.table';
@@ -36,6 +37,7 @@ export class CommentService {
   constructor(
     private readonly articles: ArticleService,
     private readonly profiles: ProfileService,
+    private readonly blocks: BlockService,
     private readonly comments: Repository<typeof CommentsTable>,
   ) {
     articles.onDelete((articleId) => this.dropArticle(articleId));
@@ -55,11 +57,16 @@ export class CommentService {
   async list(slug: string, viewerId?: string): Promise<Comment[]> {
     const article = await this.articles.ref(slug);
     const rows = await this.comments.find({ articleId: article.id }, { orderBy: 'id ASC' });
-    return this.toComments(rows, viewerId);
+    const hidden = await this.blocks.blockedIds(viewerId);
+    return this.toComments(
+      rows.filter((row) => !hidden.includes(row.authorId)),
+      viewerId,
+    );
   }
 
   async add(authorId: string, slug: string, body: unknown): Promise<Comment> {
     const article = await this.articles.ref(slug);
+    if (await this.blocks.isBlocked(article.authorId, authorId)) throw conduitError(403, 'article', 'forbidden');
     if (typeof body !== 'string' || body.trim() === '') throw conduitError(422, 'body', "can't be blank");
     const conn = await this.comments.conn();
     const [row] = await conn<CommentRow[]>`

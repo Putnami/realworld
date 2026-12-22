@@ -48,8 +48,12 @@ export class BookmarkService {
     const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
     const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
     const all = await this.bookmarks.find({ userId }, { orderBy: 'createdAt DESC' });
-    const page = all.slice(offset, offset + limit).map((row) => row.articleId);
-    return { articles: await this.articles.itemsByIds(page, viewerId ?? userId), articlesCount: all.length };
+    const visible = await this.articles.visibleIds(
+      all.map((row) => row.articleId),
+      viewerId ?? userId,
+    );
+    const page = visible.slice(offset, offset + limit);
+    return { articles: await this.articles.itemsByIds(page, viewerId ?? userId), articlesCount: visible.length };
   }
 
   private async dropArticle(articleId: string): Promise<void> {

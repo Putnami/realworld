@@ -1,6 +1,7 @@
 import { module } from '@putnami/application';
 import { ownTables, provideRepository, repositoryToken } from '@putnami/database';
 import { ArticleService } from '../articles';
+import { BlockService } from '../blocks';
 import { CommentService } from '../comments';
 import { ProfileService } from '../profiles';
 import { NotificationService } from './notification.service';
@@ -15,10 +16,11 @@ export const notificationsModule = () =>
     .require(ProfileService)
     .require(ArticleService)
     .require(CommentService)
+    .require(BlockService)
     .use(ownTables(NotificationsTable))
     .use(notificationsMigrations)
     .register(provideRepository(NotificationsTable, { visibility: 'private' }))
     .provide(NotificationService, {
-      deps: [ProfileService, ArticleService, CommentService, repositoryToken(NotificationsTable)],
+      deps: [ProfileService, ArticleService, CommentService, BlockService, repositoryToken(NotificationsTable)],
       visibility: 'public',
     });

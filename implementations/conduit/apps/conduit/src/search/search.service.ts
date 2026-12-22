@@ -34,7 +34,7 @@ export class SearchService {
     const terms = await Promise.all(
       words.map(async (word) => ({ word, authorIds: await this.users.idsNamedLike(word) })),
     );
-    const matches = await this.articles.matching(terms);
+    const matches = await this.articles.matching(terms, viewerId);
     if (sort === 'popular') {
       const comments = await this.comments.countsOf(matches.map((match) => match.id));
       const score = (match: { id: string; favorites: number }) => match.favorites + (comments.get(match.id) ?? 0);

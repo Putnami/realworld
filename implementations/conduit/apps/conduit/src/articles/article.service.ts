@@ -1,4 +1,5 @@
 import type { Repository } from '@putnami/database';
+import type { BlockService } from '../blocks';
 import { conduitError } from '../identity';
 import type { Profile, ProfileService } from '../profiles';
 import type { ArticleRow, ArticlesTable, ArticleTagsTable, FavoritesTable } from './articles.tables';
@@ -108,6 +109,7 @@ export class ArticleService {
 
   constructor(
     private readonly profiles: ProfileService,
+    private readonly blocks: BlockService,
     private readonly articles: Repository<typeof ArticlesTable>,
     private readonly tags: Repository<typeof ArticleTagsTable>,
     private readonly favorites: Repository<typeof FavoritesTable>,
@@ -212,6 +214,7 @@ export class ArticleService {
 
   async favorite(userId: string, slug: string): Promise<Article> {
     const row = await this.rowOf(slug);
+    if (await this.blocks.isBlocked(row.authorId, userId)) throw conduitError(403, 'article', 'forbidden');
     if (!(await this.favorites.exists({ userId, articleId: row.id }))) {
       await this.favorites.save({ userId, articleId: row.id });
       await Promise.all(this.favoriteListeners.map((listener) => listener(userId, row)));
@@ -259,9 +262,19 @@ export class ArticleService {
     );
   }
 
+  /** The articles a viewer may see among these, in the order given. */
+  async visibleIds(ids: readonly string[], viewerId: string): Promise<string[]> {
+    const hidden = await this.blocks.blockedIds(viewerId);
+    if (ids.length === 0 || hidden.length === 0) return [...ids];
+    const rows = await this.articles.find({ id: { in: [...ids] }, authorId: { in: hidden } });
+    const hiddenIds = new Set(rows.map((row) => row.id));
+    return ids.filter((id) => !hiddenIds.has(id));
+  }
+
   /** The articles whose title or body contain each word, or whose author is one of its authors, newest first. */
-  async matching(terms: readonly SearchTerm[]): Promise<ArticleMatch[]> {
+  async matching(terms: readonly SearchTerm[], viewerId?: string): Promise<ArticleMatch[]> {
     const conn = await this.articles.conn('read');
+    const hidden = await this.blocks.blockedIds(viewerId);
     const words = terms.map((term) => term.word);
     const authors = terms.map((term) => term.authorIds.join(','));
     return conn<ArticleMatch[]>`
@@ -273,6 +286,7 @@ export class ArticleService {
           AND strpos(lower(a.body), lower(term.word)) = 0
           AND NOT (a.author_id::text = ANY(string_to_array(term.authors, ',')))
       )
+        AND NOT (a.author_id::text = ANY(${hidden}::text[]))
       GROUP BY a.id ORDER BY a.created_at DESC
     `;
   }
@@ -280,20 +294,19 @@ export class ArticleService {
   private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
     const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
     const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
-    const rows = await this.articles.find(filter, { orderBy: 'createdAt DESC', limit, offset });
-    return { articles: await this.items(rows, viewerId), articlesCount: await this.count(filter) };
-  }
-
-  private async count(filter: Filter): Promise<number> {
-    const conn = await this.articles.conn('read');
+    const hidden = await this.blocks.blockedIds(viewerId);
     const authors = filter.authorId?.in;
     const ids = filter.id?.in;
-    const [row] = await conn<{ count: number }[]>`
-      SELECT count(*)::int AS count FROM articles
+    const conn = await this.articles.conn('read');
+    const found = await conn<{ id: string }[]>`
+      SELECT id FROM articles
       WHERE (${authors === undefined} OR author_id::text = ANY(${authors ?? []}::text[]))
         AND (${ids === undefined} OR id::text = ANY(${ids ?? []}::text[]))
+        AND NOT (author_id::text = ANY(${hidden}::text[]))
+      ORDER BY created_at DESC
     `;
-    return row?.count ?? 0;
+    const page = found.slice(offset, offset + limit).map((row) => row.id);
+    return { articles: await this.itemsByIds(page, viewerId), articlesCount: found.length };
   }
 
   private async items(rows: readonly ArticleRow[], viewerId?: string): Promise<ArticleListItem[]> {
