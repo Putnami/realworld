@@ -15,7 +15,7 @@ cd "$dir/clone"
 git checkout -q --detach "$before"
 cd implementations/conduit
 putnami install >/dev/null 2>&1
-putnami lint,test,build --all >"$dir/before.log" 2>&1 || { tail -30 "$dir/before.log"; echo "the state before does not pass"; exit 1; }
+putnami lint,test,build --all --no-fix >"$dir/before.log" 2>&1 || { tail -30 "$dir/before.log"; echo "the state before does not pass"; exit 1; }
 git checkout -q --detach "$after"
 putnami install >/dev/null 2>&1
 start=$(date +%s.%N)

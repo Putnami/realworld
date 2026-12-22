@@ -183,3 +183,9 @@ Limits:
   short report at the end.
 - **Oracles** stay held out, as written above. For a few minutes this file said that runners receive them; no runner
   was started that way.
+
+### 2026-12-22, while T1 was evaluated
+
+- `impacted.sh` filled the cache with a lint that fixes files, then measured one that does not. These are different
+  tasks, so no lint result could come from the cache. Both now run with `--no-fix`. The T1 figures were measured again
+  with the corrected script; on a change of `bookmarks` alone it re-tests two projects and serves tasks from the cache.
