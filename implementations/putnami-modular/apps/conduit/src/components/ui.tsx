@@ -25,7 +25,7 @@ export function AuthorLine({ author, date }: { author: Profile; date: string }) 
   return (
     <>
       <Link to={`/profile/${encodeURIComponent(author.username)}`}>
-        <img src={avatar(author.image)} alt={author.username} />
+        <img src={avatar(author.image)} alt={author.username} width={32} height={32} />
       </Link>
       <div className='info'>
         <Link to={`/profile/${encodeURIComponent(author.username)}`} className='author'>
@@ -38,13 +38,23 @@ export function AuthorLine({ author, date }: { author: Profile; date: string }) 
 }
 
 /** A favorite toggle that posts to the article's own action, then comes back here. */
-export function FavoriteButton({ article, back, signedIn }: { article: ArticleSummary; back: string; signedIn: boolean }) {
+export function FavoriteButton({
+  article,
+  back,
+  signedIn,
+}: {
+  article: ArticleSummary;
+  back: string;
+  signedIn: boolean;
+}) {
   const className = `btn btn-sm pull-xs-right ${article.favorited ? 'btn-primary' : 'btn-outline-primary'}`;
   if (!signedIn) {
     return (
-      <Link to='/login' className={className}>
-        <i className='ion-heart' /> {article.favoritesCount}
-      </Link>
+      <form method='get' action='/login' className='pull-xs-right'>
+        <button type='submit' className={className}>
+          <i className='ion-heart' /> {article.favoritesCount}
+        </button>
+      </form>
     );
   }
   return (
@@ -58,7 +68,15 @@ export function FavoriteButton({ article, back, signedIn }: { article: ArticleSu
   );
 }
 
-export function ArticlePreview({ article, back, signedIn }: { article: ArticleSummary; back: string; signedIn: boolean }) {
+export function ArticlePreview({
+  article,
+  back,
+  signedIn,
+}: {
+  article: ArticleSummary;
+  back: string;
+  signedIn: boolean;
+}) {
   return (
     <div className='article-preview'>
       <div className='article-meta'>
@@ -104,7 +122,9 @@ export function ArticleList({
   href,
   back,
   signedIn,
+  empty,
 }: {
+  empty?: React.ReactNode;
   articles: ArticleSummary[];
   count: number;
   page: number;
@@ -113,7 +133,7 @@ export function ArticleList({
   signedIn: boolean;
 }) {
   if (articles.length === 0) {
-    return <div className='article-preview empty-feed-message'>No articles are here... yet.</div>;
+    return <div className='article-preview empty-feed-message'>{empty ?? 'No articles are here... yet.'}</div>;
   }
   return (
     <>

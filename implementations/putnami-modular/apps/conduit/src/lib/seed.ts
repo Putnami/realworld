@@ -39,6 +39,9 @@ export class DemoSeed implements Plugin {
     const john = await identity.byUsername(DEMO.username);
     if (!john) return;
     const articles = root.context.get(ArticleService);
-    for (const article of ARTICLES) await articles.create(john.id, article);
+    for (const article of ARTICLES) {
+      // biome-ignore lint/performance/noAwaitInLoops: one after the other, so that their dates keep this order
+      await articles.create(john.id, article);
+    }
   }
 }

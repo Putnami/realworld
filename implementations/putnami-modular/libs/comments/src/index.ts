@@ -26,4 +26,7 @@ export const commentsModule = module('comments')
   .use(commentsMigrations)
   .use(new CommentsSubscription())
   .register(provideRepository(CommentsTable, { visibility: 'private' }))
-  .provide(CommentService, { deps: [ArticleService, ProfileService, repositoryToken(CommentsTable)], visibility: 'public' });
+  .provide(CommentService, {
+    deps: [ArticleService, ProfileService, repositoryToken(CommentsTable)],
+    visibility: 'public',
+  });

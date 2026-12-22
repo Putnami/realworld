@@ -1,3 +1,43 @@
 # Frictions: Putnami modular monolith (canary 0.8.0-20261222135559-f2e743d7c)
 
 Run started 2026-12-22 14:04:56 UTC. One entry per friction, written when it happened.
+
+## F1: `putnami upgrade --channel canary` in the new workspace exited with code 2 after a successful run
+- When: 14:05 UTC (turn ~6)
+- Category: tooling
+- What happened: right after `putnami init`, `putnami upgrade --channel canary` printed only success lines (extensions, templates, agent workflows up to date, workspace setup completed) but the shell got exit code 2. Running it again exited 0 with the same output.
+- Cost: 1 turn, under a minute.
+- Workaround: ran it again and checked the exit code.
+- Suggested fix: make the exit code match the output, or print the step that failed.
+
+## F2: `@playwright/test` cannot be resolved by the shared suite from inside a workspace project
+- When: 14:20 UTC (turn ~55)
+- Category: tooling
+- What happened: `specs/e2e/*.spec.ts` import `@playwright/test`, which Node resolves upward from `specs/e2e`, outside the workspace. `putnami deps add @playwright/test@1.63.0 --projects conduit --dev` installs it under `apps/conduit/node_modules`, where the suite does not look. A `playwright.config.ts` inside the project would also enter the project's `test~types` check, which type-checks every TypeScript file of the project and the files they import, and would fail on the suite's own imports.
+- Cost: 2 turns, about 3 minutes.
+- Workaround: `playwright.config.ts` at the workspace root (no project owns it), run with `NODE_PATH=apps/conduit/node_modules apps/conduit/node_modules/.bin/playwright test -c playwright.config.ts`.
+- Suggested fix: a documented recipe in the Playwright section of the testing guide for a suite that lives outside the workspace (or a `putnami e2e` task that runs Playwright with the project's resolution).
+
+## F3: Signed-out "Favorite" links to `/login` broke the suite's strict `a[href="/login"]` locator
+- When: 14:25 UTC (turn ~58)
+- Category: spec
+- What happened: rendering the favorite and follow buttons of a signed-out visitor as links to `/login` made `page.locator('a[href="/login"]')` match 11 elements, and Playwright's strict mode failed `toBeVisible()` in the auth and comment tests. `SELECTORS.md` does not say the navbar's sign-in link must be the only link to `/login`.
+- Cost: 1 E2E run, about 5 minutes.
+- Workaround: signed-out buttons are `<button>`s in a `GET /login` form.
+- Suggested fix (spec): state in `SELECTORS.md` that the page holds exactly one `a[href="/login"]` when signed out, or scope the locator to `.navbar`.
+
+## F4: The icon font from the CDN does not load in the test browser, so clickable `<i>` icons have no size
+- When: 14:26 UTC (turn ~60)
+- Category: environment
+- What happened: the suite clicks `.tag-list .tag-pill i` and `span.mod-options i.ion-trash-a`. The template loads Ionicons from cdnjs, which the sandboxed Chromium does not reach; the empty `<i>` has zero size and `locator.click` times out ("element is not visible").
+- Cost: 1 E2E run, about 2 minutes.
+- Workaround: a small `public/app.css` that gives those icons a minimum size.
+- Suggested fix: none for the framework; the spec could note that tests click icon elements.
+
+## F5: An enhanced `<Form>` keeps its textarea's text after the action redirects back to the same page
+- When: 14:26 UTC (turn ~60)
+- Category: doc
+- What happened: the comment form posts to the article page's action, which redirects to the same page with `303`. With JavaScript, the client navigation re-renders the page with the new comment, but the uncontrolled `<textarea>` keeps "Test comment", and the suite's "should clear comment form after posting" failed. Without JavaScript the page reloads and the form is empty, so the two paths differ.
+- Cost: 1 E2E run, about 2 minutes.
+- Workaround: `key={comments.length}` on the form, so React remounts it after each new comment.
+- Suggested fix: document it in `forms-and-actions.md` (reset after a successful post), or reset a submitted form when its action redirects to the page it is on.

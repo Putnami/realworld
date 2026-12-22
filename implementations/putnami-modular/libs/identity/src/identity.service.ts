@@ -50,13 +50,20 @@ const email = (value: unknown): string => {
 
 const password = (value: unknown): string => {
   const text = required('password', value);
-  if (text.length < MIN_PASSWORD) throw domainError(422, 'password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
+  if (text.length < MIN_PASSWORD)
+    throw domainError(422, 'password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
   return text;
 };
 
-const optionalText = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value : null);
+const optionalText = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() !== '' ? value : null;
 
-const toPublic = (row: UserRow): PublicUser => ({ id: row.id, username: row.username, bio: row.bio ?? null, image: row.image ?? null });
+const toPublic = (row: UserRow): PublicUser => ({
+  id: row.id,
+  username: row.username,
+  bio: row.bio ?? null,
+  image: row.image ?? null,
+});
 
 /** Users, registration, login, password hashing and session tokens. */
 export class IdentityService {
@@ -82,7 +89,8 @@ export class IdentityService {
     const mail = email(input.email);
     const secret = required('password', input.password);
     const row = await this.users.findOne({ email: mail });
-    if (!row || !(await Bun.password.verify(secret, row.passwordHash))) throw domainError(401, 'credentials', 'invalid');
+    if (!row || !(await Bun.password.verify(secret, row.passwordHash)))
+      throw domainError(401, 'credentials', 'invalid');
     return this.authUser(row);
   }
 
@@ -101,7 +109,10 @@ export class IdentityService {
     if ('password' in input) next.passwordHash = await Bun.password.hash(password(input.password));
     if ('bio' in input) next.bio = optionalText(input.bio);
     if ('image' in input) next.image = optionalText(input.image);
-    await this.assertFree(next.username === row.username ? undefined : next.username, next.email === row.email ? undefined : next.email);
+    await this.assertFree(
+      next.username === row.username ? undefined : next.username,
+      next.email === row.email ? undefined : next.email,
+    );
     return this.authUser(await this.users.save(next));
   }
 
@@ -123,11 +134,18 @@ export class IdentityService {
   }
 
   private async assertFree(username: string | undefined, mail: string | undefined): Promise<void> {
-    if (username && (await this.users.findOne({ username }))) throw domainError(409, 'username', 'has already been taken');
+    if (username && (await this.users.findOne({ username })))
+      throw domainError(409, 'username', 'has already been taken');
     if (mail && (await this.users.findOne({ email: mail }))) throw domainError(409, 'email', 'has already been taken');
   }
 
   private authUser(row: UserRow): AuthUser {
-    return { username: row.username, email: row.email, bio: row.bio ?? null, image: row.image ?? null, token: signToken(row.id) };
+    return {
+      username: row.username,
+      email: row.email,
+      bio: row.bio ?? null,
+      image: row.image ?? null,
+      token: signToken(row.id),
+    };
   }
 }

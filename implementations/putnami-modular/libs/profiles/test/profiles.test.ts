@@ -28,7 +28,12 @@ it('follows and unfollows a user', async () => {
   const reader = (await identity.byUsername('reader'))!;
   const writer = (await identity.byUsername('writer'))!;
 
-  expect(await profiles.get('writer', reader.id)).toEqual({ username: 'writer', bio: null, image: null, following: false });
+  expect(await profiles.get('writer', reader.id)).toEqual({
+    username: 'writer',
+    bio: null,
+    image: null,
+    following: false,
+  });
   expect((await profiles.follow(reader.id, 'writer')).following).toBe(true);
   expect((await profiles.follow(reader.id, 'writer')).following).toBe(true);
   expect(await profiles.followeeIds(reader.id)).toEqual([writer.id]);

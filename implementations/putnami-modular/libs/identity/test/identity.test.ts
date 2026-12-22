@@ -37,13 +37,17 @@ it('registers a user and logs them in', async () => {
 });
 
 it('refuses blank, invalid and taken fields', async () => {
-  expect(await errorsOf(() => identity.register({ username: '', email: 'x@example.com', password: 'password123' }))).toEqual({
+  expect(
+    await errorsOf(() => identity.register({ username: '', email: 'x@example.com', password: 'password123' })),
+  ).toEqual({
     username: ["can't be blank"],
   });
   expect(await errorsOf(() => identity.register({ username: 'x', email: 'nope', password: 'password123' }))).toEqual({
     email: ['is invalid'],
   });
-  expect(await errorsOf(() => identity.register({ username: 'ada', email: 'other@example.com', password: 'password123' }))).toEqual({
+  expect(
+    await errorsOf(() => identity.register({ username: 'ada', email: 'other@example.com', password: 'password123' })),
+  ).toEqual({
     username: ['has already been taken'],
   });
   expect(await errorsOf(() => identity.login({ email: 'ada@example.com', password: 'wrong-password' }))).toEqual({

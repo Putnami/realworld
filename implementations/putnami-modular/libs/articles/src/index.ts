@@ -22,4 +22,7 @@ export const articlesModule = module('articles')
   .use(ownTables(ArticlesTable, FavoritesTable))
   .use(articlesMigrations)
   .register(provideRepository(ArticlesTable, { visibility: 'private' }))
-  .provide(ArticleService, { deps: [IdentityService, ProfileService, repositoryToken(ArticlesTable)], visibility: 'public' });
+  .provide(ArticleService, {
+    deps: [IdentityService, ProfileService, repositoryToken(ArticlesTable)],
+    visibility: 'public',
+  });

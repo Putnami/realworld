@@ -30,7 +30,8 @@ export class ProfileService {
 
   async follow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
-    await this.follows.sql`INSERT INTO follows (follower_id, followee_id) VALUES (${viewerId}, ${user.id}) ON CONFLICT DO NOTHING`;
+    await this.follows
+      .sql`INSERT INTO follows (follower_id, followee_id) VALUES (${viewerId}, ${user.id}) ON CONFLICT DO NOTHING`;
     return profileOf(user, true);
   }
 

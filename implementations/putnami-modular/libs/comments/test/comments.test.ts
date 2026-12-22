@@ -46,7 +46,7 @@ it('adds, lists and deletes comments, and drops them with their article', async 
 
   expect(await errorsOf(() => comments.add(critic, article.slug, ' '))).toEqual({ body: ["can't be blank"] });
   expect(await errorsOf(() => comments.delete(author, article.slug, first.id))).toEqual({ comment: ['forbidden'] });
-  expect(await errorsOf(() => comments.delete(critic, article.slug, 99999))).toEqual({ comment: ['not found'] });
+  expect(await errorsOf(() => comments.delete(critic, article.slug, 99_999))).toEqual({ comment: ['not found'] });
   expect(await errorsOf(() => comments.list('no-such-article'))).toEqual({ article: ['not found'] });
   await comments.delete(critic, article.slug, first.id);
   expect(await comments.list(article.slug)).toHaveLength(1);

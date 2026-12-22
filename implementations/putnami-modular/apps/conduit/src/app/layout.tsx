@@ -25,6 +25,7 @@ export default layout().render(function RootLayout() {
       <Style href='https://cdnjs.cloudflare.com/ajax/libs/ionicons/2.0.1/css/ionicons.min.css' />
       <Style href='https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700|Lora:400,700' />
       <Style href='/styles.css' />
+      <Style href='/app.css' />
       <nav className='navbar navbar-light'>
         <div className='container'>
           <Link to='/' className='navbar-brand'>
@@ -43,7 +44,7 @@ export default layout().render(function RootLayout() {
                   &nbsp;Settings
                 </NavLink>
                 <NavLink to={`/profile/${encodeURIComponent(user.username)}`}>
-                  <img src={avatar(user.image)} className='user-pic' alt='' />
+                  <img src={avatar(user.image)} className='user-pic' alt='' width={26} height={26} />
                   {user.username}
                 </NavLink>
               </>

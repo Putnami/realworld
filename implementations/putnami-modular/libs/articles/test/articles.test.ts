@@ -38,7 +38,12 @@ afterAll(async () => {
 });
 
 it('creates, lists, filters and updates articles', async () => {
-  const first = await articles.create(alice, { title: 'First post', description: 'd', body: 'b', tagList: ['x', 'y', 'x'] });
+  const first = await articles.create(alice, {
+    title: 'First post',
+    description: 'd',
+    body: 'b',
+    tagList: ['x', 'y', 'x'],
+  });
   expect(first).toMatchObject({ title: 'First post', tagList: ['x', 'y'], favorited: false, favoritesCount: 0 });
   expect(first.author.username).toBe('alice');
   const second = await articles.create(alice, { title: 'First post', description: 'd', body: 'b' });
@@ -49,12 +54,16 @@ it('creates, lists, filters and updates articles', async () => {
   expect(all.articles[0]?.slug).toBe(second.slug);
   expect(all.articles[0]).not.toHaveProperty('body');
   expect((await articles.list({ tag: 'y' })).articles.map((a) => a.slug)).toEqual([first.slug]);
-  expect((await articles.list({ author: 'alice', limit: 1, offset: 1 })).articles.map((a) => a.slug)).toEqual([first.slug]);
+  expect((await articles.list({ author: 'alice', limit: 1, offset: 1 })).articles.map((a) => a.slug)).toEqual([
+    first.slug,
+  ]);
   expect(await articles.tags()).toEqual(expect.arrayContaining(['x', 'y']));
 
   const updated = await articles.update(alice, first.slug, { body: 'new body' });
   expect(updated).toMatchObject({ body: 'new body', tagList: ['x', 'y'], createdAt: first.createdAt });
-  expect(await errorsOf(() => articles.update(bob, first.slug, { body: 'hijack' }))).toEqual({ article: ['forbidden'] });
+  expect(await errorsOf(() => articles.update(bob, first.slug, { body: 'hijack' }))).toEqual({
+    article: ['forbidden'],
+  });
   expect(await errorsOf(() => articles.create(alice, { title: '', description: 'd', body: 'b' }))).toEqual({
     title: ["can't be blank"],
   });

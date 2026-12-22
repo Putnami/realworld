@@ -15,7 +15,10 @@ export const userId = (ctx: WithUser): string => {
 export const viewerId = (ctx: WithUser): string | undefined => ctx.user?.sub || undefined;
 
 /** The JSON body's object under `key` (`{"user": {...}}`), or an empty object. */
-export const bodyOf = async (ctx: { req: { json(): Promise<unknown> } }, key: string): Promise<Record<string, unknown>> => {
+export const bodyOf = async (
+  ctx: { req: { json(): Promise<unknown> } },
+  key: string,
+): Promise<Record<string, unknown>> => {
   const body = (await ctx.req.json().catch(() => ({}))) as Record<string, unknown> | null;
   const inner = body && typeof body === 'object' ? body[key] : undefined;
   return inner && typeof inner === 'object' && !Array.isArray(inner) ? (inner as Record<string, unknown>) : {};

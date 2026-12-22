@@ -65,7 +65,8 @@ const text = (field: string, value: unknown): string => {
 
 const tags = (value: unknown): string[] => {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.some((tag) => typeof tag !== 'string')) throw domainError(422, 'tagList', 'is invalid');
+  if (!Array.isArray(value) || value.some((tag) => typeof tag !== 'string'))
+    throw domainError(422, 'tagList', 'is invalid');
   return [...new Set((value as string[]).map((tag) => tag.trim()).filter((tag) => tag !== ''))];
 };
 
@@ -167,7 +168,8 @@ export class ArticleService {
 
   async favorite(userId: string, slug: string): Promise<Article> {
     const id = await this.idOf(slug);
-    await this.articles.sql`INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${id}) ON CONFLICT DO NOTHING`;
+    await this.articles
+      .sql`INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${id}) ON CONFLICT DO NOTHING`;
     return this.get(slug, userId);
   }
 

@@ -12,4 +12,7 @@ export const signedIn = (token: string, to = '/') =>
 
 /** A redirect that clears the session cookie. */
 export const signedOut = (to = '/') =>
-  HttpResponse.redirect(to, 303).pushHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  HttpResponse.redirect(to, 303).pushHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
+  );

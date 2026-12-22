@@ -8,7 +8,11 @@ export const domainError = (status: number, field: string, message: string): Htt
 export const fieldErrors = (error: unknown): Record<string, string[]> | undefined => {
   if (!(error instanceof HttpException)) return undefined;
   const body = error.getResponse() as { errors?: unknown };
-  return body && typeof body === 'object' && body.errors && typeof body.errors === 'object' && !Array.isArray(body.errors)
+  return body &&
+    typeof body === 'object' &&
+    body.errors &&
+    typeof body.errors === 'object' &&
+    !Array.isArray(body.errors)
     ? (body.errors as Record<string, string[]>)
     : undefined;
 };

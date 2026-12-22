@@ -7,5 +7,8 @@ export default endpoint()
   .inject({ articles: ArticleService })
   .handle(async (ctx) => {
     const q = searchOf(ctx);
-    return ctx.deps.articles.feed(userId(ctx), { limit: numberParam(q.get('limit')), offset: numberParam(q.get('offset')) });
+    return ctx.deps.articles.feed(userId(ctx), {
+      limit: numberParam(q.get('limit')),
+      offset: numberParam(q.get('offset')),
+    });
   });
