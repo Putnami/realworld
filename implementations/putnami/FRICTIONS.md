@@ -49,3 +49,11 @@ Each entry is written when the friction happens.
 - Cost: no failure this time; one extra E2E run to be sure the restart did not hide anything (~3 minutes of wall time).
 - Workaround: re-ran the E2E suite once the tree was stable.
 - Suggested fix: make `putnami lint` check only (exit non-zero, list the fixes) and `putnami lint --fix` write; or at least say in `AGENTS.md` that `lint` writes.
+
+## F7: The default Content-Security-Policy blocks the theme's head links; the warning sits in the request log
+- When: 2026-12-22T14:31Z (turn ~85)
+- Category: doc
+- What happened: the RealWorld head loads Ionicons from cdnjs and the fonts from Google Fonts; user avatars are images on any HTTPS host. The default policy of `react()` (`style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:`) refuses all three in a browser. The E2E suite passed anyway (it checks the `src` attributes and the icons' boxes, not that they load), so I only noticed it while comparing with the earlier runs. The dev server did warn, clearly, once per route (`the page's Content-Security-Policy refuses https://cdnjs.cloudflare.com to its link ... add https://cdnjs.cloudflare.com to style-src in react({ securityHeaders: { contentSecurityPolicy } })`), but among hundreds of request lines of `putnami serve`, and nothing warns about `img-src` for images the body renders. Earlier I had given the delete-comment and remove-tag icons a minimum size so that Playwright could click them: the real cause was the blocked icon font, not a missing CDN.
+- Cost: two turns to set the policy, one more production E2E run; ~5 minutes, plus a workaround that was not needed.
+- Workaround: `react({ securityHeaders: { contentSecurityPolicy } })` with the two CDNs in `style-src`/`font-src` and `https:` in `img-src`.
+- Suggested fix: print the CSP refusals once in a summary after `ready` (or with `putnami serve`'s first page), not interleaved with request lines; and mention in the `build-a-web-app` guide that an external stylesheet or image needs the policy extended.

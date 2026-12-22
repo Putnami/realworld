@@ -42,6 +42,20 @@ const onError = (error: unknown) => {
   return undefined;
 };
 
+/** The default policy, opened to the theme's icon font and fonts, and to avatars at any HTTPS address. */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+  "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 const identity = authenticate({
   anyOf: [
     hmacJwtStrategy({ secret: JWT_SECRET, scheme: 'Token', cookie: SESSION_COOKIE }),
@@ -66,4 +80,4 @@ export const app = () =>
     .provide(CommentService, { deps: [CommentRepository, ArticleService] })
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
-    .use(react());
+    .use(react({ securityHeaders: { contentSecurityPolicy } }));

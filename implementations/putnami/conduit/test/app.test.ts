@@ -24,7 +24,9 @@ const post = (path: string, body: unknown, token?: string) =>
   });
 
 it('registers a user, publishes an article and lists it in the API and on the home page', async () => {
-  const registered = await post('/api/users', { user: { username: 'ada', email: 'ada@example.com', password: 'password123' } });
+  const registered = await post('/api/users', {
+    user: { username: 'ada', email: 'ada@example.com', password: 'password123' },
+  });
   expect(registered.status).toBe(201);
   const { user } = (await registered.json()) as { user: { token: string; bio: null } };
   expect(user.bio).toBeNull();
