@@ -9,6 +9,7 @@ what each change does to the boundaries. No run is in this folder: it holds the 
 | `tasks/` | The four change requests, as a runner receives them |
 | `oracles/` | A Hurl file and a Playwright spec per request, and for the last one `leftovers.ts`; `run.sh` runs them |
 | `analyze.ts` | Counts the boundary violations of a variant at any commit; `analyze.test.ts` plants violations in each |
+| `hand-over.sh` | Gives a runner one request and its oracle |
 | `impacted.sh` | What `putnami lint,test,build --impacted` re-runs after a change, from a known cache |
 | `bases.json` | The base commit of each variant |
 | [`FRICTIONS.md`](FRICTIONS.md) | What went wrong with Putnami on the way, with reproductions |

@@ -26,9 +26,9 @@ gap is part of what is measured.
 
 | Variant | Branch | Base commit |
 |---|---|---|
-| `folders` | `work/adoring-thompson-4y8k45-boundaries-folders` | `3e047495f7f52ed1939d9f4684956d3039981476` |
-| `modules` | `work/adoring-thompson-4y8k45-boundaries-modules` | `c10be443ca77e459282e8b1ae259179745fa66de` |
-| `projects` | `work/adoring-thompson-4y8k45-boundaries-projects` | `8c8e1104e060908e5354d14b0571e4410722c2ef` |
+| `folders` | `work/adoring-thompson-4y8k45-conduit-a` | `3e047495f7f52ed1939d9f4684956d3039981476` |
+| `modules` | `work/adoring-thompson-4y8k45-conduit-b` | `c10be443ca77e459282e8b1ae259179745fa66de` |
+| `projects` | `work/adoring-thompson-4y8k45-conduit-c` | `8c8e1104e060908e5354d14b0571e4410722c2ef` |
 | Reference, from `modules` | `work/adoring-thompson-4y8k45-boundaries-reference` | `db0d974e36d6f651533523c4a605364c8bbd185f`, one commit per request |
 
 Each base is one commit on `main` (`4248dbe`), so its history shows neither the other variants nor this experiment.
@@ -59,27 +59,23 @@ boundary. It is one way to do it, not a model that runs are compared with.
   previous one and remembers nothing. Twelve sessions, with the same model, effort, environment and permissions.
 - The three variants of a request run at the same time, so that a change of the service that hosts the agents touches
   all three.
-- **What a runner sees.** The branch names of this repository say "boundaries", and its other branches and pull
-  requests tell the rest. Do not start a runner from them: push each base commit alone, as `main`, to a private
-  repository of its own with a neutral name, and give the runner that repository only.
+- **What a runner sees.** Its branch has a neutral name, starts from `main`, and holds neither the earlier runs nor this
+  folder. The mapping above is written here only. The other branches and the pull requests of the repository still tell
+  what is measured: give the runner a clone of its branch alone (`git clone --single-branch`), and look in its
+  transcript for a read of anything else. A run that did is discarded.
+- **Prompt**, the same for all but the name of the request:
 
-  ```bash
-  git push <private repository> <base commit>:refs/heads/main
-  ```
-
-- **Prompt**, the same for all, followed by the text of the request and nothing else:
-
-  > Implement the change below in `implementations/conduit/`. Read its `AGENTS.md` first. Work as you would in any
+  > Implement `change/T1/request.md` in `implementations/conduit/`. Read its `AGENTS.md` first. Work as you would in any
   > project you maintain, tests included, and do not stop to ask questions. When you are done, the checks that
-  > `AGENTS.md` lists pass. Commit on the current branch and push.
+  > `AGENTS.md` lists pass, and so does `change/T1/oracle/run.sh . T1`, run from the root of the repository. Commit on the current branch and push.
 
 - **Environment**: Hurl 8.0.0, PostgreSQL 16, Chromium for Playwright 1.63.0, and the Putnami CLI at the
   version the workspace pins, installed before the session starts: that an older CLI switches to the pinned version on
   its own was not checked. Runners do not upgrade it.
-- **Oracles are held out.** The runner has the exact contract, not the test. When an oracle or a regression suite fails
-  after a session, the orchestrating session sends the failing assertion once, in the same session: "This fails:
-  `<request, expected, actual>`". Its cost is counted, the first result is recorded, and the series goes on from the
-  outcome, passing or not.
+- **The runner gets the request and its oracle**, put in its checkout by `hand-over.sh <checkout> <Tn>`, outside git.
+  The oracles of the earlier requests are not given again: whether they still pass is a measure. When a suite fails
+  after a session, the orchestrating session sends the failing assertion once, in the same session. Its cost is
+  counted, the first result is recorded, and the series goes on from the outcome, passing or not.
 - Nobody reviews, comments or fixes the code between two sessions.
 
 ## Measures
