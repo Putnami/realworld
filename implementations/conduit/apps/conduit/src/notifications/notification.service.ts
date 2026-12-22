@@ -1,0 +1,128 @@
+import type { Repository } from '@putnami/database';
+import type { ArticleService } from '../articles';
+import type { CommentService } from '../comments';
+import { conduitError } from '../identity';
+import { type Paging, pagingOf } from '../lib/paging';
+import type { Profile, ProfileService } from '../profiles';
+import type { NotificationRow, NotificationsTable } from './notifications.table';
+
+/** A notification, seen by the user it is for. */
+export interface Notification {
+  id: string;
+  type: NotificationRow['type'];
+  createdAt: string;
+  read: boolean;
+  /** Who acted, as they are today. */
+  actor: Profile;
+  /** The article concerned; null for a follow. */
+  article: { slug: string; title: string } | null;
+}
+
+export interface NotificationPage {
+  notifications: Notification[];
+  /** All the user's notifications, whatever the page. */
+  notificationsCount: number;
+  /** All the user's unread notifications, whatever the page. */
+  unreadCount: number;
+}
+
+type Event = Pick<NotificationRow, 'userId' | 'actorId' | 'type'> & { articleId?: string; commentId?: number };
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Tells users about the follows, favorites and comments of others, in the transaction of the change itself. */
+export class NotificationService {
+  constructor(
+    private readonly profiles: ProfileService,
+    private readonly articles: ArticleService,
+    comments: CommentService,
+    private readonly notifications: Repository<typeof NotificationsTable>,
+  ) {
+    profiles.onFollowChange(async ({ followerId, followeeId, following }) => {
+      const event = { type: 'follow', userId: followeeId, actorId: followerId } as const;
+      if (following) await this.notify(event);
+      else await this.notifications.deleteMany(event);
+    });
+    articles.onFavoriteChange(async ({ userId, article, favorited }) => {
+      const event = { type: 'favorite', userId: article.authorId, actorId: userId, articleId: article.id } as const;
+      if (favorited) await this.notify(event);
+      else await this.notifications.deleteMany(event);
+    });
+    articles.onDelete(async (articleId) => {
+      await this.notifications.deleteMany({ articleId });
+    });
+    comments.onAdd(({ id, authorId, article }) =>
+      this.notify({
+        type: 'comment',
+        userId: article.authorId,
+        actorId: authorId,
+        articleId: article.id,
+        commentId: id,
+      }),
+    );
+    comments.onDelete(async (commentId) => {
+      await this.notifications.deleteMany({ commentId });
+    });
+  }
+
+  /** The user's notifications, newest first. */
+  async list(userId: string, query: Paging): Promise<NotificationPage> {
+    const { limit, offset } = pagingOf(query);
+    const [rows, notificationsCount, unreadCount] = await Promise.all([
+      // `find` reads a limit of 0 as no limit.
+      limit === 0 ? [] : this.notifications.find({ userId }, { orderBy: 'createdAt DESC, id DESC', limit, offset }),
+      this.notifications.count({ userId }),
+      this.unreadCount(userId),
+    ]);
+    return { notifications: await this.toNotifications(rows, userId), notificationsCount, unreadCount };
+  }
+
+  async unreadCount(userId: string): Promise<number> {
+    return this.notifications.count({ userId, read: false });
+  }
+
+  /** Marks a notification as read, also when it already is. 404 when the user has no such notification. */
+  async markRead(userId: string, id: string): Promise<Notification> {
+    const row = UUID.test(id) ? await this.notifications.findOne({ id, userId }) : undefined;
+    if (!row) throw conduitError(404, 'notification', 'not found');
+    const conn = await this.notifications.conn();
+    await conn`UPDATE notifications SET read = true WHERE id = ${row.id} AND NOT read`;
+    const [notification] = await this.toNotifications([{ ...row, read: true }], userId);
+    if (!notification) throw conduitError(404, 'notification', 'not found');
+    return notification;
+  }
+
+  async markAllRead(userId: string): Promise<void> {
+    const conn = await this.notifications.conn();
+    await conn`UPDATE notifications SET read = true WHERE user_id = ${userId} AND NOT read`;
+  }
+
+  /** Records an event, unless the user is the one who acted. */
+  private async notify(event: Event): Promise<void> {
+    if (event.userId === event.actorId) return;
+    // A version 7 id grows with time: it orders the notifications of one millisecond.
+    await this.notifications.save({
+      ...event,
+      id: Bun.randomUUIDv7(),
+      read: false,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  private async toNotifications(rows: readonly NotificationRow[], viewerId: string): Promise<Notification[]> {
+    const [actors, articles] = await Promise.all([
+      this.profiles.profilesOf(
+        rows.map((row) => row.actorId),
+        viewerId,
+      ),
+      this.articles.titlesOf(rows.flatMap((row) => row.articleId ?? [])),
+    ]);
+    return rows.flatMap((row) => {
+      const actor = actors.get(row.actorId);
+      const article = row.articleId ? articles.get(row.articleId) : null;
+      // The article was deleted since the rows were read, and its notifications with it.
+      if (!actor || article === undefined) return [];
+      return [{ id: row.id, type: row.type, createdAt: row.createdAt, read: row.read, actor, article }];
+    });
+  }
+}

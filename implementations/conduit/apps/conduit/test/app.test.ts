@@ -32,6 +32,13 @@ describe('the API', () => {
     expect(await api('/user')).toEqual({ status: 401, json: { errors: { token: ['is missing'] } } });
   });
 
+  it('answers a rejected query parameter in the RealWorld error format', async () => {
+    expect(await api('/articles?limit=abc')).toEqual({
+      status: 400,
+      json: { errors: { limit: ['must be of type number'] } },
+    });
+  });
+
   it('registers, publishes and lists an article', async () => {
     const name = `app_${crypto.randomUUID().slice(0, 8)}`;
     const registered = await api('/users', {
@@ -77,5 +84,12 @@ describe('the pages', () => {
     const response = await testApp.fetch('/editor', { redirect: 'manual' });
     expect(response.status).toBeGreaterThanOrEqual(300);
     expect(response.headers.get('location')).toBe('/login');
+  });
+
+  it('sends a signed-out visitor of the notifications to the login page', async () => {
+    const response = await testApp.fetch('/notifications', { redirect: 'manual' });
+    expect(response.headers.get('location')).toBe('/login');
+    const posted = await testApp.submitForm('/notifications', { intent: 'readAll' });
+    expect(posted.headers.get('location')).toBe('/login');
   });
 });
