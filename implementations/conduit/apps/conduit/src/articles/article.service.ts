@@ -1,4 +1,5 @@
 import type { Repository } from '@putnami/database';
+import type { BlockService } from '../blocks';
 import { conduitError } from '../identity';
 import { type Paging, pagingOf } from '../lib/paging';
 import { inTransaction } from '../lib/transaction';
@@ -70,7 +71,7 @@ export interface FavoriteChange {
 /** Called with each change of a favorite, in its transaction. */
 export type FavoriteListener = (change: FavoriteChange) => Promise<void>;
 
-type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
+type Filter = { authorId?: { in?: string[]; notIn?: string[] }; id?: { in: string[] } };
 
 function blank(value: unknown): boolean {
   return typeof value !== 'string' || value.trim() === '';
@@ -97,13 +98,14 @@ function tagsOf(value: unknown): string[] {
   return tags;
 }
 
-/** Articles, their tags, favorites and the feed. */
+/** Articles, their tags, favorites and the feed. The lists leave out the authors their viewer blocked. */
 export class ArticleService {
   private readonly deletedListeners: ArticleDeletedListener[] = [];
   private readonly favoriteListeners: FavoriteListener[] = [];
 
   constructor(
     private readonly profiles: ProfileService,
+    private readonly blocks: BlockService,
     private readonly articles: Repository<typeof ArticlesTable>,
     private readonly tags: Repository<typeof ArticleTagsTable>,
     private readonly favorites: Repository<typeof FavoritesTable>,
@@ -120,10 +122,11 @@ export class ArticleService {
   }
 
   async list(query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
-    const filter: Filter = {};
+    const blocked = await this.blocks.blockedIds(viewerId);
+    const filter: Filter = blocked.length > 0 ? { authorId: { notIn: blocked } } : {};
     if (query.author !== undefined) {
       const authorId = await this.profiles.idOf(query.author);
-      if (!authorId) return { articles: [], articlesCount: 0 };
+      if (!authorId || blocked.includes(authorId)) return { articles: [], articlesCount: 0 };
       filter.authorId = { in: [authorId] };
     }
     let ids: string[] | undefined;
@@ -144,7 +147,8 @@ export class ArticleService {
 
   /** The articles of the authors the viewer follows, newest first. */
   async feed(viewerId: string, query: Paging): Promise<ArticlePage> {
-    const followed = await this.profiles.followedIds(viewerId);
+    const blocked = await this.blocks.blockedIds(viewerId);
+    const followed = (await this.profiles.followedIds(viewerId)).filter((id) => !blocked.includes(id));
     if (followed.length === 0) return { articles: [], articlesCount: 0 };
     return this.page({ authorId: { in: followed } }, query, viewerId);
   }
@@ -152,10 +156,12 @@ export class ArticleService {
   /** The articles that match every word, whatever the case, among all the articles when there is no word. */
   async search(search: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
     const { limit, offset } = pagingOf(search);
+    const blocked = await this.blocks.blockedIds(viewerId);
     const conn = await this.articles.conn('read');
     // The ICU collation lowers accented letters too, whatever the locale of the database.
     const matches = conn`
-      NOT EXISTS (
+      articles.author_id <> ALL(${blocked}::uuid[])
+      AND NOT EXISTS (
         SELECT 1 FROM unnest(${[...search.words]}::text[]) AS searched (word)
         WHERE strpos(lower(articles.title COLLATE "und-x-icu"), lower(searched.word COLLATE "und-x-icu")) = 0
           AND strpos(lower(articles.body COLLATE "und-x-icu"), lower(searched.word COLLATE "und-x-icu")) = 0
@@ -246,8 +252,9 @@ export class ArticleService {
     });
   }
 
+  /** Favorites an article; 403 when its author blocked the user. */
   async favorite(userId: string, slug: string): Promise<Article> {
-    const article = await this.ref(slug);
+    const article = await this.openRef(userId, slug);
     await inTransaction(async () => {
       const conn = await this.favorites.conn();
       const added = await conn`
@@ -283,6 +290,22 @@ export class ArticleService {
     return { id, slug, authorId };
   }
 
+  /** The id and author of an article the user may comment on and favorite; 403 when its author blocked them. */
+  async openRef(userId: string, slug: string): Promise<ArticleRef> {
+    const article = await this.ref(slug);
+    if (await this.blocks.hasBlocked(article.authorId, userId)) throw conduitError(403, 'article', 'forbidden');
+    return article;
+  }
+
+  /** Those of these article ids whose author the viewer did not block, in the order given. */
+  async listedIds(ids: readonly string[], viewerId: string): Promise<string[]> {
+    const blocked = await this.blocks.blockedIds(viewerId);
+    if (ids.length === 0 || blocked.length === 0) return [...ids];
+    const hidden = await this.articles.find({ id: { in: [...ids] }, authorId: { in: blocked } });
+    const hiddenIds = new Set(hidden.map((row) => row.id));
+    return ids.filter((id) => !hiddenIds.has(id));
+  }
+
   /** The list items of these article ids, seen by a viewer, in the order given. */
   async itemsByIds(ids: readonly string[], viewerId?: string): Promise<ArticleListItem[]> {
     if (ids.length === 0) return [];
@@ -314,10 +337,12 @@ export class ArticleService {
   private async count(filter: Filter): Promise<number> {
     const conn = await this.articles.conn('read');
     const authors = filter.authorId?.in;
+    const hidden = filter.authorId?.notIn ?? [];
     const ids = filter.id?.in;
     const [row] = await conn<{ count: number }[]>`
       SELECT count(*)::int AS count FROM articles
       WHERE (${authors === undefined} OR author_id::text = ANY(${authors ?? []}::text[]))
+        AND author_id::text <> ALL(${hidden}::text[])
         AND (${ids === undefined} OR id::text = ANY(${ids ?? []}::text[]))
     `;
     return row?.count ?? 0;

@@ -220,6 +220,34 @@
     },
     {
       "match": "template",
+      "path": "/api/profiles/{username}/block",
+      "methods": [
+        "DELETE"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/profiles/[username]/block/delete.ts"
+      }
+    },
+    {
+      "match": "template",
+      "path": "/api/profiles/{username}/block",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/profiles/[username]/block/post.ts"
+      }
+    },
+    {
+      "match": "template",
       "path": "/api/profiles/{username}/follow",
       "methods": [
         "DELETE"
@@ -303,6 +331,21 @@
         "package": "@putnami/application",
         "sourceKind": "typed-api",
         "evidencePath": "src/api/user/put.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/api/user/blocks",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/blocks/get.ts"
       }
     },
     {

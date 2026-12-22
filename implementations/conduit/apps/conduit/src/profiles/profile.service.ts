@@ -1,4 +1,5 @@
 import type { Repository } from '@putnami/database';
+import type { BlockService } from '../blocks';
 import { conduitError, type User, type UserService } from '../identity';
 import { inTransaction } from '../lib/transaction';
 import type { FollowsTable } from './follows.table';
@@ -27,8 +28,14 @@ export class ProfileService {
 
   constructor(
     private readonly users: UserService,
+    private readonly blocks: BlockService,
     private readonly follows: Repository<typeof FollowsTable>,
-  ) {}
+  ) {
+    blocks.onBlock(async ({ blockerId, blockedId }) => {
+      await this.endFollow(blockerId, blockedId);
+      await this.endFollow(blockedId, blockerId);
+    });
+  }
 
   /** Subscribes to new and removed follows. */
   onFollowChange(listener: FollowListener): void {
@@ -41,10 +48,13 @@ export class ProfileService {
     return this.toProfile(user, viewerId ? await this.isFollowing(viewerId, user.id) : false);
   }
 
+  /** Follows a user; 403 when that user blocked the viewer. */
   async follow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
     if (user.id !== viewerId) {
       await inTransaction(async () => {
+        await this.blocks.lockPair(viewerId, user.id);
+        if (await this.blocks.hasBlocked(user.id, viewerId)) throw conduitError(403, 'profile', 'forbidden');
         const conn = await this.follows.conn();
         const added = await conn`
           INSERT INTO follows (follower_id, followee_id) VALUES (${viewerId}, ${user.id})
@@ -58,10 +68,7 @@ export class ProfileService {
 
   async unfollow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
-    await inTransaction(async () => {
-      const { success } = await this.follows.delete({ followerId: viewerId, followeeId: user.id });
-      if (success) await this.followChanged(viewerId, user.id, false);
-    });
+    await inTransaction(() => this.endFollow(viewerId, user.id));
     return this.toProfile(user, false);
   }
 
@@ -85,6 +92,12 @@ export class ProfileService {
   /** The id of a username, or undefined. */
   async idOf(username: string): Promise<string | undefined> {
     return (await this.users.byUsername(username))?.id;
+  }
+
+  /** Removes a follow, if there is one, within the transaction of the caller. */
+  private async endFollow(followerId: string, followeeId: string): Promise<void> {
+    const { success } = await this.follows.delete({ followerId, followeeId });
+    if (success) await this.followChanged(followerId, followeeId, false);
   }
 
   private async followChanged(followerId: string, followeeId: string, following: boolean): Promise<void> {

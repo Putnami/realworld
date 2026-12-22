@@ -48,3 +48,21 @@ export function FollowButton({ profile, action }: { profile: Profile; action?: s
     </Form>
   );
 }
+
+/** Block / Unblock a user: a form posted to the action of the profile page it sits on. */
+export function BlockButton({ username, blocked }: { username: string; blocked: boolean }) {
+  return (
+    <Form method='post' style={{ display: 'inline' }}>
+      <CsrfInput />
+      <input type='hidden' name='intent' value={blocked ? 'unblock' : 'block'} />
+      <input type='hidden' name='username' value={username} />
+      <button
+        type='submit'
+        data-testid='block-button'
+        className={`btn btn-sm action-btn ${blocked ? 'btn-danger' : 'btn-outline-danger'}`}
+      >
+        {blocked ? 'Unblock' : 'Block'}
+      </button>
+    </Form>
+  );
+}

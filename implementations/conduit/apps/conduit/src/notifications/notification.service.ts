@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticleService } from '../articles';
+import type { BlockService } from '../blocks';
 import type { CommentService } from '../comments';
 import { conduitError } from '../identity';
 import { type Paging, pagingOf } from '../lib/paging';
@@ -30,12 +31,16 @@ type Event = Pick<NotificationRow, 'userId' | 'actorId' | 'type'> & { articleId?
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Tells users about the follows, favorites and comments of others, in the transaction of the change itself. */
+/**
+ * Tells users about the follows, favorites and comments of others, in the transaction of the change itself. The
+ * notifications of the users someone blocked are kept as they are, and out of their reach until the block ends.
+ */
 export class NotificationService {
   constructor(
     private readonly profiles: ProfileService,
     private readonly articles: ArticleService,
     comments: CommentService,
+    private readonly blocks: BlockService,
     private readonly notifications: Repository<typeof NotificationsTable>,
   ) {
     profiles.onFollowChange(async ({ followerId, followeeId, following }) => {
@@ -68,23 +73,25 @@ export class NotificationService {
   /** The user's notifications, newest first. */
   async list(userId: string, query: Paging): Promise<NotificationPage> {
     const { limit, offset } = pagingOf(query);
+    const visible = await this.visibleTo(userId);
     const [rows, notificationsCount, unreadCount] = await Promise.all([
       // `find` reads a limit of 0 as no limit.
-      limit === 0 ? [] : this.notifications.find({ userId }, { orderBy: 'createdAt DESC, id DESC', limit, offset }),
-      this.notifications.count({ userId }),
-      this.unreadCount(userId),
+      limit === 0 ? [] : this.notifications.find(visible, { orderBy: 'createdAt DESC, id DESC', limit, offset }),
+      this.notifications.count(visible),
+      this.notifications.count({ ...visible, read: false }),
     ]);
     return { notifications: await this.toNotifications(rows, userId), notificationsCount, unreadCount };
   }
 
   async unreadCount(userId: string): Promise<number> {
-    return this.notifications.count({ userId, read: false });
+    return this.notifications.count({ ...(await this.visibleTo(userId)), read: false });
   }
 
   /** Marks a notification as read, also when it already is. 404 when the user has no such notification. */
   async markRead(userId: string, id: string): Promise<Notification> {
     const row = UUID.test(id) ? await this.notifications.findOne({ id, userId }) : undefined;
-    if (!row) throw conduitError(404, 'notification', 'not found');
+    if (!row || (await this.blocks.hasBlocked(userId, row.actorId)))
+      throw conduitError(404, 'notification', 'not found');
     const conn = await this.notifications.conn();
     await conn`UPDATE notifications SET read = true WHERE id = ${row.id} AND NOT read`;
     const [notification] = await this.toNotifications([{ ...row, read: true }], userId);
@@ -93,8 +100,18 @@ export class NotificationService {
   }
 
   async markAllRead(userId: string): Promise<void> {
+    const blocked = await this.blocks.blockedIds(userId);
     const conn = await this.notifications.conn();
-    await conn`UPDATE notifications SET read = true WHERE user_id = ${userId} AND NOT read`;
+    await conn`
+      UPDATE notifications SET read = true
+      WHERE user_id = ${userId} AND NOT read AND actor_id <> ALL(${blocked}::uuid[])
+    `;
+  }
+
+  /** The filter of the notifications a user sees: theirs, but those of the users they blocked. */
+  private async visibleTo(userId: string): Promise<{ userId: string; actorId?: { notIn: string[] } }> {
+    const blocked = await this.blocks.blockedIds(userId);
+    return blocked.length > 0 ? { userId, actorId: { notIn: blocked } } : { userId };
   }
 
   /** Records an event, unless the user is the one who acted. */

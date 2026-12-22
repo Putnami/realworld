@@ -1,5 +1,6 @@
 import { module } from '@putnami/application';
 import { ownTables, provideRepository, repositoryToken } from '@putnami/database';
+import { BlockService } from '../blocks';
 import { ProfileService } from '../profiles';
 import { ArticleService } from './article.service';
 import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } from './articles.tables';
@@ -22,6 +23,7 @@ export { ArticleService } from './article.service';
 export const articlesModule = () =>
   module('articles')
     .require(ProfileService)
+    .require(BlockService)
     .use(ownTables(ArticlesTable, ArticleTagsTable, FavoritesTable))
     .use(articlesMigrations)
     .register(provideRepository(ArticlesTable, { visibility: 'private' }))
@@ -30,6 +32,7 @@ export const articlesModule = () =>
     .provide(ArticleService, {
       deps: [
         ProfileService,
+        BlockService,
         repositoryToken(ArticlesTable),
         repositoryToken(ArticleTagsTable),
         repositoryToken(FavoritesTable),
