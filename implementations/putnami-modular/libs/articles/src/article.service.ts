@@ -192,6 +192,20 @@ export class ArticleService {
     return row.id;
   }
 
+  /** The summaries of these articles, in the order of `ids`, as the viewer sees them; unknown ids are skipped. */
+  async summariesOf(ids: readonly string[], viewerId?: string): Promise<ArticleSummary[]> {
+    if (ids.length === 0) return [];
+    const viewer = viewerId ?? null;
+    const rows = await this.articles.sql<ListedRow[]>`
+      SELECT a.id, a.slug, a.title, a.description, a.body, a.tag_list, a.author_id, a.created_at, a.updated_at,
+        (SELECT count(*)::int FROM favorites f WHERE f.article_id = a.id) AS favorites_count,
+        EXISTS (SELECT 1 FROM favorites f WHERE f.article_id = a.id AND f.user_id = ${viewer}::uuid) AS favorited
+      FROM articles a WHERE a.id::text = ANY (string_to_array(${ids.join(',')}::text, ','))`;
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const ordered = ids.flatMap((id) => byId.get(id) ?? []);
+    return this.present(ordered, viewerId, false);
+  }
+
   /** The author id of an article, or undefined. */
   async authorOf(slug: string): Promise<string | undefined> {
     return (await this.articles.findOne({ slug }))?.authorId;

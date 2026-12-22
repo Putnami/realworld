@@ -11,6 +11,7 @@ import {
   UnauthorizedException,
 } from '@putnami/application';
 import { articlesModule } from 'articles';
+import { bookmarksModule } from 'bookmarks';
 import { commentsModule } from 'comments';
 import { sql } from '@putnami/database';
 import { fieldErrors, identityModule, jwtSecret, SESSION_COOKIE } from 'identity';
@@ -49,6 +50,7 @@ export const app = () =>
     .use(profilesModule)
     .use(articlesModule)
     .use(commentsModule)
+    .use(bookmarksModule)
     .use(new DemoSeed())
     .use(api({ prefix: '/api' }))
     .use(staticFiles())

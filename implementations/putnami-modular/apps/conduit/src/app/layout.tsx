@@ -39,6 +39,7 @@ export default layout().render(function RootLayout() {
                   <i className='ion-compose' />
                   &nbsp;New Article
                 </NavLink>
+                <NavLink to='/bookmarks'>Bookmarks</NavLink>
                 <NavLink to='/settings'>
                   <i className='ion-gear-a' />
                   &nbsp;Settings

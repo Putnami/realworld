@@ -49,3 +49,11 @@ Run started 2026-12-22 14:04:56 UTC. One entry per friction, written when it hap
 - Cost: 1 turn to tell the two cases apart.
 - Workaround: none needed; the boundary holds.
 - Suggested fix: say "'identity' does not export './src/users.table'; import from 'identity'" for a subpath outside `exports`, and "'articles' is not a dependency of profiles: `putnami deps add articles --projects profiles`" for an undeclared project.
+
+## E1: A domain test's `createTestApp({ modules })` resolves the dependencies of a dependency from the library under test
+- When: 14:34 UTC (evolution, turn ~5)
+- Category: missing-feature
+- What happened: `libs/bookmarks` depends on `articles` (and `identity`); `articles`' module `.require()`s `ProfileService`, which the `profiles` module provides. The doc says `modules` follows "the modules the project's workspace dependencies export ... followed through each package's own". The bookmarks build bundled the migrations of all four domains, but the test failed in `beforeAll` with `error: Cannot find package 'profiles' from '.../libs/bookmarks'`: the module discovery resolves `profiles` from the bookmarks package, whose isolated `node_modules` only holds its direct dependencies. The failure reads as `Test failed: (unnamed)`, with no stack.
+- Cost: 2 turns, about 2 minutes.
+- Workaround: `putnami deps add profiles --projects bookmarks --dev`, a dependency no source of bookmarks imports (so the workspace keeps warning about an edge no import backs).
+- Suggested fix: resolve each dependency's own dependencies from that dependency's package root, as the build's migration bundling already does.

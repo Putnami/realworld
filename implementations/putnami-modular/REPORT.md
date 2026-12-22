@@ -32,7 +32,7 @@ PostgreSQL 16, not against the development server.
 | First Hurl file green | 14:14 | +9 min |
 | Hurl fully green (157/157, first run) | 14:14 | +10 min |
 | E2E fully green (production executable) | 14:31 | +26 min |
-| Brief done (report written, pushed) | 14:37 | +32 min |
+| Brief done (report written, pushed) | 14:33 | +28 min |
 
 The four domain libraries were written and tested (each green on its first or
 second `putnami test`) between 14:08 and 14:12, before the application project
@@ -223,4 +223,94 @@ buttons are buttons of a `GET /login` form rather than links (F3).
 ## Frictions
 
 6 in the brief (F1 to F6): 2 tooling, 1 spec, 1 environment, 1 doc, 1 error
-message. See `FRICTIONS.md`.
+message; 1 in the evolution (E1, missing feature). See `FRICTIONS.md`.
+
+## Evolution: article bookmarks
+
+### Timeline (UTC)
+
+| Checkpoint | Time | From the task's start |
+|---|---|---|
+| Start of the task | 14:33:36 | 0 |
+| First file edited (`putnami projects create bookmarks`) | 14:33:46 | +10 s |
+| Bookmarks domain tested green (after E1) | 14:34:50 | +1.2 min |
+| Hurl bookmarks green (first run, production executable) | 14:35:27 | +1.9 min |
+| Bookmarks E2E green (first run) | 14:35:33 | +2 min |
+| All suites green again (Hurl 157/157, E2E 92/0/48, `putnami lint,test,build`) | 14:39:09 | +5.6 min |
+
+### Design
+
+A new domain library, `libs/bookmarks`, owns the `bookmarks` table
+(`user_id`, `article_id`, `created_at`; no foreign key, articles are ids) and
+its migration `20261222000500-bookmarks-…`, which sorts after every other
+domain's. Its module `.require()`s `ArticleService` only. `articles` gained one
+public method, `summariesOf(ids, viewerId)`, which returns list items in the
+order given, so the bookmark list has exactly the shape of `GET /api/articles`
+without `bookmarks` reading the articles table. `BookmarkService` subscribes to
+`ArticleService.onDeleted`, as comments do, so deleting an article removes its
+bookmarks. The article answer is untouched: the bookmark state comes from
+`BookmarkService.isBookmarked` in the article page's loader only.
+
+```
+$ putnami projects deps bookmarks
+bookmarks -> articles, identity
+conduit   -> articles, bookmarks, comments, identity, profiles
+```
+
+### Files
+
+| Project or folder | Files | Lines added / removed |
+|---|---|---|
+| `libs/bookmarks` (new): service, table and migration, module, test | 4 hand-written (+ 5 scaffolded: `package.json`, `putnami.json`, `tsconfig.json`, `README.md`, generated `infra/requirements.json`) | 184 hand-written (123 source, 61 test) |
+| `libs/articles`: `summariesOf` | 1 | +14 |
+| `apps/conduit`: 3 endpoints, `/bookmarks` page and loader, article page, loader and action, navbar, `main.ts` | 10 | +122 / -7 |
+| `apps/conduit/package.json`, root `package.json`, `bun.lock`, `putnami.workspace.json` (written by `putnami projects create` and `putnami deps add`) | 4 | +22 / -1 |
+| `apps/conduit/schema/http-routes.json` (generated) | 1 | +58 |
+| `playwright.evolution.config.ts` | 1 | +8 |
+
+Three projects touched: one new (`bookmarks`), two edited (`articles`,
+`conduit`). `identity`, `profiles` and `comments` have no change.
+
+### What the tooling re-ran
+
+Before the commit, `putnami lint,test,build --impacted --dry-run` with no
+baseline resolved it to the pull request's target branch,
+`origin/work/adoring-thompson-4y8k45`, which has no workspace at all, so every
+project was selected (74 jobs, 6 projects). Against the last commit:
+
+```
+$ putnami lint,test,build --impacted --baseline HEAD --dry-run
+--impacted: diffs against HEAD at 6d5bf25 (from --baseline).
+--impacted: FRICTIONS.md, REPORT.md, playwright.evolution.config.ts changed at the workspace root and belong to no project — they select nothing on their own.
+--impacted: bun.lock changed: @putnami/typescript finds the share of 2 of the 6 project(s) it watches it for moved, 1 of them read the whole file (bun.lock lists no workspace at libs/bookmarks).
+--impacted: package.json changed: @putnami/typescript finds the share of 1 of the 6 project(s) it watches it for moved.
+--impacted: putnami.workspace.json changed: @putnami/typescript finds the share of 1 of the 6 project(s) it watches it for moved.
+
+51 jobs · 130 edges · 6 projects (4 selected · 2 dependency builds)
+cache: 4 miss · 18 hit · 21 unknown until an upstream task runs · 8 no cache
+```
+
+| Project | Why | Tasks (dry run) |
+|---|---|---|
+| `conduit` | changed | 14: 1 miss, 11 unknown, 2 no cache |
+| `articles` | changed | 12: 7 hit, 3 unknown, 2 no cache |
+| `bookmarks` | new | 12: 7 hit, 3 unknown, 2 no cache |
+| `comments` | depends on `articles` | 9 (test and build, no lint): 3 miss, 4 unknown, 2 no cache |
+| `identity`, `profiles` | dependency builds only | 2 each, all hit |
+
+The selection is the right one: the changed projects, the project that depends
+on a changed one, and nothing of the untouched domains beyond their generate
+step. The root `bun.lock`, `package.json` and `putnami.workspace.json`, which
+`putnami projects create` and `putnami deps add` rewrote, no longer select
+every project: the extension compares each project's share of them.
+
+The real run, `putnami lint,test,build --impacted --baseline HEAD
+--enforce-coverage`: 47 tasks, 32 run and 15 served by the cache (articles 6,
+bookmarks 6, conduit 1, identity 1, profiles 1), 4.8 s; tests articles 2,
+bookmarks 1, comments 1, conduit 3, all green. The full
+`putnami lint,test,build` afterwards: 28 run, 37 cached, 4.1 s.
+
+### Existing tests
+
+None broke. The existing article, comment and app tests passed unchanged; the
+bookmarks domain test is new (1 test, 100% coverage).

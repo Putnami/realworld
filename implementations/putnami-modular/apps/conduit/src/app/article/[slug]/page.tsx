@@ -8,6 +8,7 @@ interface ArticleData {
   article: ArticleSummary & { bodyHtml: string };
   comments: Comment[];
   me: { username: string; image: string | null } | null;
+  bookmarked: boolean;
 }
 
 function Actions({ article, me }: Pick<ArticleData, 'article' | 'me'>) {
@@ -69,8 +70,25 @@ function Actions({ article, me }: Pick<ArticleData, 'article' | 'me'>) {
   );
 }
 
+function BookmarkButton({ bookmarked }: { bookmarked: boolean }) {
+  return (
+    <Form method='post' style={{ display: 'inline' }}>
+      <CsrfInput />
+      <button
+        data-testid='bookmark-button'
+        className={`btn btn-sm ${bookmarked ? 'btn-secondary' : 'btn-outline-secondary'}`}
+        type='submit'
+        name='intent'
+        value={bookmarked ? 'unbookmark' : 'bookmark'}
+      >
+        {bookmarked ? 'Unbookmark' : 'Bookmark'}
+      </button>
+    </Form>
+  );
+}
+
 export default page().render(function ArticlePage() {
-  const { article, comments, me } = useLoaderData<ArticleData>();
+  const { article, comments, me, bookmarked } = useLoaderData<ArticleData>();
   const result = useActionData<unknown, FormFailure>();
   const failed = result && !result.ok ? result : undefined;
   return (
@@ -81,6 +99,7 @@ export default page().render(function ArticlePage() {
           <div className='article-meta'>
             <AuthorLine author={article.author} date={article.createdAt} />
             <Actions article={article} me={me} />
+            {me ? <BookmarkButton bookmarked={bookmarked} /> : null}
           </div>
         </div>
       </div>
