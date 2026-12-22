@@ -80,6 +80,17 @@ export class CommentService {
     await Promise.all(this.deletedListeners.map((listener) => listener(id)));
   }
 
+  /** The number of comments of these articles, by article id; an article without any is absent. */
+  async countsOf(articleIds: readonly string[]): Promise<Map<string, number>> {
+    if (articleIds.length === 0) return new Map();
+    const conn = await this.comments.conn('read');
+    const rows = await conn<{ articleId: string; count: number }[]>`
+      SELECT article_id AS "articleId", count(*)::int AS count FROM comments
+      WHERE article_id::text = ANY(${[...articleIds]}::text[]) GROUP BY article_id
+    `;
+    return new Map(rows.map((row) => [row.articleId, row.count]));
+  }
+
   private async dropArticle(articleId: string): Promise<void> {
     const conn = await this.comments.conn();
     await conn`DELETE FROM comments WHERE article_id = ${articleId}`;

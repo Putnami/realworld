@@ -248,6 +248,21 @@
     },
     {
       "match": "exact",
+      "path": "/api/search/articles",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/search/articles/get.ts"
+      }
+    },
+    {
+      "match": "exact",
       "path": "/api/tags",
       "methods": [
         "GET",
@@ -666,6 +681,21 @@
         "package": "@putnami/web",
         "sourceKind": "file-route",
         "evidencePath": "src/app/register/action.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/search",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/search/page.tsx"
       }
     },
     {

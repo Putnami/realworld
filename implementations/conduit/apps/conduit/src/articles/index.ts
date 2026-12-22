@@ -9,10 +9,12 @@ export type {
   ArticleDeletedListener,
   ArticleInput,
   ArticleListItem,
+  ArticleMatch,
   ArticlePage,
   ArticleQuery,
   ArticleRef,
   FavoriteListener,
+  SearchTerm,
 } from './article.service';
 export { ArticleService } from './article.service';
 

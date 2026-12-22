@@ -48,6 +48,18 @@ export interface ArticleRef {
   authorId: string;
 }
 
+/** A word to find in an article, or the authors that match it. */
+export interface SearchTerm {
+  word: string;
+  authorIds: readonly string[];
+}
+
+/** An article a search found, and how many users favorited it. */
+export interface ArticleMatch {
+  id: string;
+  favorites: number;
+}
+
 /** Called with the id of each deleted article. */
 export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 
@@ -245,6 +257,24 @@ export class ArticleService {
       ids.map((id) => byId.get(id)).filter((row): row is ArticleRow => row !== undefined),
       viewerId,
     );
+  }
+
+  /** The articles whose title or body contain each word, or whose author is one of its authors, newest first. */
+  async matching(terms: readonly SearchTerm[]): Promise<ArticleMatch[]> {
+    const conn = await this.articles.conn('read');
+    const words = terms.map((term) => term.word);
+    const authors = terms.map((term) => term.authorIds.join(','));
+    return conn<ArticleMatch[]>`
+      SELECT a.id, count(f.user_id)::int AS favorites
+      FROM articles a LEFT JOIN favorites f ON f.article_id = a.id
+      WHERE NOT EXISTS (
+        SELECT 1 FROM unnest(${words}::text[], ${authors}::text[]) AS term (word, authors)
+        WHERE strpos(lower(a.title), lower(term.word)) = 0
+          AND strpos(lower(a.body), lower(term.word)) = 0
+          AND NOT (a.author_id::text = ANY(string_to_array(term.authors, ',')))
+      )
+      GROUP BY a.id ORDER BY a.created_at DESC
+    `;
   }
 
   private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {

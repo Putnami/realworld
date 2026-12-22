@@ -18,6 +18,7 @@ import { commentsModule } from './comments';
 import { identityModule, jwtSecret, SESSION_COOKIE } from './identity';
 import { notificationsModule } from './notifications';
 import { profilesModule } from './profiles';
+import { searchModule } from './search';
 import { DemoSeedPlugin } from './seed';
 
 /** The default policy, opened to the theme's fonts and icons and to avatars on any https host. */
@@ -70,6 +71,7 @@ export const app = () =>
     .use(commentsModule())
     .use(bookmarksModule())
     .use(notificationsModule())
+    .use(searchModule())
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
     .use(new DemoSeedPlugin())

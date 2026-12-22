@@ -142,6 +142,13 @@ export class UserService {
     return rows.map(toUser);
   }
 
+  /** The ids of the users whose name contains this text, in any case. */
+  async idsNamedLike(text: string): Promise<string[]> {
+    const conn = await this.users.conn('read');
+    const rows = await conn<{ id: string }[]>`SELECT id FROM users WHERE strpos(lower(username), lower(${text})) > 0`;
+    return rows.map((row) => row.id);
+  }
+
   private authenticated(user: User): AuthenticatedUser {
     const { id, ...rest } = user;
     return { ...rest, token: issueToken(id) };
