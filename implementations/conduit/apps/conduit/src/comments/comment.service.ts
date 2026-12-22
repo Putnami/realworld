@@ -39,6 +39,15 @@ export class CommentService {
     return this.toComments(rows, viewerId);
   }
 
+  /** The number of comments of each article that has some, by article id. */
+  async countsByArticle(): Promise<Map<string, number>> {
+    const conn = await this.comments.conn('read');
+    const rows = await conn<{ articleId: string; count: number }[]>`
+      SELECT article_id, count(*)::int AS count FROM comments GROUP BY article_id
+    `;
+    return new Map(rows.map((row) => [row.articleId, row.count]));
+  }
+
   async add(authorId: string, slug: string, body: unknown): Promise<Comment> {
     const article = await this.articles.ref(slug);
     if (typeof body !== 'string' || body.trim() === '') throw conduitError(422, 'body', "can't be blank");

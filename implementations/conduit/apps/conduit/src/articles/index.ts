@@ -6,5 +6,6 @@ export type {
   ArticlePage,
   ArticleQuery,
   ArticleRef,
+  ArticleSearch,
 } from './article.service';
 export { ArticleService } from './article.service';

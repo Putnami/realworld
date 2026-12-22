@@ -27,6 +27,7 @@ export default layout().render(function RootLayout() {
           </Link>
           <ul className='nav navbar-nav pull-xs-right'>
             <NavLink to='/'>Home</NavLink>
+            <NavLink to='/search'>Search</NavLink>
             {user ? (
               <>
                 <NavLink to='/editor'>

@@ -50,6 +50,21 @@ describe('the API', () => {
     expect(listed.json.articlesCount).toBe(1);
     expect(listed.json.articles[0].body).toBeUndefined();
   });
+
+  it('searches the articles, signed in or not, in the shape of the article list', async () => {
+    const listed = await api('/articles?limit=100');
+    expect(await api('/search/articles?limit=100')).toEqual(listed);
+    expect(await api('/search/articles?q=%20&sort=recent&limit=100')).toEqual(listed);
+    const found = await api('/search/articles?q=JANEDOE+notes&sort=popular&limit=1&offset=0');
+    expect(found.json.articles.map((a: { title: string }) => a.title)).toEqual(['Notes from Jane']);
+    expect(found.json.articlesCount).toBe(1);
+  });
+
+  it('refuses an unknown order', async () => {
+    const refused = { status: 422, json: { errors: { sort: ['is invalid'] } } };
+    expect(await api('/search/articles?sort=oldest')).toEqual(refused);
+    expect(await api('/search/articles?sort=')).toEqual(refused);
+  });
 });
 
 describe('the pages', () => {
@@ -58,6 +73,17 @@ describe('the pages', () => {
     expect(html).toContain('Global Feed');
     expect(html).toContain('Welcome to Conduit');
     expect(html).toContain('class="tag-pill tag-default"');
+  });
+
+  it('renders a search with its text, its order and its links', async () => {
+    const html = await (await testApp.fetch('/search?q=conduit+%22johndoe&sort=popular')).text();
+    expect(html).toContain('value="conduit &quot;johndoe"');
+    expect(html).toContain('No articles found.');
+    expect(html).toContain('href="/search?q=conduit+%22johndoe&amp;sort=recent"');
+    expect(html).toMatch(/<a[^>]*class="nav-link active"[^>]*data-testid="sort-popular"/);
+    const all = await (await testApp.fetch('/search')).text();
+    expect(all).toContain('Welcome to Conduit');
+    expect(all).toMatch(/<a[^>]*class="nav-link active"[^>]*data-testid="sort-recent"/);
   });
 
   it('signs in through the form and keeps the token in an httpOnly cookie', async () => {

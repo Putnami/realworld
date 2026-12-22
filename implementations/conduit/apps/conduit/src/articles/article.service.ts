@@ -34,6 +34,18 @@ export interface ArticleQuery {
   offset?: number;
 }
 
+/** What a text search looks for, with what the other domains know about it. */
+export interface ArticleSearch {
+  /** The words an article must all match, in its title, its body or through its author. */
+  words: readonly string[];
+  /** The authors that match a word by themselves. */
+  authorMatches: readonly { word: string; authorId: string }[];
+  /** Orders by the number of favorites plus these points, by article id; without it, the newest comes first. */
+  points?: ReadonlyMap<string, number>;
+  limit?: number;
+  offset?: number;
+}
+
 export interface ArticleInput {
   title?: unknown;
   description?: unknown;
@@ -122,6 +134,46 @@ export class ArticleService {
       filter.id = { in: ids };
     }
     return this.page(filter, query, viewerId);
+  }
+
+  /** The articles that match every word, ignoring case. */
+  async search(search: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
+    const limit = bounded(search.limit, DEFAULT_LIMIT, 100);
+    const offset = bounded(search.offset, 0, Number.MAX_SAFE_INTEGER);
+    const conn = await this.articles.conn('read');
+    const authorIds = search.authorMatches.map((match) => match.authorId);
+    const authorWords = search.authorMatches.map((match) => match.word);
+    // strpos() and not LIKE: `%`, `_` and `\` are ordinary characters of a word.
+    // The collation makes lower() know every letter, also in a database of the C locale.
+    const matching = () => conn`
+      NOT EXISTS (
+        SELECT 1 FROM unnest(${[...search.words]}::text[]) AS w (word)
+        WHERE strpos(lower(a.title COLLATE "und-x-icu"), lower(w.word COLLATE "und-x-icu")) = 0
+          AND strpos(lower(a.body COLLATE "und-x-icu"), lower(w.word COLLATE "und-x-icu")) = 0
+          AND (a.author_id::text, w.word) NOT IN (
+            SELECT author_id, word FROM unnest(${authorIds}::text[], ${authorWords}::text[]) AS m (author_id, word)
+          )
+      )
+    `;
+    const newestFirst = conn`a.created_at DESC, a.id DESC`;
+    const rows = search.points
+      ? await conn<{ id: string }[]>`
+          SELECT a.id FROM articles a
+          LEFT JOIN (SELECT article_id, count(*) AS total FROM favorites GROUP BY article_id) f ON f.article_id = a.id
+          LEFT JOIN unnest(${[...search.points.keys()]}::text[], ${[...search.points.values()]}::int[])
+            AS p (article_id, total) ON p.article_id = a.id::text
+          WHERE ${matching()}
+          ORDER BY coalesce(f.total, 0) + coalesce(p.total, 0) DESC, ${newestFirst}
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      : await conn<{ id: string }[]>`
+          SELECT a.id FROM articles a WHERE ${matching()} ORDER BY ${newestFirst} LIMIT ${limit} OFFSET ${offset}
+        `;
+    const [total] = await conn<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM articles a WHERE ${matching()}
+    `;
+    const ids = rows.map((row) => row.id);
+    return { articles: await this.itemsByIds(ids, viewerId), articlesCount: total?.count ?? 0 };
   }
 
   /** The articles of the authors the viewer follows, newest first. */

@@ -142,6 +142,17 @@ export class UserService {
     return rows.map(toUser);
   }
 
+  /** The users whose username contains one of these words, ignoring case: one entry for each word they match. */
+  async matching(words: readonly string[]): Promise<{ id: string; word: string }[]> {
+    if (words.length === 0) return [];
+    const conn = await this.users.conn('read');
+    return conn<{ id: string; word: string }[]>`
+      SELECT u.id, w.word FROM users u
+      JOIN unnest(${[...words]}::text[]) AS w (word)
+        ON strpos(lower(u.username COLLATE "und-x-icu"), lower(w.word COLLATE "und-x-icu")) > 0
+    `;
+  }
+
   private authenticated(user: User): AuthenticatedUser {
     const { id, ...rest } = user;
     return { ...rest, token: issueToken(id) };

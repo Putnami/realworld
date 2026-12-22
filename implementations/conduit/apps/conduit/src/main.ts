@@ -22,6 +22,7 @@ import { jwtSecret, SESSION_COOKIE, UserService } from './identity';
 import { identityMigrations, UsersTable } from './identity/users.table';
 import { ProfileService } from './profiles';
 import { FollowsTable, profilesMigrations } from './profiles/follows.table';
+import { SearchService } from './search';
 import { DemoSeedPlugin } from './seed';
 
 /** The default policy, opened to the theme's fonts and icons and to avatars on any https host. */
@@ -92,6 +93,7 @@ export const app = () =>
     .use(bookmarksMigrations)
     .register(provideRepository(BookmarksTable))
     .provide(BookmarkService, { deps: [ArticleService, repositoryToken(BookmarksTable)] })
+    .provide(SearchService, { deps: [UserService, ArticleService, CommentService] })
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
     .use(new DemoSeedPlugin())
