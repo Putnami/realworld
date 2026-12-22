@@ -184,12 +184,12 @@ export class ArticleService {
           LEFT JOIN unnest(${[...popularity.keys()]}::uuid[], ${[...popularity.values()]}::int[]) AS extra (article_id, count)
             ON extra.article_id = articles.id
           WHERE ${matches}
-          ORDER BY coalesce(favorited.count, 0) + coalesce(extra.count, 0) DESC, articles.created_at DESC, articles.id
+          ORDER BY coalesce(favorited.count, 0) + coalesce(extra.count, 0) DESC, articles.created_at DESC, articles.id DESC
           LIMIT ${limit} OFFSET ${offset}
         `
       : conn<{ id: string }[]>`
           SELECT articles.id FROM articles WHERE ${matches}
-          ORDER BY articles.created_at DESC, articles.id
+          ORDER BY articles.created_at DESC, articles.id DESC
           LIMIT ${limit} OFFSET ${offset}
         `;
     const ids = (await page).map((row) => row.id);
@@ -210,7 +210,8 @@ export class ArticleService {
     const tagList = input.tagList === undefined ? [] : tagsOf(input.tagList);
     const now = new Date().toISOString();
     const row = await this.articles.save({
-      id: crypto.randomUUID(),
+      // A version 7 id grows with time: it orders the articles of one millisecond.
+      id: Bun.randomUUIDv7(),
       slug: slugify(String(input.title)),
       title: String(input.title).trim(),
       description: String(input.description).trim(),
@@ -330,7 +331,7 @@ export class ArticleService {
 
   private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
     const { limit, offset } = pagingOf(query);
-    const rows = await this.articles.find(filter, { orderBy: 'createdAt DESC', limit, offset });
+    const rows = await this.articles.find(filter, { orderBy: 'createdAt DESC, id DESC', limit, offset });
     return { articles: await this.items(rows, viewerId), articlesCount: await this.count(filter) };
   }
 

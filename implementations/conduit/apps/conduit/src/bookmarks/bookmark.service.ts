@@ -1,6 +1,7 @@
 import type { Repository } from '@putnami/database';
 import type { ArticlePage, ArticleService } from '../articles';
 import { type Paging, pagingOf } from '../lib/paging';
+import { inTransaction } from '../lib/transaction';
 import type { BookmarksTable } from './bookmarks.table';
 
 export interface Bookmark {
@@ -20,10 +21,17 @@ export class BookmarkService {
   /** Bookmarks an article; bookmarking twice keeps the first bookmark. 404 when the article is unknown. */
   async add(userId: string, slug: string): Promise<Bookmark> {
     const article = await this.articles.ref(slug);
-    const existing = await this.bookmarks.get({ userId, articleId: article.id });
-    const row =
-      existing ?? (await this.bookmarks.save({ userId, articleId: article.id, createdAt: new Date().toISOString() }));
-    return { slug, createdAt: new Date(row.createdAt).toISOString() };
+    const createdAt = await inTransaction(async () => {
+      const conn = await this.bookmarks.conn();
+      // The clock of the database counts microseconds: it orders the bookmarks of one millisecond.
+      await conn`
+        INSERT INTO bookmarks (user_id, article_id, created_at) VALUES (${userId}, ${article.id}, clock_timestamp())
+        ON CONFLICT DO NOTHING
+      `;
+      const row = await this.bookmarks.get({ userId, articleId: article.id });
+      return row?.createdAt ?? new Date().toISOString();
+    });
+    return { slug, createdAt: new Date(createdAt).toISOString() };
   }
 
   /** Removes a bookmark, also when there is none. 404 when the article is unknown. */

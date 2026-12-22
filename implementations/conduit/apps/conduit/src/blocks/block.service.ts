@@ -44,10 +44,15 @@ export class BlockService {
     const pair = { blockerId, blockedId: user.id };
     return inTransaction(async () => {
       await this.lockPair(blockerId, user.id);
-      const existing = await this.blocks.get(pair);
-      const row = existing ?? (await this.blocks.save({ ...pair, createdAt: new Date().toISOString() }));
-      if (!existing) for (const listener of this.blockListeners) await listener(pair);
-      return { username: user.username, createdAt: new Date(row.createdAt).toISOString() };
+      const conn = await this.blocks.conn();
+      // The clock of the database counts microseconds: it orders the blocks of one millisecond.
+      const added = await conn`
+        INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES (${blockerId}, ${user.id}, clock_timestamp())
+        ON CONFLICT DO NOTHING RETURNING blocked_id
+      `;
+      if (added.length > 0) for (const listener of this.blockListeners) await listener(pair);
+      const row = await this.blocks.get(pair);
+      return { username: user.username, createdAt: new Date(row?.createdAt ?? Date.now()).toISOString() };
     });
   }
 

@@ -112,6 +112,15 @@ describe('SearchService', () => {
     expect(page.articles[0]).toMatchObject({ favorited: true, favoritesCount: 2 });
   });
 
+  it('puts the newest first also within one millisecond', async () => {
+    const author = await newUser('au');
+    const newest: string[] = [];
+    for (let i = 0; i < 20; i++) newest.unshift(await publish(author.id, `Quick ${i}`));
+    expect(await slugs({ q: author.name })).toEqual(newest);
+    expect(await slugs({ q: author.name, sort: 'popular' })).toEqual(newest);
+    expect((await articles.list({ author: author.name })).articles.map((article) => article.slug)).toEqual(newest);
+  });
+
   it('answers 20 articles by default and counts every match', async () => {
     const author = await newUser('au');
     for (let i = 0; i < 21; i++) await publish(author.id, `Number ${i}`);

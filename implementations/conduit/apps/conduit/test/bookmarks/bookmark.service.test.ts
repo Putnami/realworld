@@ -48,6 +48,14 @@ describe('BookmarkService', () => {
     expect(await bookmarks.isBookmarked(reader.id, a.slug)).toBe(true);
   });
 
+  it('lists the newest first also within one millisecond', async () => {
+    const reader = await newUser('rd');
+    const newest: string[] = [];
+    for (let i = 0; i < 20; i++) newest.unshift((await articles.create(reader.id, draft(`Quick ${i}`))).slug);
+    for (const slug of newest.toReversed()) await bookmarks.add(reader.id, slug);
+    expect((await bookmarks.list(reader.id, {})).articles.map((x) => x.slug)).toEqual(newest);
+  });
+
   it('keeps bookmarks private and removes them, twice without error', async () => {
     const reader = await newUser('rd');
     const other = await newUser('ot');
