@@ -1524,3 +1524,38 @@ footer > .container {
   margin-right: 5px;
   cursor: pointer;
 }
+
+/* ============================================================================
+ * NOTIFICATIONS
+ * ============================================================================ */
+
+.navbar .unread-count {
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 10rem;
+  background: var(--brand-dark);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.notifications-page .notification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.notifications-page .notification-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notifications-page .notification[data-read='false'] .notification-text {
+  font-weight: 600;
+}
+
+.notifications-page .pagination {
+  margin-top: 1.5rem;
+}

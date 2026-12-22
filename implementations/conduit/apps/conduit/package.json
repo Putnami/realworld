@@ -21,6 +21,7 @@
     "comments": "workspace:*",
     "identity": "workspace:*",
     "marked": "catalog:",
+    "notifications": "workspace:*",
     "profiles": "workspace:*",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"

@@ -23,6 +23,7 @@
         "comments": "workspace:*",
         "identity": "workspace:*",
         "marked": "catalog:",
+        "notifications": "workspace:*",
         "profiles": "workspace:*",
         "react": "^19.2.3",
         "react-dom": "^19.2.3",
@@ -80,6 +81,19 @@
         "@putnami/application": "catalog:",
         "@putnami/database": "catalog:",
         "@putnami/runtime": "catalog:",
+      },
+    },
+    "domains/notifications": {
+      "name": "notifications",
+      "version": "0.0.1",
+      "dependencies": {
+        "@putnami/application": "catalog:",
+        "@putnami/database": "catalog:",
+        "@putnami/runtime": "catalog:",
+        "articles": "workspace:*",
+        "comments": "workspace:*",
+        "identity": "workspace:*",
+        "profiles": "workspace:*",
       },
     },
     "domains/profiles": {
@@ -159,6 +173,8 @@
     "identity": ["identity@workspace:domains/identity"],
 
     "marked": ["marked@18.4.2", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ=="],
+
+    "notifications": ["notifications@workspace:domains/notifications"],
 
     "playwright": ["playwright@1.63.0", "", { "dependencies": { "playwright-core": "1.63.0" }, "bin": { "playwright": "cli.js" } }, "sha512-+7ziBLidS4NaNCdt57SUDT+wYmmd5fmiQejUic/kb+YsYSCPyOOE9sebzMjNmQrsnNpDJqd4WHvV/8lfKfUDUg=="],
 

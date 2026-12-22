@@ -7,13 +7,17 @@ import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } f
 export type {
   Article,
   ArticleDeletedListener,
+  ArticleHeading,
   ArticleInput,
   ArticleListItem,
   ArticlePage,
   ArticleQuery,
   ArticleRef,
+  FavoriteChange,
+  FavoriteListener,
 } from './article.service';
 export { ArticleService } from './article.service';
+export { type PageQuery, pageWindow } from './page-window';
 
 /** The articles module. */
 export const articlesModule = () =>

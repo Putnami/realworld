@@ -7,6 +7,7 @@
     "domains/bookmarks",
     "domains/comments",
     "domains/identity",
+    "domains/notifications",
     "domains/profiles"
   ],
   "devDependencies": {
