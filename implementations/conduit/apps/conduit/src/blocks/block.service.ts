@@ -30,7 +30,9 @@ export class BlockService {
   constructor(
     private readonly users: UserService,
     private readonly blocks: Repository<typeof BlocksTable>,
-  ) {}
+  ) {
+    users.onDelete((userId) => this.dropUser(userId));
+  }
 
   /** Subscribes to new blocks. */
   onBlock(listener: BlockListener): void {
@@ -43,6 +45,7 @@ export class BlockService {
     if (user.id === blockerId) throw conduitError(422, 'username', "can't be yourself");
     const pair = { blockerId, blockedId: user.id };
     return inTransaction(async () => {
+      await this.users.hold(blockerId, user.id);
       await this.lockPair(blockerId, user.id);
       const conn = await this.blocks.conn();
       // The clock of the database counts microseconds: it orders the blocks of one millisecond.
@@ -74,6 +77,19 @@ export class BlockService {
     return { blocks, blocksCount: blocks.length };
   }
 
+  /** Every block of a user, oldest first. */
+  async all(blockerId: string): Promise<Block[]> {
+    const conn = await this.blocks.conn('read');
+    const rows = await conn<{ blockedId: string; createdAt: string }[]>`
+      SELECT blocked_id, created_at FROM blocks WHERE blocker_id = ${blockerId} ORDER BY created_at, blocked_id
+    `;
+    const names = await this.users.usernamesOf(rows.map((row) => row.blockedId));
+    return rows.flatMap((row) => {
+      const username = names.get(row.blockedId);
+      return username === undefined ? [] : [{ username, createdAt: new Date(row.createdAt).toISOString() }];
+    });
+  }
+
   async hasBlocked(blockerId: string, userId: string): Promise<boolean> {
     return this.blocks.exists({ blockerId, blockedId: userId });
   }
@@ -91,6 +107,12 @@ export class BlockService {
   async lockPair(a: string, b: string): Promise<void> {
     const conn = await this.blocks.conn();
     await conn`SELECT pg_advisory_xact_lock(hashtextextended(${[a, b].sort().join(' ')}, 0))`;
+  }
+
+  /** Removes the blocks of a deleted user, and those others put on them. */
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.blocks.conn();
+    await conn`DELETE FROM blocks WHERE blocker_id = ${userId} OR blocked_id = ${userId}`;
   }
 
   private async userNamed(username: string): Promise<User> {

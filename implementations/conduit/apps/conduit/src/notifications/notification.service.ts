@@ -2,7 +2,7 @@ import type { Repository } from '@putnami/database';
 import type { ArticleService } from '../articles';
 import type { BlockService } from '../blocks';
 import type { CommentService } from '../comments';
-import { conduitError } from '../identity';
+import { conduitError, type UserService } from '../identity';
 import { type Paging, pagingOf } from '../lib/paging';
 import type { Profile, ProfileService } from '../profiles';
 import type { NotificationRow, NotificationsTable } from './notifications.table';
@@ -17,6 +17,12 @@ export interface Notification {
   actor: Profile;
   /** The article concerned; null for a follow. */
   article: { slug: string; title: string } | null;
+}
+
+/** A notification as its user takes it away: a username, and the slug of the article or null. */
+export interface OwnNotification extends Pick<Notification, 'type' | 'createdAt' | 'read'> {
+  actor: string;
+  article: string | null;
 }
 
 export interface NotificationPage {
@@ -37,12 +43,18 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
  */
 export class NotificationService {
   constructor(
+    private readonly users: UserService,
     private readonly profiles: ProfileService,
     private readonly articles: ArticleService,
     comments: CommentService,
     private readonly blocks: BlockService,
     private readonly notifications: Repository<typeof NotificationsTable>,
   ) {
+    // The articles, whose service subscribed first, are gone by then: no notification about them comes after.
+    users.onDelete(async (userId) => {
+      const conn = await this.notifications.conn();
+      await conn`DELETE FROM notifications WHERE user_id = ${userId} OR actor_id = ${userId}`;
+    });
     profiles.onFollowChange(async ({ followerId, followeeId, following }) => {
       const event = { type: 'follow', userId: followeeId, actorId: followerId } as const;
       if (following) await this.notify(event);
@@ -81,6 +93,25 @@ export class NotificationService {
       this.notifications.count({ ...visible, read: false }),
     ]);
     return { notifications: await this.toNotifications(rows, userId), notificationsCount, unreadCount };
+  }
+
+  /** Every notification of a user, oldest first, also those of the users they blocked. */
+  async all(userId: string): Promise<OwnNotification[]> {
+    const conn = await this.notifications.conn('read');
+    const rows = await conn<Omit<NotificationRow, 'id' | 'userId' | 'commentId'>[]>`
+      SELECT actor_id, type, article_id, read, created_at FROM notifications
+      WHERE user_id = ${userId} ORDER BY created_at, id
+    `;
+    const [actors, slugs] = await Promise.all([
+      this.users.usernamesOf(rows.map((row) => row.actorId)),
+      this.articles.slugsOf(rows.flatMap((row) => row.articleId ?? [])),
+    ]);
+    return rows.flatMap(({ type, createdAt, read, actorId, articleId }) => {
+      const actor = actors.get(actorId);
+      const article = articleId ? slugs.get(articleId) : null;
+      if (actor === undefined || article === undefined) return [];
+      return [{ type, createdAt: new Date(createdAt).toISOString(), read, actor, article }];
+    });
   }
 
   async unreadCount(userId: string): Promise<number> {

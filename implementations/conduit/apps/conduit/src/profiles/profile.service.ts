@@ -31,6 +31,7 @@ export class ProfileService {
     private readonly blocks: BlockService,
     private readonly follows: Repository<typeof FollowsTable>,
   ) {
+    users.onDelete((userId) => this.dropUser(userId));
     blocks.onBlock(async ({ blockerId, blockedId }) => {
       await this.endFollow(blockerId, blockedId);
       await this.endFollow(blockedId, blockerId);
@@ -53,6 +54,7 @@ export class ProfileService {
     const user = await this.userNamed(username);
     if (user.id !== viewerId) {
       await inTransaction(async () => {
+        await this.users.hold(viewerId, user.id);
         await this.blocks.lockPair(viewerId, user.id);
         if (await this.blocks.hasBlocked(user.id, viewerId)) throw conduitError(403, 'profile', 'forbidden');
         const conn = await this.follows.conn();
@@ -89,6 +91,16 @@ export class ProfileService {
     return rows.map((row) => row.followeeId);
   }
 
+  /** The usernames of all the users this one follows, oldest follow first. */
+  async followedUsernames(userId: string): Promise<string[]> {
+    const conn = await this.follows.conn('read');
+    const rows = await conn<{ followeeId: string }[]>`
+      SELECT followee_id FROM follows WHERE follower_id = ${userId} ORDER BY created_at, followee_id
+    `;
+    const names = await this.users.usernamesOf(rows.map((row) => row.followeeId));
+    return rows.flatMap((row) => names.get(row.followeeId) ?? []);
+  }
+
   /** The id of a username, or undefined. */
   async idOf(username: string): Promise<string | undefined> {
     return (await this.users.byUsername(username))?.id;
@@ -98,6 +110,12 @@ export class ProfileService {
   private async endFollow(followerId: string, followeeId: string): Promise<void> {
     const { success } = await this.follows.delete({ followerId, followeeId });
     if (success) await this.followChanged(followerId, followeeId, false);
+  }
+
+  /** Removes the follows of a deleted user, and those of their followers. */
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.follows.conn();
+    await conn`DELETE FROM follows WHERE follower_id = ${userId} OR followee_id = ${userId}`;
   }
 
   private async followChanged(followerId: string, followeeId: string, following: boolean): Promise<void> {

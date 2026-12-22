@@ -30,6 +30,11 @@ export const commentsMigrations = {
           CREATE INDEX comments_article ON comments (article_id);`,
           down: 'DROP TABLE comments;',
         },
+        {
+          name: '20261222000400-index-comments-author',
+          sql: 'CREATE INDEX comments_author ON comments (author_id);',
+          down: 'DROP INDEX comments_author;',
+        },
       ],
     }),
   ],

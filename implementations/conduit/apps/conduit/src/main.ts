@@ -12,10 +12,12 @@ import {
 } from '@putnami/application';
 import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
+import { accountModule } from './account';
 import { articlesModule } from './articles';
 import { blocksModule } from './blocks';
 import { bookmarksModule } from './bookmarks';
 import { commentsModule } from './comments';
+import { signOutDeletedUsers } from './http/deleted-users';
 import { identityModule, jwtSecret, SESSION_COOKIE } from './identity';
 import { notificationsModule } from './notifications';
 import { profilesModule } from './profiles';
@@ -67,14 +69,16 @@ export const app = () =>
   application()
     .use(logger())
     .use(
-      http({ onError }).prepend(
-        authenticate({
-          anyOf: [
-            hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE }),
-            hmacJwtStrategy({ secret: jwtSecret() }),
-          ],
-        }),
-      ),
+      http({ onError })
+        .prepend(
+          authenticate({
+            anyOf: [
+              hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE }),
+              hmacJwtStrategy({ secret: jwtSecret() }),
+            ],
+          }),
+        )
+        .use(signOutDeletedUsers),
     )
     .use(sql({ autoApply: true }))
     .use(identityModule())
@@ -85,6 +89,7 @@ export const app = () =>
     .use(bookmarksModule())
     .use(searchModule())
     .use(notificationsModule())
+    .use(accountModule())
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
     .use(new DemoSeedPlugin())

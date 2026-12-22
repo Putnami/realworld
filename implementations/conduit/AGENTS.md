@@ -18,9 +18,12 @@ This is a Putnami workspace.
   under `/api`, and `src/web/`, `src/http/`, `src/lib/` and `src/components/` what they share.
 - `apps/conduit/src/` holds one folder per business domain: `identity` (users, sign-in, tokens), `blocks` (who blocked
   whom, what the others refuse and hide), `profiles` (follows), `articles` (articles, tags, favorites, feed),
-  `comments`, `bookmarks`, `notifications` and `search` (which has no table: it asks the services of the others). A
-  folder keeps its tables, migrations and service, with its tests in `test/<domain>/`; its `index.ts` exports its
-  module, its service and its types.
+  `comments`, `bookmarks`, `notifications`, and `search` and `account` (the export of a user's data), which have no
+  table: they ask the services of the others. A folder keeps its tables, migrations and service, with its tests in
+  `test/<domain>/`; its `index.ts` exports its module, its service and its types.
+- A domain that keeps something about users drops it in `UserService.onDelete`, lists it in the export of `account`,
+  and calls `UserService.hold` in the transaction that writes it, so that nothing outlives a deleted account. What is
+  kept about articles does the same with `ArticleService.onDelete` and `ArticleService.hold`.
 - `src/main.ts` uses the modules; pages and endpoints inject the services.
 
 ## Checks

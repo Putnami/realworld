@@ -1,4 +1,5 @@
 import type { Repository } from '@putnami/database';
+import { inTransaction } from '../lib/transaction';
 import { conduitError } from './errors';
 import { issueToken } from './tokens';
 import type { UserRow, UsersTable } from './users.table';
@@ -42,6 +43,9 @@ export interface UserChanges {
   image?: unknown;
 }
 
+/** Called with the id of each deleted user, in the transaction of the deletion, after the user is gone. */
+export type UserDeletedListener = (userId: string) => Promise<void>;
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
@@ -58,9 +62,16 @@ function nullable(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-/** Registration, login, the current user and its changes. */
+/** Registration, login, the current user, its changes and its deletion. */
 export class UserService {
+  private readonly deletedListeners: UserDeletedListener[] = [];
+
   constructor(private readonly users: Repository<typeof UsersTable>) {}
+
+  /** Subscribes to user deletions: each domain drops what it keeps of the user. */
+  onDelete(listener: UserDeletedListener): void {
+    this.deletedListeners.push(listener);
+  }
 
   async register(input: Registration): Promise<AuthenticatedUser> {
     if (isBlank(input.username)) throw conduitError(422, 'username', "can't be blank");
@@ -129,7 +140,53 @@ export class UserService {
     }
     if ('bio' in changes) next.bio = nullable(changes.bio);
     if ('image' in changes) next.image = nullable(changes.image);
-    return this.authenticated(toUser(await this.users.save(next)));
+    const conn = await this.users.conn();
+    // Not `save`, which would bring back an account deleted since it was read.
+    const updated = await conn`
+      UPDATE users
+      SET username = ${next.username}, email = ${next.email}, password_hash = ${next.passwordHash},
+          bio = ${next.bio ?? null}, image = ${next.image ?? null}
+      WHERE id = ${userId} RETURNING id
+    `;
+    if (updated.length === 0) throw conduitError(401, 'token', 'is invalid');
+    return this.authenticated(toUser(next));
+  }
+
+  /** Deletes the account and, through the listeners, everything about it; 403 when the password is wrong. */
+  async delete(userId: string, password: unknown): Promise<void> {
+    if (isBlank(password)) throw conduitError(422, 'password', "can't be blank");
+    const row = await this.users.get({ id: userId });
+    if (!row) throw conduitError(401, 'token', 'is invalid');
+    if (!(await Bun.password.verify(String(password), row.passwordHash))) {
+      throw conduitError(403, 'password', 'is invalid');
+    }
+    await inTransaction(async () => {
+      const conn = await this.users.conn();
+      // One deletion at a time: two users with rows in common would otherwise wait for each other.
+      await conn`SELECT pg_advisory_xact_lock(hashtextextended('user deletion', 0))`;
+      // The user goes first: the deletion waits for the writes that `hold` them, which the listeners then see.
+      const { success } = await this.users.delete({ id: userId });
+      if (!success) throw conduitError(401, 'token', 'is invalid');
+      for (const listener of this.deletedListeners) await listener(userId);
+    });
+  }
+
+  /**
+   * Keeps a user, and another they act on, from being deleted until the end of the transaction, so that what it writes
+   * about them does not outlive them. 401 when the user no longer exists, 404 when the other does not.
+   */
+  async hold(userId: string, otherId = userId): Promise<void> {
+    const conn = await this.users.conn();
+    const rows = await conn<{ id: string }[]>`
+      SELECT id FROM users WHERE id = ANY(${[userId, otherId]}::uuid[]) ORDER BY id FOR KEY SHARE
+    `;
+    const held = rows.map((row) => row.id);
+    if (!held.includes(userId)) throw conduitError(401, 'token', 'is invalid');
+    if (!held.includes(otherId)) throw conduitError(404, 'profile', 'not found');
+  }
+
+  async exists(id: string): Promise<boolean> {
+    return this.users.exists({ id });
   }
 
   async byId(id: string): Promise<User | undefined> {
@@ -146,6 +203,15 @@ export class UserService {
     if (ids.length === 0) return [];
     const rows = await this.users.find({ id: { in: [...new Set(ids)] } });
     return rows.map(toUser);
+  }
+
+  /** The usernames of these users, by id, however many they are. */
+  async usernamesOf(ids: readonly string[]): Promise<Map<string, string>> {
+    const conn = await this.users.conn('read');
+    const rows = await conn<{ id: string; username: string }[]>`
+      SELECT id, username FROM users WHERE id = ANY(${[...new Set(ids)]}::uuid[])
+    `;
+    return new Map(rows.map((row) => [row.id, row.username]));
   }
 
   /** The users whose username contains each word, whatever the case. */

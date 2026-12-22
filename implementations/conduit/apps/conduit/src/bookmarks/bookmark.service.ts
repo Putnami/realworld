@@ -1,5 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticlePage, ArticleService } from '../articles';
+import type { UserService } from '../identity';
 import { type Paging, pagingOf } from '../lib/paging';
 import { inTransaction } from '../lib/transaction';
 import type { BookmarksTable } from './bookmarks.table';
@@ -12,16 +13,20 @@ export interface Bookmark {
 /** A user's private reading list. */
 export class BookmarkService {
   constructor(
+    private readonly users: UserService,
     private readonly articles: ArticleService,
     private readonly bookmarks: Repository<typeof BookmarksTable>,
   ) {
     articles.onDelete((articleId) => this.dropArticle(articleId));
+    users.onDelete((userId) => this.dropUser(userId));
   }
 
   /** Bookmarks an article; bookmarking twice keeps the first bookmark. 404 when the article is unknown. */
   async add(userId: string, slug: string): Promise<Bookmark> {
     const article = await this.articles.ref(slug);
     const createdAt = await inTransaction(async () => {
+      await this.users.hold(userId);
+      await this.articles.hold(article.id);
       const conn = await this.bookmarks.conn();
       // The clock of the database counts microseconds: it orders the bookmarks of one millisecond.
       await conn`
@@ -55,6 +60,24 @@ export class BookmarkService {
     );
     const page = listed.slice(offset, offset + limit);
     return { articles: await this.articles.itemsByIds(page, viewerId), articlesCount: listed.length };
+  }
+
+  /** Every bookmark of a user, oldest first, also those of the authors they blocked. */
+  async all(userId: string): Promise<Bookmark[]> {
+    const conn = await this.bookmarks.conn('read');
+    const rows = await conn<{ articleId: string; createdAt: string }[]>`
+      SELECT article_id, created_at FROM bookmarks WHERE user_id = ${userId} ORDER BY created_at, article_id
+    `;
+    const slugs = await this.articles.slugsOf(rows.map((row) => row.articleId));
+    return rows.flatMap((row) => {
+      const slug = slugs.get(row.articleId);
+      return slug === undefined ? [] : [{ slug, createdAt: new Date(row.createdAt).toISOString() }];
+    });
+  }
+
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.bookmarks.conn();
+    await conn`DELETE FROM bookmarks WHERE user_id = ${userId}`;
   }
 
   private async dropArticle(articleId: string): Promise<void> {

@@ -1,6 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { BlockService } from '../blocks';
-import { conduitError } from '../identity';
+import { conduitError, type UserService } from '../identity';
 import { type Paging, pagingOf } from '../lib/paging';
 import { inTransaction } from '../lib/transaction';
 import type { Profile, ProfileService } from '../profiles';
@@ -50,6 +50,9 @@ export interface ArticleInput {
   body?: unknown;
   tagList?: unknown;
 }
+
+/** An article as its author wrote it. */
+export type OwnArticle = Omit<Article, 'favorited' | 'favoritesCount' | 'author'>;
 
 /** The ids behind a slug. */
 export interface ArticleRef {
@@ -104,12 +107,15 @@ export class ArticleService {
   private readonly favoriteListeners: FavoriteListener[] = [];
 
   constructor(
+    private readonly users: UserService,
     private readonly profiles: ProfileService,
     private readonly blocks: BlockService,
     private readonly articles: Repository<typeof ArticlesTable>,
     private readonly tags: Repository<typeof ArticleTagsTable>,
     private readonly favorites: Repository<typeof FavoritesTable>,
-  ) {}
+  ) {
+    users.onDelete((userId) => this.dropUser(userId));
+  }
 
   /** Subscribes to article deletions. */
   onDelete(listener: ArticleDeletedListener): void {
@@ -209,22 +215,34 @@ export class ArticleService {
     }
     const tagList = input.tagList === undefined ? [] : tagsOf(input.tagList);
     const now = new Date().toISOString();
-    const row = await this.articles.save({
-      // A version 7 id grows with time: it orders the articles of one millisecond.
-      id: Bun.randomUUIDv7(),
-      slug: slugify(String(input.title)),
-      title: String(input.title).trim(),
-      description: String(input.description).trim(),
-      body: String(input.body),
-      authorId,
-      createdAt: now,
-      updatedAt: now,
+    const slug = slugify(String(input.title));
+    await inTransaction(async () => {
+      await this.users.hold(authorId);
+      const row = await this.articles.save({
+        // A version 7 id grows with time: it orders the articles of one millisecond.
+        id: Bun.randomUUIDv7(),
+        slug,
+        title: String(input.title).trim(),
+        description: String(input.description).trim(),
+        body: String(input.body),
+        authorId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await this.writeTags(row.id, tagList);
     });
-    await this.writeTags(row.id, tagList);
-    return this.get(row.slug, authorId);
+    return this.get(slug, authorId);
   }
 
   async update(userId: string, slug: string, input: ArticleInput): Promise<Article> {
+    await inTransaction(async () => {
+      await this.users.hold(userId);
+      await this.write(userId, slug, input);
+    });
+    return this.get(slug, userId);
+  }
+
+  private async write(userId: string, slug: string, input: ArticleInput): Promise<void> {
     const row = await this.ownedRow(userId, slug);
     const next = { ...row };
     for (const field of ['title', 'description', 'body'] as const) {
@@ -241,7 +259,6 @@ export class ArticleService {
       await this.tags.delete({ articleId: row.id });
       await this.writeTags(row.id, tagList);
     }
-    return this.get(row.slug, userId);
   }
 
   async delete(userId: string, slug: string): Promise<void> {
@@ -257,6 +274,8 @@ export class ArticleService {
   async favorite(userId: string, slug: string): Promise<Article> {
     const article = await this.openRef(userId, slug);
     await inTransaction(async () => {
+      await this.users.hold(userId);
+      await this.hold(article.id);
       const conn = await this.favorites.conn();
       const added = await conn`
         INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${article.id})
@@ -276,6 +295,35 @@ export class ArticleService {
     return this.get(slug, userId);
   }
 
+  /** Every article of an author, with its body, oldest first. */
+  async allBy(authorId: string): Promise<OwnArticle[]> {
+    const conn = await this.articles.conn('read');
+    const rows = await conn<OwnArticle[]>`
+      SELECT slug, title, description, body, created_at, updated_at,
+        ARRAY(SELECT tag FROM article_tags WHERE article_id = articles.id ORDER BY position) AS tag_list
+      FROM articles WHERE author_id = ${authorId} ORDER BY created_at, id
+    `;
+    return rows.map(({ slug, title, description, body, tagList, createdAt, updatedAt }) => ({
+      slug,
+      title,
+      description,
+      body,
+      tagList,
+      createdAt: new Date(createdAt).toISOString(),
+      updatedAt: new Date(updatedAt).toISOString(),
+    }));
+  }
+
+  /** The slugs of all the articles a user favorited, oldest favorite first. */
+  async favoriteSlugs(userId: string): Promise<string[]> {
+    const conn = await this.favorites.conn('read');
+    const rows = await conn<{ slug: string }[]>`
+      SELECT articles.slug FROM favorites JOIN articles ON articles.id = favorites.article_id
+      WHERE favorites.user_id = ${userId} ORDER BY favorites.created_at, favorites.article_id
+    `;
+    return rows.map((row) => row.slug);
+  }
+
   /** Every tag in use, the most used first. */
   async allTags(): Promise<string[]> {
     const conn = await this.tags.conn('read');
@@ -289,6 +337,16 @@ export class ArticleService {
   async ref(slug: string): Promise<ArticleRef> {
     const { id, authorId } = await this.rowOf(slug);
     return { id, slug, authorId };
+  }
+
+  /**
+   * Keeps an article from being deleted until the end of the transaction, so that what it writes about the article
+   * does not outlive it. 404 when the article no longer exists.
+   */
+  async hold(articleId: string): Promise<void> {
+    const conn = await this.articles.conn();
+    const rows = await conn`SELECT id FROM articles WHERE id = ${articleId} FOR KEY SHARE`;
+    if (rows.length === 0) throw conduitError(404, 'article', 'not found');
   }
 
   /** The id and author of an article the user may comment on and favorite; 403 when its author blocked them. */
@@ -323,6 +381,23 @@ export class ArticleService {
     if (ids.length === 0) return new Map();
     const rows = await this.articles.find({ id: { in: [...new Set(ids)] } });
     return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
+  }
+
+  /** The slugs of these article ids, by id, however many they are. */
+  async slugsOf(ids: readonly string[]): Promise<Map<string, string>> {
+    const conn = await this.articles.conn('read');
+    const rows = await conn<{ id: string; slug: string }[]>`
+      SELECT id, slug FROM articles WHERE id = ANY(${[...new Set(ids)]}::uuid[])
+    `;
+    return new Map(rows.map((row) => [row.id, row.slug]));
+  }
+
+  /** Removes the articles of a deleted user with what is on them, and the user's favorites. */
+  private async dropUser(userId: string): Promise<void> {
+    const conn = await this.articles.conn();
+    const deleted = await conn<{ id: string }[]>`DELETE FROM articles WHERE author_id = ${userId} RETURNING id`;
+    for (const { id } of deleted) for (const listener of this.deletedListeners) await listener(id);
+    await conn`DELETE FROM favorites WHERE user_id = ${userId}`;
   }
 
   private async favoriteChanged(change: FavoriteChange): Promise<void> {

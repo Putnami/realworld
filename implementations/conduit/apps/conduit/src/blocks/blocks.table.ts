@@ -26,6 +26,11 @@ export const blocksMigrations = {
           CREATE INDEX blocks_blocker_created ON blocks (blocker_id, created_at DESC);`,
           down: 'DROP TABLE blocks;',
         },
+        {
+          name: '20261222000300-index-blocks-blocked',
+          sql: 'CREATE INDEX blocks_blocked ON blocks (blocked_id);',
+          down: 'DROP INDEX blocks_blocked;',
+        },
       ],
     }),
   ],
