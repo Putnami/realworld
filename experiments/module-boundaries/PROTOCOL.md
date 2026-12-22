@@ -241,3 +241,13 @@ Limits:
   unit tests. So when `projects` passes the mark, it says what the defaults give, not what the packaging allows. Three
   tests of the copy fail because they call endpoints; its time is an estimate. One of the runs with `--parallel=4`
   had a failing test, not looked into; its time counts all the same.
+
+### 2026-12-22, after the last run
+
+- **Transcripts.** The orchestrating session checked the 12 transcripts, not only those with an odd result. None reads
+  another branch or a pull request; no run is discarded. The T1 session of `projects` ran `git fetch -q origin`, which
+  may have downloaded other branches, and no later command reads one.
+- **T4** of `modules` is measured from its fixed commit, `ac0e07a`.
+- **An observation outside the oracles** was added for T4: an account with 1,200 rows of each kind. It counts as no
+  failure for anyone, and it showed a fault in the reference implementation.
+- The whole result is in `results/RESULTS.md`.

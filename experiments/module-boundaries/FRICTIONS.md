@@ -86,6 +86,27 @@ packages at `0.8.0-20261222125010-ab276918e`. Paths are relative to `implementat
   `putnami lint --all`.
 - Suggested fix: refuse the edit, and name the cycle in one line.
 
+## F9: `find()` stops at 1,000 rows without saying so
+
+- Category: missing feature, documentation. Cost: wrong results, unseen by the tests of the reference implementation.
+- What happens: without `limit`, a repository's `find()` returns 1,000 rows at most. Nothing tells the caller that
+  there were more: no error, no flag, no log line. An export is then incomplete, and a deletion that lists the rows first
+  leaves the others behind. The default is documented with the `limit` option in `doc/repository.md`; `AI.md` only
+  says that `maxRowLimit` caps a `find()` at 10,000. The runners of the experiment met the limit and wrote SQL instead.
+- Reproduction: in the reference implementation, give a user 1,200 articles, then call `GET /api/user/export` and
+  `DELETE /api/user`: 1,000 articles are exported, and 200 stay in the database.
+- Suggested fix: log a warning when an implicit limit cuts a result, or fail; offer an explicit way to read all the
+  rows; and state the default in `AI.md`.
+
+## F10: The test files of one project run one after the other by default
+
+- Category: tooling. Cost: checks twice as long as needed in an application kept in one project.
+- What happens: `putnami test` runs projects in parallel, and the files of one project in sequence. `--parallel` runs
+  them in parallel, and is described only in `putnami test --help`.
+- Reproduction: `putnami test --all --no-cache` on `d15e23b` takes 22 s, and 9 s with `--parallel=4`, on 4 cores.
+- Suggested fix: turn it on by default when each suite has its own database, or name the option at the end of a slow
+  run.
+
 ## Gone with this version
 
 These workarounds of the application the variants come from were removed, and nothing broke:
