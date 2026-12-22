@@ -369,7 +369,7 @@ Its cut is that of the 12-19 and 12-21 runs (four domains, the error helper in
 | F8 default CSP blocks the icons, seen as "element is not visible" | **Still there** (F4 here), the same symptom |
 | F9 the executable's path is not printed | **Gone** |
 | F10 the test type-check reads `playwright.config.ts` | **Avoided**: the config sits at the workspace root (F2 here) |
-| F11 `lint` rewrites files | **Still there, not logged**: the first `putnami lint` rewrote 21 files (formatting) and then failed on 10 warnings, fixed by hand |
+| F11 `lint` rewrites files | **Still there, not logged**: the first `putnami lint` rewrote 22 files (formatting) and then failed on 10 findings, fixed by hand |
 | F12 no rule says which project may depend on which | **Partly**: an undeclared import fails the build, a cycle is refused; no rule on allowed edges was tried |
 | E1 a repository method named `exists` clashes | **Not met** |
 | E2 `--impacted` selects everything without a trunk ref | **Changed**: the baseline now resolves to the branch this one forked from, and says so; there the workspace is new, so every project is selected |
@@ -396,7 +396,7 @@ Its cut is that of the 12-19 and 12-21 runs (four domains, the error helper in
 | F3 a domain's test database lacks the tables of the domains it depends on | **Gone**: each library's bundle holds the migrations of the modules it requires, transitively |
 | F4 `putnami serve` restarts on files a test runner writes | **Not met** (Playwright output outside the project) |
 | F5 the test task type-checks a config file the tsconfig leaves out | **Avoided** (config at the workspace root, F2 here) |
-| F6 boundaries hold for imports, not for tables | **Gone**: `ownTables` refuses a migration that names another module's table, and another module's repository of it |
+| F6 boundaries hold for imports, not for tables | **Gone**: `ownTables` refuses a migration that names another module's table (checked); per its docs, another module's repository of it too (not tried) |
 | E1 the dry run cannot predict the cache, needs a baseline on a work branch | **Improved** (see 12-18 E3) / **still there** (see 12-18 E2) |
 | E2 a domain's tests must name every domain its dependencies require | **Gone in the docs, not yet in practice**: `createTestApp({ modules: [bookmarksModule] })` follows the chain, but resolves a dependency's dependencies from the library under test (E1 here) |
 
