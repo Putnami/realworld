@@ -1,5 +1,5 @@
 import type { Repository } from '@putnami/database';
-import { conduitError, type User, type UserService } from 'identity';
+import { atomically, conduitError, type User, type UserService } from 'identity';
 import type { FollowsTable } from './follows.table';
 
 /** A profile as the RealWorld API shows it. */
@@ -10,12 +10,29 @@ export interface Profile {
   following: boolean;
 }
 
+/** A user followed another (`following`), or stopped following them. */
+export interface FollowChange {
+  followerId: string;
+  followeeId: string;
+  following: boolean;
+}
+
+/** Called with each follow added or removed, in the transaction that writes it. */
+export type FollowListener = (change: FollowChange) => Promise<void>;
+
 /** Profiles seen by a viewer, and follows. */
 export class ProfileService {
+  private readonly followListeners: FollowListener[] = [];
+
   constructor(
     private readonly users: UserService,
     private readonly follows: Repository<typeof FollowsTable>,
   ) {}
+
+  /** Subscribes to the follows added and removed. */
+  onFollow(listener: FollowListener): void {
+    this.followListeners.push(listener);
+  }
 
   /** The profile of a username, seen by the viewer; 404 when the user does not exist. */
   async profile(username: string, viewerId?: string): Promise<Profile> {
@@ -25,15 +42,24 @@ export class ProfileService {
 
   async follow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
-    if (user.id !== viewerId && !(await this.isFollowing(viewerId, user.id))) {
-      await this.follows.save({ followerId: viewerId, followeeId: user.id });
+    if (user.id !== viewerId) {
+      await atomically(async () => {
+        const added = await this.follows.sql`
+          INSERT INTO follows (follower_id, followee_id) VALUES (${viewerId}, ${user.id})
+          ON CONFLICT DO NOTHING RETURNING followee_id
+        `;
+        if (added.length > 0) await this.followChanged(viewerId, user.id, true);
+      });
     }
     return this.toProfile(user, user.id !== viewerId);
   }
 
   async unfollow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
-    await this.follows.delete({ followerId: viewerId, followeeId: user.id });
+    await atomically(async () => {
+      const { success } = await this.follows.delete({ followerId: viewerId, followeeId: user.id });
+      if (success) await this.followChanged(viewerId, user.id, false);
+    });
     return this.toProfile(user, false);
   }
 
@@ -62,6 +88,10 @@ export class ProfileService {
   /** The ids of the users whose username contains the text, in any case. */
   async idsNamedLike(text: string): Promise<string[]> {
     return this.users.idsNamedLike(text);
+  }
+
+  private async followChanged(followerId: string, followeeId: string, following: boolean): Promise<void> {
+    for (const listener of this.followListeners) await listener({ followerId, followeeId, following });
   }
 
   private async isFollowing(followerId: string, followeeId: string): Promise<boolean> {

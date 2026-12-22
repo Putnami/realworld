@@ -50,6 +50,17 @@ describe('the API', () => {
     expect(listed.json.articlesCount).toBe(1);
     expect(listed.json.articles[0].body).toBeUndefined();
   });
+
+  it('answers a refused query in the RealWorld error format', async () => {
+    const { json } = await api('/users/login', {
+      method: 'POST',
+      body: { user: { email: 'johndoe@example.com', password: 'password123' } },
+    });
+    expect(await api('/user/notifications?limit=abc&offset=1.5', { token: json.user.token })).toEqual({
+      status: 400,
+      json: { errors: { limit: ['must be of type number'], offset: ['must be an integer'] } },
+    });
+  });
 });
 
 describe('the article search', () => {
@@ -104,8 +115,8 @@ describe('the pages', () => {
     expect(await response.text()).toContain('credentials invalid');
   });
 
-  it('sends a signed-out visitor of the editor to the login page', async () => {
-    const response = await testApp.fetch('/editor', { redirect: 'manual' });
+  it.each(['/editor', '/notifications'])('sends a signed-out visitor of %s to the login page', async (path) => {
+    const response = await testApp.fetch(path, { redirect: 'manual' });
     expect(response.status).toBeGreaterThanOrEqual(300);
     expect(response.headers.get('location')).toBe('/login');
   });

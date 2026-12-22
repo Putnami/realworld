@@ -1,7 +1,8 @@
 import type { Repository } from '@putnami/database';
-import { conduitError } from 'identity';
+import { atomically, conduitError } from 'identity';
 import type { Profile, ProfileService } from 'profiles';
 import type { ArticleRow, ArticlesTable, ArticleTagsTable, FavoritesTable } from './articles.tables';
+import { type PageQuery, pageWindow } from './page-window';
 
 /** An article in a list: everything but its body. */
 export interface ArticleListItem {
@@ -26,21 +27,17 @@ export interface ArticlePage {
   articlesCount: number;
 }
 
-export interface ArticleQuery {
+export interface ArticleQuery extends PageQuery {
   tag?: string;
   author?: string;
   favorited?: string;
-  limit?: number;
-  offset?: number;
 }
 
-export interface ArticleSearch {
+export interface ArticleSearch extends PageQuery {
   /** Each word appears in the title, the body or the author's username. */
   words: readonly string[];
   /** Orders by the favorites plus these points, by article id, highest first; the newest first without it. */
   popularity?: ReadonlyMap<string, number>;
-  limit?: number;
-  offset?: number;
 }
 
 export interface ArticleInput {
@@ -57,12 +54,26 @@ export interface ArticleRef {
   authorId: string;
 }
 
-/** Called with the id of each deleted article. */
+/** What a link to an article shows. */
+export interface ArticleHeading {
+  slug: string;
+  title: string;
+}
+
+/** A user favorited an article (`favorited`), or took the favorite back. */
+export interface FavoriteChange {
+  userId: string;
+  article: ArticleRef;
+  favorited: boolean;
+}
+
+/** Called with the id of each deleted article, in the transaction that deletes it. */
 export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 
-type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
+/** Called with each favorite added or removed, in the transaction that writes it. */
+export type FavoriteListener = (change: FavoriteChange) => Promise<void>;
 
-const DEFAULT_LIMIT = 20;
+type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
 
 function blank(value: unknown): boolean {
   return typeof value !== 'string' || value.trim() === '';
@@ -89,14 +100,10 @@ function tagsOf(value: unknown): string[] {
   return tags;
 }
 
-function bounded(value: number | undefined, fallback: number, max: number): number {
-  if (value === undefined || !Number.isFinite(value) || value < 0) return fallback;
-  return Math.min(Math.floor(value), max);
-}
-
 /** Articles, their tags, favorites and the feed. */
 export class ArticleService {
   private readonly deletedListeners: ArticleDeletedListener[] = [];
+  private readonly favoriteListeners: FavoriteListener[] = [];
 
   constructor(
     private readonly profiles: ProfileService,
@@ -108,6 +115,11 @@ export class ArticleService {
   /** Subscribes to article deletions. */
   onDelete(listener: ArticleDeletedListener): void {
     this.deletedListeners.push(listener);
+  }
+
+  /** Subscribes to the favorites added and removed. */
+  onFavorite(listener: FavoriteListener): void {
+    this.favoriteListeners.push(listener);
   }
 
   async list(query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
@@ -134,7 +146,7 @@ export class ArticleService {
   }
 
   /** The articles of the authors the viewer follows, newest first. */
-  async feed(viewerId: string, query: Pick<ArticleQuery, 'limit' | 'offset'>): Promise<ArticlePage> {
+  async feed(viewerId: string, query: PageQuery): Promise<ArticlePage> {
     const followed = await this.profiles.followedIds(viewerId);
     if (followed.length === 0) return { articles: [], articlesCount: 0 };
     return this.page({ authorId: { in: followed } }, query, viewerId);
@@ -142,8 +154,7 @@ export class ArticleService {
 
   /** The articles that match every word, in any case. */
   async search(query: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
-    const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
-    const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
+    const { limit, offset } = pageWindow(query);
     const conn = await this.articles.conn('read');
     const words = await Promise.all(
       [...new Set(query.words)].map(async (word) => ({ word, authorIds: await this.profiles.idsNamedLike(word) })),
@@ -231,21 +242,32 @@ export class ArticleService {
 
   async delete(userId: string, slug: string): Promise<void> {
     const row = await this.ownedRow(userId, slug);
-    for (const listener of this.deletedListeners) await listener(row.id);
-    await this.articles.delete({ id: row.id });
+    await atomically(async () => {
+      // Waits for the writers that hold the article with `lockedRef`: the listeners see what they wrote.
+      await this.articles.sql`SELECT id FROM articles WHERE id = ${row.id} FOR UPDATE`;
+      for (const listener of this.deletedListeners) await listener(row.id);
+      await this.articles.delete({ id: row.id });
+    });
   }
 
   async favorite(userId: string, slug: string): Promise<Article> {
-    const row = await this.rowOf(slug);
-    if (!(await this.favorites.exists({ userId, articleId: row.id }))) {
-      await this.favorites.save({ userId, articleId: row.id });
-    }
+    await atomically(async () => {
+      const article = await this.lockedRef(slug);
+      const added = await this.favorites.sql`
+        INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${article.id})
+        ON CONFLICT DO NOTHING RETURNING article_id
+      `;
+      if (added.length > 0) await this.favoriteChanged({ userId, article, favorited: true });
+    });
     return this.get(slug, userId);
   }
 
   async unfavorite(userId: string, slug: string): Promise<Article> {
-    const row = await this.rowOf(slug);
-    await this.favorites.delete({ userId, articleId: row.id });
+    await atomically(async () => {
+      const article = await this.lockedRef(slug);
+      const { success } = await this.favorites.delete({ userId, articleId: article.id });
+      if (success) await this.favoriteChanged({ userId, article, favorited: false });
+    });
     return this.get(slug, userId);
   }
 
@@ -264,6 +286,22 @@ export class ArticleService {
     return { id, slug, authorId };
   }
 
+  /** `ref`, for a transaction that writes about the article: it cannot be deleted before the transaction ends. */
+  async lockedRef(slug: string): Promise<ArticleRef> {
+    const [row] = await this.articles.sql<ArticleRef[]>`
+      SELECT id, slug, author_id FROM articles WHERE slug = ${slug} FOR KEY SHARE
+    `;
+    if (!row) throw conduitError(404, 'article', 'not found');
+    return row;
+  }
+
+  /** The slugs and titles of these articles, by article id. */
+  async headingsOf(ids: readonly string[]): Promise<Map<string, ArticleHeading>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.articles.find({ id: { in: [...new Set(ids)] } });
+    return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
+  }
+
   /** The list items of these article ids, seen by a viewer, in the order given. */
   async itemsByIds(ids: readonly string[], viewerId?: string): Promise<ArticleListItem[]> {
     if (ids.length === 0) return [];
@@ -276,8 +314,7 @@ export class ArticleService {
   }
 
   private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
-    const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
-    const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
+    const { limit, offset } = pageWindow(query);
     const rows = await this.articles.find(filter, { orderBy: 'createdAt DESC', limit, offset });
     return { articles: await this.items(rows, viewerId), articlesCount: await this.count(filter) };
   }
@@ -320,6 +357,10 @@ export class ArticleService {
         author,
       };
     });
+  }
+
+  private async favoriteChanged(change: FavoriteChange): Promise<void> {
+    for (const listener of this.favoriteListeners) await listener(change);
   }
 
   private async writeTags(articleId: string, tagList: readonly string[]): Promise<void> {

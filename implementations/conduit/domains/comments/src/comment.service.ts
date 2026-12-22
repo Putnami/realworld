@@ -1,6 +1,6 @@
 import type { Repository } from '@putnami/database';
-import type { ArticleService } from 'articles';
-import { conduitError } from 'identity';
+import type { ArticleRef, ArticleService } from 'articles';
+import { atomically, conduitError } from 'identity';
 import type { Profile, ProfileService } from 'profiles';
 import type { CommentsTable } from './comments.table';
 
@@ -22,14 +22,40 @@ interface CommentRow {
   updatedAt: string;
 }
 
+/** A comment was added to an article. */
+export interface CommentAdded {
+  id: number;
+  authorId: string;
+  article: ArticleRef;
+}
+
+/** Called with each new comment, in the transaction that adds it. */
+export type CommentAddedListener = (comment: CommentAdded) => Promise<void>;
+
+/** Called with the id of each comment its author deletes, in the transaction that deletes it. */
+export type CommentDeletedListener = (commentId: number) => Promise<void>;
+
 /** The comments of an article. */
 export class CommentService {
+  private readonly addedListeners: CommentAddedListener[] = [];
+  private readonly deletedListeners: CommentDeletedListener[] = [];
+
   constructor(
     private readonly articles: ArticleService,
     private readonly profiles: ProfileService,
     private readonly comments: Repository<typeof CommentsTable>,
   ) {
     articles.onDelete((articleId) => this.dropArticle(articleId));
+  }
+
+  /** Subscribes to new comments. */
+  onAdd(listener: CommentAddedListener): void {
+    this.addedListeners.push(listener);
+  }
+
+  /** Subscribes to comment deletions; the comments of a deleted article go with `ArticleService.onDelete`. */
+  onDelete(listener: CommentDeletedListener): void {
+    this.deletedListeners.push(listener);
   }
 
   /** The comments of an article, oldest first; 404 when the article is unknown. */
@@ -40,14 +66,18 @@ export class CommentService {
   }
 
   async add(authorId: string, slug: string, body: unknown): Promise<Comment> {
-    const article = await this.articles.ref(slug);
-    if (typeof body !== 'string' || body.trim() === '') throw conduitError(422, 'body', "can't be blank");
-    const conn = await this.comments.conn();
-    const [row] = await conn<CommentRow[]>`
-      INSERT INTO comments (article_id, author_id, body) VALUES (${article.id}, ${authorId}, ${body})
-      RETURNING id, article_id, author_id, body, created_at, updated_at
-    `;
-    const [comment] = await this.toComments([row as CommentRow], authorId);
+    const row = await atomically(async () => {
+      const article = await this.articles.lockedRef(slug);
+      if (typeof body !== 'string' || body.trim() === '') throw conduitError(422, 'body', "can't be blank");
+      const [added] = await this.comments.sql<CommentRow[]>`
+        INSERT INTO comments (article_id, author_id, body) VALUES (${article.id}, ${authorId}, ${body})
+        RETURNING id, article_id, author_id, body, created_at, updated_at
+      `;
+      const { id } = added as CommentRow;
+      for (const listener of this.addedListeners) await listener({ id, authorId, article });
+      return added as CommentRow;
+    });
+    const [comment] = await this.toComments([row], authorId);
     return comment as Comment;
   }
 
@@ -56,7 +86,10 @@ export class CommentService {
     const row = Number.isSafeInteger(id) ? await this.comments.findOne({ id, articleId: article.id }) : undefined;
     if (!row) throw conduitError(404, 'comment', 'not found');
     if (row.authorId !== userId) throw conduitError(403, 'comment', 'forbidden');
-    await this.comments.delete({ id });
+    await atomically(async () => {
+      await this.comments.delete({ id });
+      for (const listener of this.deletedListeners) await listener(id);
+    });
   }
 
   /** The number of comments of each commented article, by article id. */

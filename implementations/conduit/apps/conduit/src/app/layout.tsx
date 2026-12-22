@@ -1,19 +1,37 @@
-import { Link, layout, Outlet, Style, Title, useLoaderData, useLocation } from '@putnami/web';
-import { avatar, type SessionUser } from '../lib/view';
+import { Link, layout, Outlet, Style, Title, useLoaderData, useLocation, useRevalidator } from '@putnami/web';
+import { useEffect, useRef } from 'react';
+import { avatar, type LayoutData } from '../lib/view';
 
-function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
+function NavLink({ to, testId, children }: { to: string; testId?: string; children: React.ReactNode }) {
   const { pathname } = useLocation();
   return (
     <li className='nav-item'>
-      <Link className={`nav-link${pathname === to ? ' active' : ''}`} to={to}>
+      <Link className={`nav-link${pathname === to ? ' active' : ''}`} to={to} data-testid={testId}>
         {children}
       </Link>
     </li>
   );
 }
 
+/**
+ * Keeps the unread count current: a link to another page loads the data of that page and not the
+ * layout's, so the layout asks for its own when a navigation brought it none.
+ */
+function useFreshLayoutData(data: LayoutData) {
+  const { pathname } = useLocation();
+  const { revalidate } = useRevalidator();
+  const seen = useRef({ pathname, data });
+  useEffect(() => {
+    const stale = seen.current.pathname !== pathname && seen.current.data === data;
+    seen.current = { pathname, data };
+    if (stale && data.user) revalidate();
+  }, [pathname, data, revalidate]);
+}
+
 export default layout().render(function RootLayout() {
-  const { user } = useLoaderData<{ user: SessionUser | null }>();
+  const data = useLoaderData<LayoutData>();
+  const { user, unreadCount } = data;
+  useFreshLayoutData(data);
   return (
     <>
       <Title>Conduit</Title>
@@ -35,6 +53,14 @@ export default layout().render(function RootLayout() {
                   &nbsp;New Article
                 </NavLink>
                 <NavLink to='/bookmarks'>Bookmarks</NavLink>
+                <NavLink to='/notifications' testId='notifications-link'>
+                  Notifications
+                  {unreadCount > 0 ? (
+                    <span className='unread-count' data-testid='unread-count'>
+                      {unreadCount}
+                    </span>
+                  ) : null}
+                </NavLink>
                 <NavLink to='/settings'>
                   <i className='ion-gear-a' />
                   &nbsp;Settings

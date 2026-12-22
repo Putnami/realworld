@@ -19,6 +19,7 @@
     "domains/articles",
     "domains/comments",
     "domains/bookmarks",
+    "domains/notifications",
     "domains/search"
   ]
 }

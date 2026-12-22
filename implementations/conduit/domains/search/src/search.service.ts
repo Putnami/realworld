@@ -1,14 +1,12 @@
-import type { ArticlePage, ArticleService } from 'articles';
+import type { ArticlePage, ArticleService, PageQuery } from 'articles';
 import type { CommentService } from 'comments';
 import { conduitError } from 'identity';
 
-export interface SearchQuery {
+export interface SearchQuery extends PageQuery {
   /** Words separated by spaces; every article matches a missing or blank text. */
   q?: string;
   /** `recent`, the default, or `popular`; 422 for anything else. */
   sort?: string;
-  limit?: number;
-  offset?: number;
 }
 
 /** Searches the articles, the newest or the most popular first. */
