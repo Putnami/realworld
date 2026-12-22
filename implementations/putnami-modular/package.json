@@ -1,0 +1,24 @@
+{
+  "name": "conduit",
+  "private": true,
+  "workspaces": [
+    "apps/conduit",
+    "libs/articles",
+    "libs/comments",
+    "libs/identity",
+    "libs/profiles"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/bun": "^1.4.0",
+    "typescript": "^6.0.2"
+  },
+  "catalog": {
+    "@putnami/application": "0.8.0-20261222135559-f2e743d7c",
+    "@putnami/database": "0.8.0-20261222135559-f2e743d7c",
+    "@putnami/runtime": "0.8.0-20261222135559-f2e743d7c",
+    "@putnami/web": "0.8.0-20261222135559-f2e743d7c",
+    "marked": "^18.4.4"
+  },
+  "packageManager": "bun@1.4.5"
+}
