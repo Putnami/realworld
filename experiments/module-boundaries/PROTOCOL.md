@@ -196,3 +196,12 @@ Limits:
   T1. The evaluator runs every Hurl suite. The costs of T2 to T4 are comparable with each other; those of T1 are not
   strictly, neither between variants nor with the later requests.
 - T2 starts, in each variant, from the T1 commit that was measured.
+
+### 2026-12-22, after T2 ran, before it was evaluated
+
+- **Stale checkout in T2.** The three sessions wrote T2 on the base commit, without the notifications (`c7a221e`,
+  `b52ef52`, `9b0b39f`), then merged the T1 commit before their last checks. It is the same for the three, so they can
+  still be compared, but T2 does not show how a variant ages after T1, and its costs include a merge. From T3 the
+  prompt names the commit to start from.
+- **CLI.** The upgrade of the global CLI was refused in two sessions, `folders` and `projects`. Their checks ran on the
+  version the workspace pins, as reported by the sessions.
