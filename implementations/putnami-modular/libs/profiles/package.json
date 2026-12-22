@@ -1,0 +1,14 @@
+{
+  "name": "profiles",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@putnami/application": "catalog:",
+    "@putnami/database": "catalog:",
+    "identity": "workspace:*"
+  }
+}

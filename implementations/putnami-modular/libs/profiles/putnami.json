@@ -1,0 +1,7 @@
+{
+  "$schema": "https://putnami.dev/schemas/putnami-project.json",
+  "name": "profiles",
+  "type": "library",
+  "main": "src/index.ts",
+  "extensions": ["@putnami/typescript"]
+}
