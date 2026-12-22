@@ -211,3 +211,32 @@ Limits:
 - **Prompt.** From T3 on, each runner is told the exact commit to start from, the T2 commit that was measured, and to
   stop if its checkout is at another one. The line that upgraded the global CLI is gone: two sessions were refused it,
   and the workspace pins its version. Both changes are the same for the three variants.
+
+### 2026-12-22, while T4 was running, before any T4 figure
+
+- **T3.** The one failing assertion the rule allows went back to the runner of `modules` (an unstable unit test). Its
+  T4 starts from the fixed commit, a little after the other two. The first result of T3 stays a failure in the data,
+  and the added cost is recorded apart.
+- **What the wall time of `--impacted` measures.** In T3, `projects` passed the mark written above, a third less wall
+  time. The mark is not changed. This is how much of the gap comes from the way the tests run, measured on the T3
+  commits of `modules` and `projects`, without a change to their branches, on the median of three runs:
+
+  | Unit tests alone, `putnami test --all --no-cache` | Wall time |
+  |---|---|
+  | `projects`, as it is | 7.4 s |
+  | `modules`, as it is: one file after the other, each starting the whole application | 22.0 s |
+  | `modules`, in a copy where the tests start the modules only, without pages, endpoints or seed | 18.4 s |
+  | `modules`, as it is, with `--parallel=4` | 8.8 s |
+
+  | `impacted.sh` on T3 | Wall time |
+  |---|---|
+  | `projects` | 14.5 s |
+  | `modules` | 22.2 s |
+  | `modules`, with `--parallel=4` | 13.2 s |
+
+  The gap is the order in which test files run. Putnami runs projects in parallel by default, and the files of one
+  project in parallel only with the option `--parallel`; with it, `modules` is as fast as `projects`. Starting the
+  whole application, the choice made for `folders` and `modules`, accounts for about 4 s of the 15 s between their
+  unit tests. So when `projects` passes the mark, it says what the defaults give, not what the packaging allows. Three
+  tests of the copy fail because they call endpoints; its time is an estimate. One of the runs with `--parallel=4`
+  had a failing test, not looked into; its time counts all the same.
