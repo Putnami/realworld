@@ -7,7 +7,8 @@
     "domains/bookmarks",
     "domains/comments",
     "domains/identity",
-    "domains/profiles"
+    "domains/profiles",
+    "domains/search"
   ],
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

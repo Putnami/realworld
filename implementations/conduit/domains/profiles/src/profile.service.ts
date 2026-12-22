@@ -59,6 +59,11 @@ export class ProfileService {
     return (await this.users.byUsername(username))?.id;
   }
 
+  /** The ids of the users whose username contains the text, in any case. */
+  async idsNamedLike(text: string): Promise<string[]> {
+    return this.users.idsNamedLike(text);
+  }
+
   private async isFollowing(followerId: string, followeeId: string): Promise<boolean> {
     return this.follows.exists({ followerId, followeeId });
   }

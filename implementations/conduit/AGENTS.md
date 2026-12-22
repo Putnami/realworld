@@ -17,8 +17,9 @@ This is a Putnami workspace.
 - `apps/conduit/` is the application: `src/main.ts` composes it, `src/app/` holds the pages, `src/api/` the endpoints
   under `/api`, and `src/web/`, `src/http/`, `src/lib/` and `src/components/` what they share.
 - `domains/` holds one library project per business domain: `identity` (users, sign-in, tokens), `profiles` (follows),
-  `articles` (articles, tags, favorites, feed), `comments` and `bookmarks`. A project keeps its tables, migrations and
-  service in `src/` and its tests in `test/`; `src/index.ts` exports its module, its service and its types.
+  `articles` (articles, tags, favorites, feed), `comments`, `bookmarks` and `search` (which has no table). A
+  project keeps its tables, migrations and service in `src/` and its tests in `test/`; `src/index.ts` exports its
+  module, its service and its types.
 - `src/main.ts` of the application uses the modules; pages and endpoints inject the services.
 
 ## Checks
@@ -28,5 +29,5 @@ This is a Putnami workspace.
   `apps/conduit/e2e/`.
 - The API suites run with Hurl 8 against a server started with `putnami serve conduit --port 3100`, from the root of
   the repository: `HOST=http://127.0.0.1:3100 specs/api/run-api-tests-hurl.sh`, and the same command followed by
-  `"$PWD/implementations/conduit/apps/conduit/e2e/bookmarks.hurl"`.
+  `"$PWD/implementations/conduit/apps/conduit/e2e/bookmarks.hurl"`, or by `search.hurl` of the same folder.
 - Files under `specs/` are the specification: the application conforms to them, and they are never edited.

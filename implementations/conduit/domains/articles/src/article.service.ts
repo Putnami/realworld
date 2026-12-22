@@ -34,6 +34,15 @@ export interface ArticleQuery {
   offset?: number;
 }
 
+export interface ArticleSearch {
+  /** Each word appears in the title, the body or the author's username. */
+  words: readonly string[];
+  /** Orders by the favorites plus these points, by article id, highest first; the newest first without it. */
+  popularity?: ReadonlyMap<string, number>;
+  limit?: number;
+  offset?: number;
+}
+
 export interface ArticleInput {
   title?: unknown;
   description?: unknown;
@@ -129,6 +138,49 @@ export class ArticleService {
     const followed = await this.profiles.followedIds(viewerId);
     if (followed.length === 0) return { articles: [], articlesCount: 0 };
     return this.page({ authorId: { in: followed } }, query, viewerId);
+  }
+
+  /** The articles that match every word, in any case. */
+  async search(query: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
+    const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
+    const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
+    const conn = await this.articles.conn('read');
+    const words = await Promise.all(
+      [...new Set(query.words)].map(async (word) => ({ word, authorIds: await this.profiles.idsNamedLike(word) })),
+    );
+    // The ICU collation folds the case of every letter; the database's own may fold ASCII only.
+    let matches = conn`TRUE`;
+    for (const { word, authorIds } of words) {
+      matches = conn`${matches} AND (
+        strpos(lower(a.title COLLATE "und-x-icu"), lower(${word} COLLATE "und-x-icu")) > 0
+        OR strpos(lower(a.body COLLATE "und-x-icu"), lower(${word} COLLATE "und-x-icu")) > 0
+        OR a.author_id = ANY(${authorIds}::uuid[])
+      )`;
+    }
+    const { popularity } = query;
+    const rows = await (popularity
+      ? conn<{ id: string }[]>`
+          SELECT a.id FROM articles a
+          LEFT JOIN (SELECT article_id, count(*) AS points FROM favorites GROUP BY article_id) f ON f.article_id = a.id
+          LEFT JOIN unnest(${[...popularity.keys()]}::uuid[], ${[...popularity.values()]}::int[])
+            AS p (article_id, points) ON p.article_id = a.id
+          WHERE ${matches}
+          ORDER BY COALESCE(f.points, 0) + COALESCE(p.points, 0) DESC, a.created_at DESC, a.id DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      : conn<{ id: string }[]>`
+          SELECT a.id FROM articles a WHERE ${matches}
+          ORDER BY a.created_at DESC, a.id DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `);
+    const [total] = await conn<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM articles a WHERE ${matches}
+    `;
+    const articles = await this.itemsByIds(
+      rows.map((row) => row.id),
+      viewerId,
+    );
+    return { articles, articlesCount: total?.count ?? 0 };
   }
 
   async get(slug: string, viewerId?: string): Promise<Article> {

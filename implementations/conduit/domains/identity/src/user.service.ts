@@ -142,6 +142,16 @@ export class UserService {
     return rows.map(toUser);
   }
 
+  /** The ids of the users whose username contains the text, in any case. */
+  async idsNamedLike(text: string): Promise<string[]> {
+    const conn = await this.users.conn('read');
+    // The ICU collation folds the case of every letter; the database's own may fold ASCII only.
+    const rows = await conn<{ id: string }[]>`
+      SELECT id FROM users WHERE strpos(lower(username COLLATE "und-x-icu"), lower(${text} COLLATE "und-x-icu")) > 0
+    `;
+    return rows.map((row) => row.id);
+  }
+
   private authenticated(user: User): AuthenticatedUser {
     const { id, ...rest } = user;
     return { ...rest, token: issueToken(id) };

@@ -23,7 +23,8 @@
     "marked": "catalog:",
     "profiles": "workspace:*",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "search": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",

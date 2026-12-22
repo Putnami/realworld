@@ -12,3 +12,10 @@ export interface FeedData extends ArticlePage {
   tag: string | null;
   signedIn: boolean;
 }
+
+export interface SearchData extends ArticlePage {
+  page: number;
+  q: string;
+  sort: 'recent' | 'popular';
+  signedIn: boolean;
+}

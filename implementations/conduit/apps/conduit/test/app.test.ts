@@ -52,7 +52,38 @@ describe('the API', () => {
   });
 });
 
+describe('the article search', () => {
+  it('answers the list items of GET /api/articles, signed in or not', async () => {
+    const { status, json } = await api('/search/articles?q=WELCOME%20johndoe');
+    expect(status).toBe(200);
+    expect(json.articlesCount).toBe(1);
+    expect(json).toEqual((await api('/articles?tag=welcome')).json);
+    expect((await api('/search/articles?q=%25')).json).toEqual({ articles: [], articlesCount: 0 });
+  });
+
+  it('refuses an unknown order', async () => {
+    for (const sort of ['oldest', '']) {
+      expect(await api(`/search/articles?sort=${sort}`)).toEqual({
+        status: 422,
+        json: { errors: { sort: ['is invalid'] } },
+      });
+    }
+  });
+});
+
 describe('the pages', () => {
+  it('shows the search text and order again, and an unknown order as the default one', async () => {
+    const popular = await (await testApp.fetch('/search?q=welcome&sort=popular')).text();
+    expect(popular).toContain('value="welcome"');
+    expect(popular).toContain('Welcome to Conduit');
+    expect(popular).toMatch(/<a[^>]*class="nav-link active"[^>]*data-testid="sort-popular"/);
+    const unknown = await testApp.fetch('/search?q=no-such-text&sort=oldest');
+    expect(unknown.status).toBe(200);
+    const html = await unknown.text();
+    expect(html).toMatch(/<a[^>]*class="nav-link active"[^>]*data-testid="sort-recent"/);
+    expect(html).toContain('No articles found.');
+  });
+
   it('renders the home page with the seeded articles and tags', async () => {
     const html = await (await testApp.fetch('/')).text();
     expect(html).toContain('Global Feed');

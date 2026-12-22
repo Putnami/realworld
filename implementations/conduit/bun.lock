@@ -26,6 +26,7 @@
         "profiles": "workspace:*",
         "react": "^19.2.3",
         "react-dom": "^19.2.3",
+        "search": "workspace:*",
       },
       "devDependencies": {
         "@playwright/test": "catalog:",
@@ -90,6 +91,20 @@
         "@putnami/database": "catalog:",
         "@putnami/runtime": "catalog:",
         "identity": "workspace:*",
+      },
+    },
+    "domains/search": {
+      "name": "search",
+      "version": "0.0.1",
+      "dependencies": {
+        "@putnami/application": "catalog:",
+        "articles": "workspace:*",
+        "comments": "workspace:*",
+        "identity": "workspace:*",
+      },
+      "devDependencies": {
+        "@putnami/database": "catalog:",
+        "profiles": "workspace:*",
       },
     },
   },
@@ -173,6 +188,8 @@
     "react-refresh": ["react-refresh@0.18.0", "", {}, "sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw=="],
 
     "scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
+
+    "search": ["search@workspace:domains/search"],
 
     "typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
 

@@ -18,6 +18,7 @@
     "domains/profiles",
     "domains/articles",
     "domains/comments",
-    "domains/bookmarks"
+    "domains/bookmarks",
+    "domains/search"
   ]
 }

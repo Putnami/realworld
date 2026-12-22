@@ -59,6 +59,15 @@ export class CommentService {
     await this.comments.delete({ id });
   }
 
+  /** The number of comments of each commented article, by article id. */
+  async countsByArticle(): Promise<Map<string, number>> {
+    const conn = await this.comments.conn('read');
+    const rows = await conn<{ articleId: string; count: number }[]>`
+      SELECT article_id, count(*)::int AS count FROM comments GROUP BY article_id
+    `;
+    return new Map(rows.map((row) => [row.articleId, row.count]));
+  }
+
   private async dropArticle(articleId: string): Promise<void> {
     const conn = await this.comments.conn();
     await conn`DELETE FROM comments WHERE article_id = ${articleId}`;

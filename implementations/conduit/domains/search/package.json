@@ -1,0 +1,19 @@
+{
+  "name": "search",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@putnami/application": "catalog:",
+    "articles": "workspace:*",
+    "comments": "workspace:*",
+    "identity": "workspace:*"
+  },
+  "devDependencies": {
+    "@putnami/database": "catalog:",
+    "profiles": "workspace:*"
+  }
+}
