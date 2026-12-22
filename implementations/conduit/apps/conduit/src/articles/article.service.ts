@@ -51,6 +51,9 @@ export interface ArticleRef {
 /** Called with the id of each deleted article. */
 export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 
+/** Called with the id of the user and the article they favorited, or no longer do. */
+export type FavoriteListener = (userId: string, article: ArticleRef) => Promise<void>;
+
 type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
 
 const DEFAULT_LIMIT = 20;
@@ -88,6 +91,8 @@ function bounded(value: number | undefined, fallback: number, max: number): numb
 /** Articles, their tags, favorites and the feed. */
 export class ArticleService {
   private readonly deletedListeners: ArticleDeletedListener[] = [];
+  private readonly favoriteListeners: FavoriteListener[] = [];
+  private readonly unfavoriteListeners: FavoriteListener[] = [];
 
   constructor(
     private readonly profiles: ProfileService,
@@ -99,6 +104,16 @@ export class ArticleService {
   /** Subscribes to article deletions. */
   onDelete(listener: ArticleDeletedListener): void {
     this.deletedListeners.push(listener);
+  }
+
+  /** Subscribes to new favorites. */
+  onFavorite(listener: FavoriteListener): void {
+    this.favoriteListeners.push(listener);
+  }
+
+  /** Subscribes to removed favorites. */
+  onUnfavorite(listener: FavoriteListener): void {
+    this.unfavoriteListeners.push(listener);
   }
 
   async list(query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
@@ -187,6 +202,7 @@ export class ArticleService {
     const row = await this.rowOf(slug);
     if (!(await this.favorites.exists({ userId, articleId: row.id }))) {
       await this.favorites.save({ userId, articleId: row.id });
+      await Promise.all(this.favoriteListeners.map((listener) => listener(userId, row)));
     }
     return this.get(slug, userId);
   }
@@ -194,6 +210,7 @@ export class ArticleService {
   async unfavorite(userId: string, slug: string): Promise<Article> {
     const row = await this.rowOf(slug);
     await this.favorites.delete({ userId, articleId: row.id });
+    await Promise.all(this.unfavoriteListeners.map((listener) => listener(userId, row)));
     return this.get(slug, userId);
   }
 
@@ -210,6 +227,13 @@ export class ArticleService {
   async ref(slug: string): Promise<ArticleRef> {
     const { id, authorId } = await this.rowOf(slug);
     return { id, slug, authorId };
+  }
+
+  /** The slug and title of these articles, by article id. */
+  async headings(ids: readonly string[]): Promise<Map<string, { slug: string; title: string }>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.articles.find({ id: { in: [...new Set(ids)] } });
+    return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
   }
 
   /** The list items of these article ids, seen by a viewer, in the order given. */

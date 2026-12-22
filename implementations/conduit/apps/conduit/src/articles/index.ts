@@ -12,6 +12,7 @@ export type {
   ArticlePage,
   ArticleQuery,
   ArticleRef,
+  FavoriteListener,
 } from './article.service';
 export { ArticleService } from './article.service';
 

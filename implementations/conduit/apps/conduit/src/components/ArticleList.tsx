@@ -2,6 +2,7 @@ import { Link } from '@putnami/web';
 import type { ArticleListItem } from '../articles';
 import { avatar, formatDate } from '../lib/view';
 import { FavoriteButton } from './buttons';
+import { Pagination } from './Pagination';
 
 export const PAGE_SIZE = 10;
 
@@ -77,19 +78,7 @@ export function ArticleList({ articles, articlesCount, page, hrefOf, here, signe
       {articles.map((article) => (
         <ArticlePreview key={article.slug} article={article} here={here} signedIn={signedIn} />
       ))}
-      {pages > 1 ? (
-        <nav>
-          <ul className='pagination'>
-            {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-              <li key={n} className={`page-item${n === page ? ' active' : ''}`}>
-                <Link className='page-link' to={hrefOf(n)}>
-                  {n}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ) : null}
+      <Pagination page={page} pages={pages} hrefOf={hrefOf} />
     </>
   );
 }

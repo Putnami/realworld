@@ -5,7 +5,7 @@ import { ProfileService } from '../profiles';
 import { CommentService } from './comment.service';
 import { CommentsTable, commentsMigrations } from './comments.table';
 
-export type { Comment } from './comment.service';
+export type { Comment, CommentAddedListener, CommentDeletedListener } from './comment.service';
 export { CommentService } from './comment.service';
 
 /** The comments module. */

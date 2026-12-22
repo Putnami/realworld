@@ -10,12 +10,28 @@ export interface Profile {
   following: boolean;
 }
 
+/** Called with the ids of the follower and of the followed user. */
+export type FollowListener = (followerId: string, followeeId: string) => Promise<void>;
+
 /** Profiles seen by a viewer, and follows. */
 export class ProfileService {
+  private readonly followListeners: FollowListener[] = [];
+  private readonly unfollowListeners: FollowListener[] = [];
+
   constructor(
     private readonly users: UserService,
     private readonly follows: Repository<typeof FollowsTable>,
   ) {}
+
+  /** Subscribes to new follows. */
+  onFollow(listener: FollowListener): void {
+    this.followListeners.push(listener);
+  }
+
+  /** Subscribes to ended follows. */
+  onUnfollow(listener: FollowListener): void {
+    this.unfollowListeners.push(listener);
+  }
 
   /** The profile of a username, seen by the viewer; 404 when the user does not exist. */
   async profile(username: string, viewerId?: string): Promise<Profile> {
@@ -27,6 +43,7 @@ export class ProfileService {
     const user = await this.userNamed(username);
     if (user.id !== viewerId && !(await this.isFollowing(viewerId, user.id))) {
       await this.follows.save({ followerId: viewerId, followeeId: user.id });
+      await Promise.all(this.followListeners.map((listener) => listener(viewerId, user.id)));
     }
     return this.toProfile(user, user.id !== viewerId);
   }
@@ -34,6 +51,7 @@ export class ProfileService {
   async unfollow(viewerId: string, username: string): Promise<Profile> {
     const user = await this.userNamed(username);
     await this.follows.delete({ followerId: viewerId, followeeId: user.id });
+    await Promise.all(this.unfollowListeners.map((listener) => listener(viewerId, user.id)));
     return this.toProfile(user, false);
   }
 

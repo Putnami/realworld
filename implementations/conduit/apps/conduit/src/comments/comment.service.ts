@@ -1,5 +1,5 @@
 import type { Repository } from '@putnami/database';
-import type { ArticleService } from '../articles';
+import type { ArticleRef, ArticleService } from '../articles';
 import { conduitError } from '../identity';
 import type { Profile, ProfileService } from '../profiles';
 import type { CommentsTable } from './comments.table';
@@ -22,14 +22,33 @@ interface CommentRow {
   updatedAt: string;
 }
 
+/** Called with the author, the id and the article of a new comment. */
+export type CommentAddedListener = (authorId: string, commentId: number, article: ArticleRef) => Promise<void>;
+
+/** Called with the id of a deleted comment. */
+export type CommentDeletedListener = (commentId: number) => Promise<void>;
+
 /** The comments of an article. */
 export class CommentService {
+  private readonly addedListeners: CommentAddedListener[] = [];
+  private readonly deletedListeners: CommentDeletedListener[] = [];
+
   constructor(
     private readonly articles: ArticleService,
     private readonly profiles: ProfileService,
     private readonly comments: Repository<typeof CommentsTable>,
   ) {
     articles.onDelete((articleId) => this.dropArticle(articleId));
+  }
+
+  /** Subscribes to new comments. */
+  onAdd(listener: CommentAddedListener): void {
+    this.addedListeners.push(listener);
+  }
+
+  /** Subscribes to deleted comments; those of a deleted article are not announced. */
+  onDelete(listener: CommentDeletedListener): void {
+    this.deletedListeners.push(listener);
   }
 
   /** The comments of an article, oldest first; 404 when the article is unknown. */
@@ -47,6 +66,7 @@ export class CommentService {
       INSERT INTO comments (article_id, author_id, body) VALUES (${article.id}, ${authorId}, ${body})
       RETURNING id, article_id, author_id, body, created_at, updated_at
     `;
+    await Promise.all(this.addedListeners.map((listener) => listener(authorId, (row as CommentRow).id, article)));
     const [comment] = await this.toComments([row as CommentRow], authorId);
     return comment as Comment;
   }
@@ -57,6 +77,7 @@ export class CommentService {
     if (!row) throw conduitError(404, 'comment', 'not found');
     if (row.authorId !== userId) throw conduitError(403, 'comment', 'forbidden');
     await this.comments.delete({ id });
+    await Promise.all(this.deletedListeners.map((listener) => listener(id)));
   }
 
   private async dropArticle(articleId: string): Promise<void> {

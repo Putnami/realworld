@@ -16,6 +16,7 @@ import { articlesModule } from './articles';
 import { bookmarksModule } from './bookmarks';
 import { commentsModule } from './comments';
 import { identityModule, jwtSecret, SESSION_COOKIE } from './identity';
+import { notificationsModule } from './notifications';
 import { profilesModule } from './profiles';
 import { DemoSeedPlugin } from './seed';
 
@@ -68,6 +69,7 @@ export const app = () =>
     .use(articlesModule())
     .use(commentsModule())
     .use(bookmarksModule())
+    .use(notificationsModule())
     .use(api({ prefix: '/api' }))
     .use(staticFiles())
     .use(new DemoSeedPlugin())
