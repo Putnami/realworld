@@ -189,3 +189,10 @@ Limits:
 - `impacted.sh` filled the cache with a lint that fixes files, then measured one that does not. These are different
   tasks, so no lint result could come from the cache. Both now run with `--no-fix`. The T1 figures were measured again
   with the corrected script; on a change of `bookmarks` alone it re-tests two projects and serves tasks from the cache.
+
+### 2026-12-22, before T2
+
+- **Prompt.** From T2 on, runners are told not to install or run Hurl, because one session was refused the download in
+  T1. The evaluator runs every Hurl suite. The costs of T2 to T4 are comparable with each other; those of T1 are not
+  strictly, neither between variants nor with the later requests.
+- T2 starts, in each variant, from the T1 commit that was measured.
