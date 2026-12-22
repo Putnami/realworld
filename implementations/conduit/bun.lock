@@ -57,9 +57,9 @@
         "@putnami/database": "catalog:",
         "@putnami/runtime": "catalog:",
         "articles": "workspace:*",
+        "identity": "workspace:*",
       },
       "devDependencies": {
-        "identity": "workspace:*",
         "profiles": "workspace:*",
       },
     },

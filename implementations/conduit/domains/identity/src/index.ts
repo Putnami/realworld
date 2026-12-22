@@ -6,7 +6,14 @@ import { identityMigrations, UsersTable } from './users.table';
 export { conduitError } from './errors';
 export { issueToken, jwtSecret, SESSION_COOKIE, userIdOfToken } from './tokens';
 export { atomically } from './transaction';
-export type { AuthenticatedUser, Credentials, Registration, User, UserChanges } from './user.service';
+export type {
+  AuthenticatedUser,
+  Credentials,
+  Registration,
+  User,
+  UserChanges,
+  UserDeletedListener,
+} from './user.service';
 export { UserService } from './user.service';
 
 /** The identity module. */

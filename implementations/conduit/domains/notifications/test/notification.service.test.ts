@@ -238,4 +238,33 @@ describe('NotificationService', () => {
     expect(await notifications.list(alice.id, {})).toMatchObject({ notificationsCount: 4, unreadCount: 2 });
     expect(await typesOf(alice.id)).toEqual(['favorite', 'favorite', 'comment', 'comment']);
   });
+
+  it('exports the notifications, the oldest first, with those a block hides', async () => {
+    const author = await newUser('au');
+    const fan = await newUser('fan');
+    const { slug } = await newArticle(author.id);
+    await articles.favorite(fan.id, slug);
+    await notifications.markAllRead(author.id);
+    await comments.add(fan.id, slug, 'One');
+    const [comment, favorite] = (await notifications.list(author.id, {})).notifications;
+    await profiles.block(author.id, fan.name);
+    expect(await notifications.exportOf(author.id)).toEqual([
+      { type: 'favorite', createdAt: favorite?.createdAt ?? '', read: true, actor: fan.name, article: slug },
+      { type: 'comment', createdAt: comment?.createdAt ?? '', read: false, actor: fan.name, article: slug },
+    ]);
+  });
+
+  it('drops the notifications a deleted user reads and those they caused, no other', async () => {
+    const author = await newUser('au');
+    const fan = await newUser('fan');
+    const other = await newUser('ot');
+    const { slug } = await newArticle(author.id);
+    await comments.add(fan.id, slug, 'One');
+    await profiles.follow(fan.id, author.name);
+    await profiles.follow(author.id, fan.name);
+    await profiles.follow(other.id, author.name);
+    await users.delete(fan.id, 'password123');
+    expect(await notifications.exportOf(author.id)).toMatchObject([{ type: 'follow', actor: other.name }]);
+    expect(await notifications.exportOf(fan.id)).toEqual([]);
+  });
 });

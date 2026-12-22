@@ -2,6 +2,7 @@ import {
   api,
   application,
   authenticate,
+  type HttpMiddleware,
   hmacJwtStrategy,
   http,
   isHttpException,
@@ -15,10 +16,11 @@ import { react } from '@putnami/web';
 import { articlesModule } from 'articles';
 import { bookmarksModule } from 'bookmarks';
 import { commentsModule } from 'comments';
-import { identityModule, jwtSecret, SESSION_COOKIE } from 'identity';
+import { identityModule, jwtSecret, SESSION_COOKIE, UserService } from 'identity';
 import { notificationsModule } from 'notifications';
 import { profilesModule } from 'profiles';
 import { searchModule } from 'search';
+import { viewerId } from './http/request';
 import { DemoSeedPlugin } from './seed';
 
 /** The default policy, opened to the theme's fonts and icons and to avatars on any https host. */
@@ -61,21 +63,36 @@ function onError(error: unknown) {
 }
 
 /**
+ * Signs out the token of a deleted account, which verifies until it expires. A strategy of `authenticate`
+ * could not: it answers a failing database as a missing token, and this answers a 500.
+ */
+const existingUserOnly =
+  (users: () => UserService): HttpMiddleware =>
+  async (ctx, next) => {
+    const id = viewerId(ctx);
+    if (id && !(await users().byId(id))) ctx.user = undefined;
+    return next();
+  };
+
+/**
  * Serves the RealWorld API under /api and the server-rendered frontend. The API reads
  * `Authorization: Token <jwt>`; the pages read the same token from the httpOnly session cookie.
  */
-export const app = () =>
-  application()
+export const app = () => {
+  const root = application();
+  return root
     .use(logger())
     .use(
-      http({ onError }).prepend(
-        authenticate({
-          anyOf: [
-            hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE }),
-            hmacJwtStrategy({ secret: jwtSecret() }),
-          ],
-        }),
-      ),
+      http({ onError })
+        .prepend(existingUserOnly(() => root.context.get(UserService)))
+        .prepend(
+          authenticate({
+            anyOf: [
+              hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE }),
+              hmacJwtStrategy({ secret: jwtSecret() }),
+            ],
+          }),
+        ),
     )
     .use(sql({ autoApply: true }))
     .use(identityModule())
@@ -89,3 +106,4 @@ export const app = () =>
     .use(staticFiles())
     .use(new DemoSeedPlugin())
     .use(react({ securityHeaders: { contentSecurityPolicy } }));
+};

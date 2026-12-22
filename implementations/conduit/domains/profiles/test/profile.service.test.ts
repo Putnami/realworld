@@ -119,4 +119,24 @@ describe('ProfileService', () => {
       expect(await profiles.followedIds(bob.id)).toEqual([]);
     }
   });
+
+  it('exports the follows and the blocks, and drops them both ways with the account', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const carol = await newUser('car');
+    await profiles.follow(alice.id, carol.name);
+    await profiles.follow(alice.id, bob.name);
+    await profiles.follow(bob.id, alice.name);
+    await profiles.follow(bob.id, carol.name);
+    expect(await profiles.exportOf(alice.id)).toEqual({ following: [carol.name, bob.name], blocks: [] });
+    const block = await profiles.block(carol.id, alice.name);
+    expect(await profiles.exportOf(carol.id)).toEqual({ following: [], blocks: [block] });
+
+    await users.delete(alice.id, 'password123');
+    expect(await profiles.followedIds(bob.id)).toEqual([carol.id]);
+    expect(await profiles.blockedIds(carol.id)).toEqual([]);
+    expect(await profiles.followedIds(alice.id)).toEqual([]);
+    // A follow or a block that found the account before it went.
+    await expect(profiles.follow(alice.id, bob.name)).rejects.toMatchObject({ status: 401 });
+  });
 });

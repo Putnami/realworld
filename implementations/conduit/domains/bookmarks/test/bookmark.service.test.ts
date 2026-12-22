@@ -90,4 +90,20 @@ describe('BookmarkService', () => {
     await profiles.unblock(alice.id, bob.name);
     expect((await bookmarks.list(alice.id, {})).articles.map((x) => x.slug)).toEqual(slugs);
   });
+
+  it('exports the bookmarks, the oldest first, also of a blocked author, and drops them with the account', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const a = await articles.create(bob.id, draft('A'));
+    const b = await articles.create(bob.id, draft('B'));
+    const expected = [await bookmarks.add(alice.id, b.slug), await bookmarks.add(alice.id, a.slug)];
+    const kept = await bookmarks.add(bob.id, a.slug);
+    await profiles.block(alice.id, bob.name);
+    expect(await bookmarks.exportOf(alice.id)).toEqual(expected);
+
+    await users.delete(alice.id, 'password123');
+    expect(await bookmarks.exportOf(alice.id)).toEqual([]);
+    expect(await bookmarks.exportOf(bob.id)).toEqual([kept]);
+    await expect(bookmarks.add(alice.id, a.slug)).rejects.toMatchObject({ status: 401 });
+  });
 });

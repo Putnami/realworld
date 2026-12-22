@@ -1,5 +1,5 @@
 import type { Repository } from '@putnami/database';
-import { atomically, conduitError } from 'identity';
+import { atomically, conduitError, type UserService } from 'identity';
 import type { Profile, ProfileService } from 'profiles';
 import type { ArticleRow, ArticlesTable, ArticleTagsTable, FavoritesTable } from './articles.tables';
 import { type PageQuery, pageWindow } from './page-window';
@@ -60,6 +60,23 @@ export interface ArticleHeading {
   title: string;
 }
 
+/** An article as its author takes it away. */
+export interface ExportedArticle {
+  slug: string;
+  title: string;
+  description: string;
+  body: string;
+  tagList: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The articles a user wrote and the slugs of those they favorited, the oldest first. */
+export interface ArticleExport {
+  articles: ExportedArticle[];
+  favorites: string[];
+}
+
 /** A user favorited an article (`favorited`), or took the favorite back. */
 export interface FavoriteChange {
   userId: string;
@@ -106,11 +123,14 @@ export class ArticleService {
   private readonly favoriteListeners: FavoriteListener[] = [];
 
   constructor(
+    private readonly users: UserService,
     private readonly profiles: ProfileService,
     private readonly articles: Repository<typeof ArticlesTable>,
     private readonly tags: Repository<typeof ArticleTagsTable>,
     private readonly favorites: Repository<typeof FavoritesTable>,
-  ) {}
+  ) {
+    users.onDelete((userId) => this.dropUser(userId));
+  }
 
   /** Subscribes to article deletions. */
   onDelete(listener: ArticleDeletedListener): void {
@@ -207,18 +227,22 @@ export class ArticleService {
     }
     const tagList = input.tagList === undefined ? [] : tagsOf(input.tagList);
     const now = new Date().toISOString();
-    const row = await this.articles.save({
-      id: crypto.randomUUID(),
-      slug: slugify(String(input.title)),
-      title: String(input.title).trim(),
-      description: String(input.description).trim(),
-      body: String(input.body),
-      authorId,
-      createdAt: now,
-      updatedAt: now,
+    const slug = slugify(String(input.title));
+    await atomically(async () => {
+      await this.users.holdSignedIn(authorId);
+      const row = await this.articles.save({
+        id: crypto.randomUUID(),
+        slug,
+        title: String(input.title).trim(),
+        description: String(input.description).trim(),
+        body: String(input.body),
+        authorId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await this.writeTags(row.id, tagList);
     });
-    await this.writeTags(row.id, tagList);
-    return this.get(row.slug, authorId);
+    return this.get(slug, authorId);
   }
 
   async update(userId: string, slug: string, input: ArticleInput): Promise<Article> {
@@ -233,11 +257,15 @@ export class ArticleService {
     const now = new Date();
     if (now.getTime() <= Date.parse(row.updatedAt)) now.setTime(Date.parse(row.updatedAt) + 1);
     next.updatedAt = now.toISOString();
-    await this.articles.save(next);
-    if (tagList) {
-      await this.tags.delete({ articleId: row.id });
-      await this.writeTags(row.id, tagList);
-    }
+    await atomically(async () => {
+      // `save` inserts a row that is missing: without the lock, it would bring a deleted article back.
+      if (!(await this.lockRow(row.id))) throw conduitError(404, 'article', 'not found');
+      await this.articles.save(next);
+      if (tagList) {
+        await this.tags.sql`DELETE FROM article_tags WHERE article_id = ${row.id}`;
+        await this.writeTags(row.id, tagList);
+      }
+    });
     return this.get(row.slug, userId);
   }
 
@@ -245,15 +273,14 @@ export class ArticleService {
     const row = await this.ownedRow(userId, slug);
     await atomically(async () => {
       // Waits for the writers that hold the article with `lockedRef`: the listeners see what they wrote.
-      await this.articles.sql`SELECT id FROM articles WHERE id = ${row.id} FOR UPDATE`;
-      for (const listener of this.deletedListeners) await listener(row.id);
-      await this.articles.delete({ id: row.id });
+      if (await this.lockRow(row.id)) await this.dropArticle(row.id);
     });
   }
 
   /** Favorites an article; 403 when its author blocked the user. */
   async favorite(userId: string, slug: string): Promise<Article> {
     await atomically(async () => {
+      await this.users.holdSignedIn(userId);
       const article = await this.openRef(slug, userId);
       const added = await this.favorites.sql`
         INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${article.id})
@@ -320,6 +347,44 @@ export class ArticleService {
     return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
   }
 
+  /** The slugs of these articles, by article id, however many they are. */
+  async slugsOf(ids: readonly string[]): Promise<Map<string, string>> {
+    const conn = await this.articles.conn('read');
+    const rows = await conn<{ id: string; slug: string }[]>`
+      SELECT id, slug FROM articles WHERE id = ANY(${[...new Set(ids)]}::uuid[])
+    `;
+    return new Map(rows.map((row) => [row.id, row.slug]));
+  }
+
+  /** Every article the user wrote or favorited, those of the authors they block included. */
+  async exportOf(userId: string): Promise<ArticleExport> {
+    // A repository lists 1000 rows at most: an export has them all.
+    const conn = await this.articles.conn('read');
+    const [articles, favorites] = await Promise.all([
+      conn<ExportedArticle[]>`
+        SELECT a.slug, a.title, a.description, a.body, a.created_at, a.updated_at,
+          ARRAY(SELECT t.tag FROM article_tags t WHERE t.article_id = a.id ORDER BY t.position) AS tag_list
+        FROM articles a WHERE a.author_id = ${userId} ORDER BY a.created_at, a.id
+      `,
+      conn<{ slug: string }[]>`
+        SELECT a.slug FROM favorites f JOIN articles a ON a.id = f.article_id
+        WHERE f.user_id = ${userId} ORDER BY f.created_at, a.id
+      `,
+    ]);
+    return {
+      articles: articles.map((row) => ({
+        slug: row.slug,
+        title: row.title,
+        description: row.description,
+        body: row.body,
+        tagList: [...row.tagList],
+        createdAt: new Date(row.createdAt).toISOString(),
+        updatedAt: new Date(row.updatedAt).toISOString(),
+      })),
+      favorites: favorites.map((row) => row.slug),
+    };
+  }
+
   /** The list items of these article ids, seen by a viewer, in the order given. */
   async itemsByIds(ids: readonly string[], viewerId?: string): Promise<ArticleListItem[]> {
     if (ids.length === 0) return [];
@@ -380,6 +445,33 @@ export class ArticleService {
         author,
       };
     });
+  }
+
+  /** Locks an article until the transaction ends; false when it no longer exists. */
+  private async lockRow(id: string): Promise<boolean> {
+    const rows = await this.articles.sql`SELECT id FROM articles WHERE id = ${id} FOR UPDATE`;
+    return rows.length > 0;
+  }
+
+  /** Deletes a locked article: its tags and favorites go with it, the rest through the listeners. */
+  private async dropArticle(id: string): Promise<void> {
+    for (const listener of this.deletedListeners) await listener(id);
+    await this.articles.sql`DELETE FROM articles WHERE id = ${id}`;
+  }
+
+  /** The articles of a deleted user, with what everyone has on them, and the favorites of the user. */
+  private async dropUser(userId: string): Promise<void> {
+    const own = await this.articles.sql<{ id: string }[]>`
+      SELECT id FROM articles WHERE author_id = ${userId} ORDER BY id FOR UPDATE
+    `;
+    for (const { id } of own) await this.dropArticle(id);
+    // Waits for the deletions of the articles the user favorited: they need these favorites last, after
+    // the comments and notifications that this deletion needs next.
+    await this.articles.sql`
+      SELECT id FROM articles WHERE id IN (SELECT article_id FROM favorites WHERE user_id = ${userId})
+      ORDER BY id FOR KEY SHARE
+    `;
+    await this.favorites.sql`DELETE FROM favorites WHERE user_id = ${userId}`;
   }
 
   private async favoriteChanged(change: FavoriteChange): Promise<void> {

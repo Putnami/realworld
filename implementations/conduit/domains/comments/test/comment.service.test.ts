@@ -106,4 +106,22 @@ describe('CommentService', () => {
     await comments.delete(bob.id, slug, id);
     expect(await comments.list(slug)).toEqual([]);
   });
+
+  it('exports the comments of a user, also on a blocked author, and drops them with the account', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const { slug } = await articles.create(bob.id, { title: 'Talk', description: 'd', body: 'b' });
+    const first = await comments.add(alice.id, slug, 'First');
+    await comments.add(bob.id, slug, 'From Bob');
+    const second = await comments.add(alice.id, slug, 'Second');
+    await profiles.block(alice.id, bob.name);
+    expect(await comments.exportOf(alice.id)).toEqual(
+      [first, second].map(({ author: _, ...comment }) => ({ ...comment, article: slug })),
+    );
+
+    await users.delete(alice.id, 'password123');
+    expect(await comments.exportOf(alice.id)).toEqual([]);
+    expect((await comments.list(slug)).map((c) => c.body)).toEqual(['From Bob']);
+    await expect(comments.add(alice.id, slug, 'Late')).rejects.toMatchObject({ status: 401 });
+  });
 });

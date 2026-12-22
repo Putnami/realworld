@@ -1,6 +1,6 @@
 import type { Repository } from '@putnami/database';
 import type { ArticleRef, ArticleService } from 'articles';
-import { atomically, conduitError } from 'identity';
+import { atomically, conduitError, type UserService } from 'identity';
 import type { Profile, ProfileService } from 'profiles';
 import type { CommentsTable } from './comments.table';
 
@@ -17,6 +17,15 @@ interface CommentRow {
   id: number;
   articleId: string;
   authorId: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A comment as its author takes it away; `article` is a slug. */
+export interface ExportedComment {
+  id: number;
+  article: string;
   body: string;
   createdAt: string;
   updatedAt: string;
@@ -41,11 +50,13 @@ export class CommentService {
   private readonly deletedListeners: CommentDeletedListener[] = [];
 
   constructor(
+    private readonly users: UserService,
     private readonly articles: ArticleService,
     private readonly profiles: ProfileService,
     private readonly comments: Repository<typeof CommentsTable>,
   ) {
     articles.onDelete((articleId) => this.dropArticle(articleId));
+    users.onDelete((userId) => this.dropUser(userId));
   }
 
   /** Subscribes to new comments. */
@@ -53,7 +64,10 @@ export class CommentService {
     this.addedListeners.push(listener);
   }
 
-  /** Subscribes to comment deletions; the comments of a deleted article go with `ArticleService.onDelete`. */
+  /**
+   * Subscribes to the comments their author deletes; those of a deleted article go with
+   * `ArticleService.onDelete`, and those of a deleted user with `UserService.onDelete`.
+   */
   onDelete(listener: CommentDeletedListener): void {
     this.deletedListeners.push(listener);
   }
@@ -72,6 +86,7 @@ export class CommentService {
   /** Adds a comment; 403 when the author of the article blocked the user. */
   async add(authorId: string, slug: string, body: unknown): Promise<Comment> {
     const row = await atomically(async () => {
+      await this.users.holdSignedIn(authorId);
       const article = await this.articles.openRef(slug, authorId);
       if (typeof body !== 'string' || body.trim() === '') throw conduitError(422, 'body', "can't be blank");
       const [added] = await this.comments.sql<CommentRow[]>`
@@ -97,6 +112,24 @@ export class CommentService {
     });
   }
 
+  /** Every comment the user wrote, the oldest first. */
+  async exportOf(userId: string): Promise<ExportedComment[]> {
+    // A repository lists 1000 rows at most: an export has them all.
+    const conn = await this.comments.conn('read');
+    const rows = await conn<CommentRow[]>`
+      SELECT id, article_id, author_id, body, created_at, updated_at FROM comments
+      WHERE author_id = ${userId} ORDER BY id
+    `;
+    const slugs = await this.articles.slugsOf(rows.map((row) => row.articleId));
+    return rows.flatMap((row) => {
+      const article = slugs.get(row.articleId);
+      if (!article) return [];
+      const { id, body } = row;
+      const createdAt = new Date(row.createdAt).toISOString();
+      return [{ id, article, body, createdAt, updatedAt: new Date(row.updatedAt).toISOString() }];
+    });
+  }
+
   /** The number of comments of each commented article, by article id. */
   async countsByArticle(): Promise<Map<string, number>> {
     const conn = await this.comments.conn('read');
@@ -109,6 +142,10 @@ export class CommentService {
   private async dropArticle(articleId: string): Promise<void> {
     const conn = await this.comments.conn();
     await conn`DELETE FROM comments WHERE article_id = ${articleId}`;
+  }
+
+  private async dropUser(userId: string): Promise<void> {
+    await this.comments.sql`DELETE FROM comments WHERE author_id = ${userId}`;
   }
 
   private async toComments(rows: readonly CommentRow[], viewerId?: string): Promise<Comment[]> {

@@ -12,6 +12,14 @@ export default action()
     if (form['intent'] === 'logout') return signOutRedirect('/');
     const id = viewerId(ctx);
     if (!id) return redirect('/login', 303);
+    if (form['intent'] === 'delete') {
+      try {
+        await users.delete(id, form['currentPassword']);
+        return signOutRedirect('/');
+      } catch (error) {
+        return invalid<FormFailure>({ errors: errorLines(error) });
+      }
+    }
     const changes: Record<string, string> = {
       image: form['image'] ?? '',
       username: form['username'] ?? '',

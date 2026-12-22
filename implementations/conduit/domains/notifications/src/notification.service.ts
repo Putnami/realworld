@@ -1,7 +1,7 @@
 import type { Repository } from '@putnami/database';
 import { type ArticleHeading, type ArticleService, type PageQuery, pageWindow } from 'articles';
 import type { CommentService } from 'comments';
-import { conduitError } from 'identity';
+import { conduitError, type UserService } from 'identity';
 import type { Profile, ProfileService } from 'profiles';
 import type { NotificationRow, NotificationsTable } from './notifications.table';
 
@@ -26,6 +26,15 @@ export interface NotificationPage {
   unreadCount: number;
 }
 
+/** A notification as its reader takes it away; `actor` is a username and `article` a slug. */
+export interface ExportedNotification {
+  type: NotificationType;
+  createdAt: string;
+  read: boolean;
+  actor: string;
+  article: string | null;
+}
+
 /** What happened: who acted, whom it concerns, and on what. */
 interface NewNotification {
   type: NotificationType;
@@ -43,6 +52,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
  */
 export class NotificationService {
   constructor(
+    private readonly users: UserService,
     private readonly profiles: ProfileService,
     private readonly articles: ArticleService,
     comments: CommentService,
@@ -71,6 +81,10 @@ export class NotificationService {
     articles.onDelete(async (articleId) => {
       await this.notifications.deleteMany({ articleId });
     });
+    // Both those the user reads and those they caused.
+    users.onDelete(async (userId) => {
+      await this.notifications.sql`DELETE FROM notifications WHERE user_id = ${userId} OR actor_id = ${userId}`;
+    });
   }
 
   /** The user's notifications, newest first, without those of the users they block. */
@@ -84,6 +98,33 @@ export class NotificationService {
       this.notifications.count({ ...visible, read: false }),
     ]);
     return { notifications: await this.toNotifications(rows, userId), notificationsCount, unreadCount };
+  }
+
+  /** Every notification of the user, the oldest first, those of the users they block included. */
+  async exportOf(userId: string): Promise<ExportedNotification[]> {
+    // A repository lists 1000 rows at most: an export has them all.
+    const conn = await this.notifications.conn('read');
+    const rows = await conn<Omit<NotificationRow, 'userId' | 'commentId'>[]>`
+      SELECT id, type, created_at, read, actor_id, article_id FROM notifications
+      WHERE user_id = ${userId} ORDER BY created_at, id
+    `;
+    const [actors, articles] = await Promise.all([
+      this.users.usernamesOf(rows.map((row) => row.actorId)),
+      this.articles.slugsOf(rows.flatMap((row) => row.articleId ?? [])),
+    ]);
+    return rows.flatMap((row) => {
+      const actor = actors.get(row.actorId);
+      if (!actor) return [];
+      return [
+        {
+          type: row.type as NotificationType,
+          createdAt: new Date(row.createdAt).toISOString(),
+          read: row.read,
+          actor,
+          article: (row.articleId && articles.get(row.articleId)) || null,
+        },
+      ];
+    });
   }
 
   async unreadCount(userId: string): Promise<number> {

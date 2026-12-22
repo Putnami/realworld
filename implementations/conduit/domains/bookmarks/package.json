@@ -10,10 +10,10 @@
     "@putnami/application": "catalog:",
     "@putnami/database": "catalog:",
     "@putnami/runtime": "catalog:",
-    "articles": "workspace:*"
+    "articles": "workspace:*",
+    "identity": "workspace:*"
   },
   "devDependencies": {
-    "identity": "workspace:*",
     "profiles": "workspace:*"
   }
 }

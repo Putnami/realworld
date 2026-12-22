@@ -73,6 +73,32 @@ export default page().render(function SettingsPage() {
                 Or click here to logout.
               </button>
             </Form>
+            <hr />
+            <h2>Your data</h2>
+            <p>
+              <a href='/api/user/export' download='conduit-export.json' data-testid='export-data'>
+                Export my data
+              </a>
+            </p>
+            <Form method='post'>
+              <CsrfInput />
+              <input type='hidden' name='intent' value='delete' />
+              <p>Deleting your account deletes everything you have here. It cannot be undone.</p>
+              <fieldset className='form-group'>
+                <input
+                  className='form-control'
+                  type='password'
+                  name='currentPassword'
+                  placeholder='Current Password'
+                  aria-label='Current password'
+                  autoComplete='current-password'
+                  data-testid='delete-password'
+                />
+              </fieldset>
+              <button type='submit' className='btn btn-outline-danger' data-testid='delete-account'>
+                Delete my account
+              </button>
+            </Form>
           </div>
         </div>
       </div>

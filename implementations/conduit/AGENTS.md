@@ -22,6 +22,10 @@ This is a Putnami workspace.
   `src/index.ts` exports its module, its service and its types.
 - A domain reacts to another through the listeners its service takes (`onFollow`, `onFavorite`, `onAdd`, `onDelete`),
   which run in the transaction of the change: `notifications` is written this way.
+- A domain that keeps something of a user drops it in a `UserService.onDelete` listener and gives it to
+  `GET /api/user/export` through its `exportOf`, which reads with SQL: a repository lists 1000 rows at most.
+- A transaction that writes about a user first calls `UserService.hold` or `holdSignedIn`, before it locks an article:
+  no row outlives the account.
 - `ProfileService.blockedIds` names the users a viewer blocks: every list of what users write leaves theirs out.
 - `src/main.ts` of the application uses the modules; pages and endpoints inject the services.
 

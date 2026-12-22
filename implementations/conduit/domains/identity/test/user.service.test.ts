@@ -64,4 +64,49 @@ describe('UserService', () => {
     await expect(users.update(id, { password: 'short7c' })).rejects.toMatchObject({ status: 422 });
     await expect(users.update(id, { email: null })).rejects.toMatchObject({ status: 422 });
   });
+
+  it('deletes an account with its password only, after its listeners', async () => {
+    const name = `ed_${uid()}`;
+    const registration = { username: name, email: `${name}@example.com`, password: 'password123' };
+    const id = userIdOfToken((await users.register(registration)).token) ?? '';
+    const deleted: string[] = [];
+    let failing = true;
+    users.onDelete(async (userId) => {
+      deleted.push(userId);
+      if (failing) throw new Error('listener failed');
+    });
+    for (const password of [undefined, ' ', 12_345_678]) {
+      await expect(users.delete(id, password)).rejects.toMatchObject({
+        status: 422,
+        response: { errors: { password: ["can't be blank"] } },
+      });
+    }
+    await expect(users.delete(id, 'wrong-one')).rejects.toMatchObject({
+      status: 403,
+      response: { errors: { password: ['is invalid'] } },
+    });
+    expect(deleted).toEqual([]);
+
+    await expect(users.delete(id, 'password123')).rejects.toThrow('listener failed');
+    expect(await users.byId(id)).toBeDefined();
+    failing = false;
+    await users.delete(id, 'password123');
+    expect(deleted).toEqual([id, id]);
+    expect(await users.byId(id)).toBeUndefined();
+    await expect(users.delete(id, 'password123')).rejects.toMatchObject({ status: 401 });
+    await expect(users.update(id, { bio: 'Back' })).rejects.toMatchObject({ status: 401 });
+    expect((await users.register(registration)).username).toBe(name);
+  });
+
+  it('brings no account back with a simultaneous update', async () => {
+    for (let i = 0; i < 5; i++) {
+      const name = `fay_${uid()}`;
+      const { token } = await users.register({ username: name, email: `${name}@example.com`, password: 'password123' });
+      const id = userIdOfToken(token) ?? '';
+      const updates = Array.from({ length: 5 }, (_, n) => users.update(id, { bio: `Bio ${n}` }));
+      const [removal] = await Promise.allSettled([users.delete(id, 'password123'), ...updates]);
+      expect(removal.status).toBe('fulfilled');
+      expect(await users.byId(id)).toBeUndefined();
+    }
+  });
 });

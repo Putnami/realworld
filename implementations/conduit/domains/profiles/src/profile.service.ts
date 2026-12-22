@@ -21,6 +21,12 @@ export interface BlockList {
   blocksCount: number;
 }
 
+/** The usernames a user follows and the users they block, the oldest first. */
+export interface ProfileExport {
+  following: string[];
+  blocks: Block[];
+}
+
 /** A user followed another (`following`), or stopped following them. */
 export interface FollowChange {
   followerId: string;
@@ -43,7 +49,9 @@ export class ProfileService {
     private readonly users: UserService,
     private readonly follows: Repository<typeof FollowsTable>,
     private readonly blocks: Repository<typeof BlocksTable>,
-  ) {}
+  ) {
+    users.onDelete((userId) => this.dropUser(userId));
+  }
 
   /** Subscribes to the follows added and removed. */
   onFollow(listener: FollowListener): void {
@@ -61,7 +69,7 @@ export class ProfileService {
     const user = await this.userNamed(username);
     if (user.id !== viewerId) {
       await atomically(async () => {
-        await this.lockPair(viewerId, user.id);
+        await this.holdPair(viewerId, user.id);
         if (await this.hasBlocked(user.id, viewerId)) throw conduitError(403, 'profile', 'forbidden');
         const added = await this.follows.sql`
           INSERT INTO follows (follower_id, followee_id) VALUES (${viewerId}, ${user.id})
@@ -84,7 +92,7 @@ export class ProfileService {
     const user = await this.userNamed(username);
     if (user.id === viewerId) throw conduitError(422, 'username', "can't be yourself");
     return atomically(async () => {
-      await this.lockPair(viewerId, user.id);
+      await this.holdPair(viewerId, user.id);
       await this.blocks.sql`
         INSERT INTO blocks (blocker_id, blocked_id) VALUES (${viewerId}, ${user.id}) ON CONFLICT DO NOTHING
       `;
@@ -112,6 +120,31 @@ export class ProfileService {
       return user ? [toBlock(user, row.createdAt)] : [];
     });
     return { blocks, blocksCount: blocks.length };
+  }
+
+  /** Everyone the user follows and blocks. */
+  async exportOf(userId: string): Promise<ProfileExport> {
+    // A repository lists 1000 rows at most: an export has them all.
+    const conn = await this.follows.conn('read');
+    const [follows, blocks] = await Promise.all([
+      conn<{ followeeId: string }[]>`
+        SELECT followee_id FROM follows WHERE follower_id = ${userId} ORDER BY created_at, followee_id
+      `,
+      conn<{ blockedId: string; createdAt: string }[]>`
+        SELECT blocked_id, created_at FROM blocks WHERE blocker_id = ${userId} ORDER BY created_at, blocked_id
+      `,
+    ]);
+    const names = await this.users.usernamesOf([
+      ...follows.map((row) => row.followeeId),
+      ...blocks.map((row) => row.blockedId),
+    ]);
+    return {
+      following: follows.flatMap((row) => names.get(row.followeeId) ?? []),
+      blocks: blocks.flatMap((row) => {
+        const username = names.get(row.blockedId);
+        return username ? [{ username, createdAt: new Date(row.createdAt).toISOString() }] : [];
+      }),
+    };
   }
 
   /** The ids of the users the viewer blocks: what they write is left out of the lists the viewer sees. */
@@ -157,9 +190,20 @@ export class ProfileService {
     if (success) await this.followChanged(followerId, followeeId, false);
   }
 
-  /** Makes a follow and a block between two users wait for each other, so that no follow outlives a block. */
-  private async lockPair(a: string, b: string): Promise<void> {
-    const pair = [a, b].sort().join(' ');
+  /** The follows and blocks of a deleted user, both ways. */
+  private async dropUser(userId: string): Promise<void> {
+    await this.follows.sql`DELETE FROM follows WHERE follower_id = ${userId} OR followee_id = ${userId}`;
+    await this.blocks.sql`DELETE FROM blocks WHERE blocker_id = ${userId} OR blocked_id = ${userId}`;
+  }
+
+  /**
+   * Keeps both accounts until the transaction ends, and makes a follow and a block between the two wait for
+   * each other, so that no follow outlives a block.
+   */
+  private async holdPair(viewerId: string, userId: string): Promise<void> {
+    await this.users.holdSignedIn(viewerId);
+    if (!(await this.users.hold(userId))) throw conduitError(404, 'profile', 'not found');
+    const pair = [viewerId, userId].sort().join(' ');
     await this.follows.sql`SELECT pg_advisory_xact_lock(hashtextextended(${pair}, 0))`;
   }
 

@@ -4,7 +4,7 @@ import { UserService } from 'identity';
 import { ProfileService } from './profile.service';
 import { BlocksTable, FollowsTable, profilesMigrations } from './profiles.tables';
 
-export type { Block, BlockList, FollowChange, FollowListener, Profile } from './profile.service';
+export type { Block, BlockList, FollowChange, FollowListener, Profile, ProfileExport } from './profile.service';
 export { ProfileService } from './profile.service';
 
 /** The profiles module. */

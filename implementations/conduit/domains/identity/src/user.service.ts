@@ -1,6 +1,7 @@
 import type { Repository } from '@putnami/database';
 import { conduitError } from './errors';
 import { issueToken } from './tokens';
+import { atomically } from './transaction';
 import type { UserRow, UsersTable } from './users.table';
 
 /** A user, without the password hash. */
@@ -36,6 +37,9 @@ export interface UserChanges {
   image?: unknown;
 }
 
+/** Called with the id of each user whose account is deleted, in the transaction that deletes it. */
+export type UserDeletedListener = (userId: string) => Promise<void>;
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
@@ -52,9 +56,16 @@ function nullable(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-/** Registration, login, the current user and its changes. */
+/** Registration, login, the current user, its changes and its deletion. */
 export class UserService {
+  private readonly deletedListeners: UserDeletedListener[] = [];
+
   constructor(private readonly users: Repository<typeof UsersTable>) {}
+
+  /** Subscribes to account deletions: each domain drops what it keeps of the user. */
+  onDelete(listener: UserDeletedListener): void {
+    this.deletedListeners.push(listener);
+  }
 
   async register(input: Registration): Promise<AuthenticatedUser> {
     if (isBlank(input.username)) throw conduitError(422, 'username', "can't be blank");
@@ -123,7 +134,45 @@ export class UserService {
     }
     if ('bio' in changes) next.bio = nullable(changes.bio);
     if ('image' in changes) next.image = nullable(changes.image);
-    return this.authenticated(toUser(await this.users.save(next)));
+    return atomically(async () => {
+      // `save` inserts a row that is missing: without the lock, it would bring a deleted account back.
+      if (!(await this.lockedHash(userId))) throw conduitError(401, 'token', 'is invalid');
+      return this.authenticated(toUser(await this.users.save(next)));
+    });
+  }
+
+  /** Deletes the account and, through the listeners, everything the other domains keep of the user. */
+  async delete(userId: string, password: unknown): Promise<void> {
+    if (isBlank(password)) throw conduitError(422, 'password', "can't be blank");
+    const row = await this.users.get({ id: userId });
+    if (!row) throw conduitError(401, 'token', 'is invalid');
+    if (!(await Bun.password.verify(String(password), row.passwordHash))) {
+      throw conduitError(403, 'password', 'is invalid');
+    }
+    await atomically(async () => {
+      // One account at a time: two users who follow each other would each wait for the rows of the other.
+      await this.users.sql`SELECT pg_advisory_xact_lock(hashtextextended('delete-account', 0))`;
+      // Waits for the writers that hold the user with `hold`: the listeners see what they wrote.
+      const hash = await this.lockedHash(userId);
+      if (!hash) throw conduitError(401, 'token', 'is invalid');
+      if (hash !== row.passwordHash) throw conduitError(403, 'password', 'is invalid');
+      for (const listener of this.deletedListeners) await listener(userId);
+      await this.users.sql`DELETE FROM users WHERE id = ${userId}`;
+    });
+  }
+
+  /**
+   * For a transaction that writes about a user: the account cannot be deleted before the transaction ends.
+   * False when it no longer exists. Hold the users before locking an article.
+   */
+  async hold(userId: string): Promise<boolean> {
+    const rows = await this.users.sql`SELECT id FROM users WHERE id = ${userId} FOR KEY SHARE`;
+    return rows.length > 0;
+  }
+
+  /** `hold`, for the signed-in user who writes: 401 when the account no longer exists. */
+  async holdSignedIn(userId: string): Promise<void> {
+    if (!(await this.hold(userId))) throw conduitError(401, 'token', 'is invalid');
   }
 
   async byId(id: string): Promise<User | undefined> {
@@ -142,6 +191,15 @@ export class UserService {
     return rows.map(toUser);
   }
 
+  /** The usernames of these users, by user id, however many they are. */
+  async usernamesOf(ids: readonly string[]): Promise<Map<string, string>> {
+    const conn = await this.users.conn('read');
+    const rows = await conn<{ id: string; username: string }[]>`
+      SELECT id, username FROM users WHERE id = ANY(${[...new Set(ids)]}::uuid[])
+    `;
+    return new Map(rows.map((row) => [row.id, row.username]));
+  }
+
   /** The ids of the users whose username contains the text, in any case. */
   async idsNamedLike(text: string): Promise<string[]> {
     const conn = await this.users.conn('read');
@@ -150,6 +208,14 @@ export class UserService {
       SELECT id FROM users WHERE strpos(lower(username COLLATE "und-x-icu"), lower(${text} COLLATE "und-x-icu")) > 0
     `;
     return rows.map((row) => row.id);
+  }
+
+  /** The password hash of a user, whose row stays locked until the transaction ends. */
+  private async lockedHash(userId: string): Promise<string | undefined> {
+    const [row] = await this.users.sql<{ passwordHash: string }[]>`
+      SELECT password_hash FROM users WHERE id = ${userId} FOR UPDATE
+    `;
+    return row?.passwordHash;
   }
 
   private authenticated(user: User): AuthenticatedUser {

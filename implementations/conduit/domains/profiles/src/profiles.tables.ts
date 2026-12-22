@@ -42,6 +42,11 @@ export const profilesMigrations = {
           );`,
           down: 'DROP TABLE blocks;',
         },
+        {
+          name: '20261222000800-index-blocked',
+          sql: 'CREATE INDEX blocks_blocked ON blocks (blocked_id);',
+          down: 'DROP INDEX blocks_blocked;',
+        },
       ],
     }),
   ],

@@ -171,4 +171,42 @@ describe('ArticleService', () => {
     const theirs = await articles.create(bob.id, draft('Theirs'));
     expect((await articles.favorite(alice.id, theirs.slug)).favorited).toBe(true);
   });
+
+  it('exports the articles and favorites of a user, the oldest first, also those of a blocked author', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const mine = await articles.create(alice.id, draft('Mine', ['zeta', 'alpha']));
+    const theirs = await articles.create(bob.id, draft('Theirs'));
+    await articles.favorite(alice.id, theirs.slug);
+    await articles.favorite(alice.id, mine.slug);
+    await profiles.block(alice.id, bob.name);
+    const { slug, title, description, body, tagList, createdAt, updatedAt } = mine;
+    expect(await articles.exportOf(alice.id)).toEqual({
+      articles: [{ slug, title, description, body, tagList, createdAt, updatedAt }],
+      favorites: [theirs.slug, mine.slug],
+    });
+    expect(await articles.exportOf(bob.id)).toMatchObject({ articles: [{ slug: theirs.slug }], favorites: [] });
+  });
+
+  it('drops the articles and favorites of a deleted user, and tells the listeners', async () => {
+    const alice = await newUser('al');
+    const bob = await newUser('bob');
+    const gone = await articles.create(alice.id, draft('Gone', [`tag-${alice.name}`]));
+    const kept = await articles.create(bob.id, draft('Kept'));
+    await articles.favorite(alice.id, kept.slug);
+    await articles.favorite(bob.id, kept.slug);
+    await articles.favorite(bob.id, gone.slug);
+    const { id } = await articles.ref(gone.slug);
+    const deleted: string[] = [];
+    articles.onDelete(async (articleId) => {
+      deleted.push(articleId);
+    });
+    await users.delete(alice.id, 'password123');
+    expect(deleted).toEqual([id]);
+    await expect(articles.get(gone.slug)).rejects.toMatchObject({ status: 404 });
+    expect(await articles.allTags()).not.toContain(`tag-${alice.name}`);
+    expect((await articles.get(kept.slug)).favoritesCount).toBe(1);
+    expect((await articles.exportOf(bob.id)).favorites).toEqual([kept.slug]);
+    await expect(articles.create(alice.id, draft('Late'))).rejects.toMatchObject({ status: 401 });
+  });
 });

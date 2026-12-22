@@ -1,5 +1,6 @@
 import { module } from '@putnami/application';
 import { ownTables, provideRepository, repositoryToken } from '@putnami/database';
+import { UserService } from 'identity';
 import { ProfileService } from 'profiles';
 import { ArticleService } from './article.service';
 import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } from './articles.tables';
@@ -7,6 +8,7 @@ import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } f
 export type {
   Article,
   ArticleDeletedListener,
+  ArticleExport,
   ArticleHeading,
   ArticleInput,
   ArticleListItem,
@@ -14,6 +16,7 @@ export type {
   ArticleQuery,
   ArticleRef,
   ArticleSearch,
+  ExportedArticle,
   FavoriteChange,
   FavoriteListener,
 } from './article.service';
@@ -23,6 +26,7 @@ export { type PageQuery, pageWindow } from './page-window';
 /** The articles module. */
 export const articlesModule = () =>
   module('articles')
+    .require(UserService)
     .require(ProfileService)
     .use(ownTables(ArticlesTable, ArticleTagsTable, FavoritesTable))
     .use(articlesMigrations)
@@ -31,6 +35,7 @@ export const articlesModule = () =>
     .register(provideRepository(FavoritesTable, { visibility: 'private' }))
     .provide(ArticleService, {
       deps: [
+        UserService,
         ProfileService,
         repositoryToken(ArticlesTable),
         repositoryToken(ArticleTagsTable),
