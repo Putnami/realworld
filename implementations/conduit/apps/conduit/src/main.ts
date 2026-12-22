@@ -1,0 +1,98 @@
+import {
+  api,
+  application,
+  authenticate,
+  hmacJwtStrategy,
+  http,
+  isHttpException,
+  json,
+  logger,
+  staticFiles,
+  UnauthorizedException,
+} from '@putnami/application';
+import { provideRepository, repositoryToken, sql } from '@putnami/database';
+import { react } from '@putnami/web';
+import { ArticleService } from './articles';
+import { ArticlesTable, ArticleTagsTable, articlesMigrations, FavoritesTable } from './articles/articles.tables';
+import { BookmarkService } from './bookmarks';
+import { BookmarksTable, bookmarksMigrations } from './bookmarks/bookmarks.table';
+import { CommentService } from './comments';
+import { CommentsTable, commentsMigrations } from './comments/comments.table';
+import { jwtSecret, SESSION_COOKIE, UserService } from './identity';
+import { identityMigrations, UsersTable } from './identity/users.table';
+import { ProfileService } from './profiles';
+import { FollowsTable, profilesMigrations } from './profiles/follows.table';
+import { DemoSeedPlugin } from './seed';
+
+/** The default policy, opened to the theme's fonts and icons and to avatars on any https host. */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+  "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+/** Answers every API refusal in the RealWorld error format. */
+function onError(error: unknown) {
+  if (error instanceof UnauthorizedException) return json({ errors: { token: ['is missing'] } }, { status: 401 });
+  if (isHttpException(error)) {
+    const body = error.getResponse();
+    if (typeof body === 'object' && body !== null && 'errors' in body) {
+      return json(body, { status: error.getStatus() });
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Serves the RealWorld API under /api and the server-rendered frontend. The API reads
+ * `Authorization: Token <jwt>`; the pages read the same token from the httpOnly session cookie.
+ */
+export const app = () =>
+  application()
+    .use(logger())
+    .use(
+      http({ onError }).prepend(
+        authenticate({
+          anyOf: [
+            hmacJwtStrategy({ secret: jwtSecret(), scheme: 'Token', cookie: SESSION_COOKIE }),
+            hmacJwtStrategy({ secret: jwtSecret() }),
+          ],
+        }),
+      ),
+    )
+    .use(sql({ autoApply: true }))
+    .use(identityMigrations)
+    .register(provideRepository(UsersTable))
+    .provide(UserService, { deps: [repositoryToken(UsersTable)] })
+    .use(profilesMigrations)
+    .register(provideRepository(FollowsTable))
+    .provide(ProfileService, { deps: [UserService, repositoryToken(FollowsTable)] })
+    .use(articlesMigrations)
+    .register(provideRepository(ArticlesTable))
+    .register(provideRepository(ArticleTagsTable))
+    .register(provideRepository(FavoritesTable))
+    .provide(ArticleService, {
+      deps: [
+        ProfileService,
+        repositoryToken(ArticlesTable),
+        repositoryToken(ArticleTagsTable),
+        repositoryToken(FavoritesTable),
+      ],
+    })
+    .use(commentsMigrations)
+    .register(provideRepository(CommentsTable))
+    .provide(CommentService, { deps: [ArticleService, ProfileService, repositoryToken(CommentsTable)] })
+    .use(bookmarksMigrations)
+    .register(provideRepository(BookmarksTable))
+    .provide(BookmarkService, { deps: [ArticleService, repositoryToken(BookmarksTable)] })
+    .use(api({ prefix: '/api' }))
+    .use(staticFiles())
+    .use(new DemoSeedPlugin())
+    .use(react({ securityHeaders: { contentSecurityPolicy } }));

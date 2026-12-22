@@ -1,0 +1,16 @@
+{
+  "$schema": "https://putnami.dev/schemas/putnami-workspace.json",
+  "name": "conduit",
+  "extensions": ["@putnami/typescript"],
+  "registries": {
+    "npm": {
+      "scopes": {
+        "@putnami": "https://npm.putnami.dev"
+      }
+    }
+  },
+  "options": {
+    "@putnami/typescript:lint": { "max-diagnostics": 100 }
+  },
+  "includes": ["apps/conduit"]
+}
