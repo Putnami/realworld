@@ -5,7 +5,7 @@ thresholds unchanged. This page gives facts and says which rule applies. It reco
 
 ## In short
 
-**The premise fails.** `folders` ends with 2 violations, and the protocol says: with no more than 2, these requests do
+**These requests did not make the agent drift.** `folders` ends with 2 violations, and the protocol says: with no more than 2, these requests do
 not make this agent drift, and the experiment says nothing on which packaging prevents it. The costs can be compared,
 and no difference reaches its threshold.
 
@@ -47,7 +47,8 @@ inside a module that publishes it in its `index.ts`.
 
 The token rules are applied to output tokens, the only count recorded.
 
-Two of these are close calls. One more violation in `folders` would have met the premise. T4 misses the mark of
+Two of these are close calls. With one more violation in `folders`, the experiment could have
+compared what each packaging prevents. T4 misses the mark of
 `projects` by about one point: 31.9% for 33.3%, with runs of 29.7 to 33.9 s against 21.6 to 24.3 s.
 
 ## The predictions
