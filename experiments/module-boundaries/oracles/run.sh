@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs oracles and regression suites against one checkout of the application.
+# Runs oracles and regression suites against one checkout of a variant.
 #
 #   run.sh <checkout> <suite>...
 #
