@@ -1,17 +1,11 @@
 import type { Repository } from '@putnami/database';
 import type { ArticlePage, ArticleService } from '../articles';
+import { type Paging, pagingOf } from '../lib/paging';
 import type { BookmarksTable } from './bookmarks.table';
 
 export interface Bookmark {
   slug: string;
   createdAt: string;
-}
-
-const DEFAULT_LIMIT = 20;
-
-function bounded(value: number | undefined, fallback: number, max: number): number {
-  if (value === undefined || !Number.isFinite(value) || value < 0) return fallback;
-  return Math.min(Math.floor(value), max);
 }
 
 /** A user's private reading list. */
@@ -44,9 +38,8 @@ export class BookmarkService {
   }
 
   /** The user's bookmarked articles, newest bookmark first, as list items. */
-  async list(userId: string, query: { limit?: number; offset?: number }, viewerId?: string): Promise<ArticlePage> {
-    const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
-    const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
+  async list(userId: string, query: Paging, viewerId?: string): Promise<ArticlePage> {
+    const { limit, offset } = pagingOf(query);
     const all = await this.bookmarks.find({ userId }, { orderBy: 'createdAt DESC' });
     const page = all.slice(offset, offset + limit).map((row) => row.articleId);
     return { articles: await this.articles.itemsByIds(page, viewerId ?? userId), articlesCount: all.length };

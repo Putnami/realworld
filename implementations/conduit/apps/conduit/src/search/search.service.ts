@@ -1,15 +1,14 @@
 import type { ArticlePage, ArticleService } from '../articles';
 import type { CommentService } from '../comments';
 import { conduitError, type UserService } from '../identity';
+import type { Paging } from '../lib/paging';
 
 /** The orders of the results: the newest first, or the most favorited and commented first. */
 export type SearchSort = 'recent' | 'popular';
 
-export interface SearchQuery {
+export interface SearchQuery extends Paging {
   q?: string;
   sort?: string;
-  limit?: number;
-  offset?: number;
 }
 
 export function isSearchSort(value: unknown): value is SearchSort {

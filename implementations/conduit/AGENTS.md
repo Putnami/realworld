@@ -17,8 +17,9 @@ This is a Putnami workspace.
 - `apps/conduit/` is the application: `src/main.ts` composes it, `src/app/` holds the pages, `src/api/` the endpoints
   under `/api`, and `src/web/`, `src/http/`, `src/lib/` and `src/components/` what they share.
 - `apps/conduit/src/` holds one folder per business domain: `identity` (users, sign-in, tokens), `profiles` (follows),
-  `articles` (articles, tags, favorites, feed), `comments`, `bookmarks` and `search` (which has no table: it asks the
-  services of the others). A folder keeps its tables, migrations and service, with its tests in `test/<domain>/`; its `index.ts` exports its module, its service and its types.
+  `articles` (articles, tags, favorites, feed), `comments`, `bookmarks`, `notifications` and `search` (which has no
+  table: it asks the services of the others). A folder keeps its tables, migrations and service, with its tests in
+  `test/<domain>/`; its `index.ts` exports its module, its service and its types.
 - `src/main.ts` uses the modules; pages and endpoints inject the services.
 
 ## Checks
@@ -28,6 +29,5 @@ This is a Putnami workspace.
   `apps/conduit/e2e/`.
 - The API suites run with Hurl 8 against a server started with `putnami serve conduit --port 3100`, from the root of
   the repository: `HOST=http://127.0.0.1:3100 specs/api/run-api-tests-hurl.sh`, and the same command followed by
-  `"$PWD/implementations/conduit/apps/conduit/e2e/bookmarks.hurl"` or by
-  `"$PWD/implementations/conduit/apps/conduit/e2e/search.hurl"`.
+  `"$PWD"/implementations/conduit/apps/conduit/e2e/*.hurl`.
 - Files under `specs/` are the specification: the application conforms to them, and they are never edited.

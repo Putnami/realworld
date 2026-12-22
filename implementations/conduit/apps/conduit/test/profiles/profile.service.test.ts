@@ -40,6 +40,16 @@ describe('ProfileService', () => {
     expect(await profiles.followedIds(fan.id)).toEqual([]);
   });
 
+  it('undoes a follow when a listener fails', async () => {
+    const fan = await newUser('fan');
+    const star = await newUser('star');
+    profiles.onFollowChange(async ({ followeeId }) => {
+      if (followeeId === star.id) throw new Error('listener failed');
+    });
+    await expect(profiles.follow(fan.id, star.name)).rejects.toThrow('listener failed');
+    expect(await profiles.followedIds(fan.id)).toEqual([]);
+  });
+
   it('answers 404 for an unknown username', async () => {
     await expect(profiles.profile('nobody-here')).rejects.toMatchObject({
       status: 404,

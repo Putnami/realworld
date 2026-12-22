@@ -4,7 +4,7 @@ import { UserService } from '../identity';
 import { FollowsTable, profilesMigrations } from './follows.table';
 import { ProfileService } from './profile.service';
 
-export type { Profile } from './profile.service';
+export type { FollowChange, FollowListener, Profile } from './profile.service';
 export { ProfileService } from './profile.service';
 
 /** The profiles module. */

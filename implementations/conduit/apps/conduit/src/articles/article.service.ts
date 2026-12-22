@@ -1,5 +1,7 @@
 import type { Repository } from '@putnami/database';
 import { conduitError } from '../identity';
+import { type Paging, pagingOf } from '../lib/paging';
+import { inTransaction } from '../lib/transaction';
 import type { Profile, ProfileService } from '../profiles';
 import type { ArticleRow, ArticlesTable, ArticleTagsTable, FavoritesTable } from './articles.tables';
 
@@ -26,23 +28,19 @@ export interface ArticlePage {
   articlesCount: number;
 }
 
-export interface ArticleQuery {
+export interface ArticleQuery extends Paging {
   tag?: string;
   author?: string;
   favorited?: string;
-  limit?: number;
-  offset?: number;
 }
 
-export interface ArticleSearch {
+export interface ArticleSearch extends Paging {
   /** An article matches when its title, its body or its author matches each word. */
   words: readonly string[];
   /** The authors whose username matches a word. */
   authors: readonly { word: string; userId: string }[];
   /** Orders by favorites plus this count of each article, highest first; without it, the newest come first. */
   popularity?: ReadonlyMap<string, number>;
-  limit?: number;
-  offset?: number;
 }
 
 export interface ArticleInput {
@@ -59,12 +57,20 @@ export interface ArticleRef {
   authorId: string;
 }
 
-/** Called with the id of each deleted article. */
+/** Called with the id of each deleted article, in the transaction of its deletion. */
 export type ArticleDeletedListener = (articleId: string) => Promise<void>;
 
-type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
+/** A user who favorited an article, or no longer does. */
+export interface FavoriteChange {
+  userId: string;
+  article: ArticleRef;
+  favorited: boolean;
+}
 
-const DEFAULT_LIMIT = 20;
+/** Called with each change of a favorite, in its transaction. */
+export type FavoriteListener = (change: FavoriteChange) => Promise<void>;
+
+type Filter = { authorId?: { in: string[] }; id?: { in: string[] } };
 
 function blank(value: unknown): boolean {
   return typeof value !== 'string' || value.trim() === '';
@@ -91,14 +97,10 @@ function tagsOf(value: unknown): string[] {
   return tags;
 }
 
-function bounded(value: number | undefined, fallback: number, max: number): number {
-  if (value === undefined || !Number.isFinite(value) || value < 0) return fallback;
-  return Math.min(Math.floor(value), max);
-}
-
 /** Articles, their tags, favorites and the feed. */
 export class ArticleService {
   private readonly deletedListeners: ArticleDeletedListener[] = [];
+  private readonly favoriteListeners: FavoriteListener[] = [];
 
   constructor(
     private readonly profiles: ProfileService,
@@ -110,6 +112,11 @@ export class ArticleService {
   /** Subscribes to article deletions. */
   onDelete(listener: ArticleDeletedListener): void {
     this.deletedListeners.push(listener);
+  }
+
+  /** Subscribes to new and removed favorites. */
+  onFavoriteChange(listener: FavoriteListener): void {
+    this.favoriteListeners.push(listener);
   }
 
   async list(query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
@@ -136,7 +143,7 @@ export class ArticleService {
   }
 
   /** The articles of the authors the viewer follows, newest first. */
-  async feed(viewerId: string, query: Pick<ArticleQuery, 'limit' | 'offset'>): Promise<ArticlePage> {
+  async feed(viewerId: string, query: Paging): Promise<ArticlePage> {
     const followed = await this.profiles.followedIds(viewerId);
     if (followed.length === 0) return { articles: [], articlesCount: 0 };
     return this.page({ authorId: { in: followed } }, query, viewerId);
@@ -144,8 +151,7 @@ export class ArticleService {
 
   /** The articles that match every word, whatever the case, among all the articles when there is no word. */
   async search(search: ArticleSearch, viewerId?: string): Promise<ArticlePage> {
-    const limit = bounded(search.limit, DEFAULT_LIMIT, 100);
-    const offset = bounded(search.offset, 0, Number.MAX_SAFE_INTEGER);
+    const { limit, offset } = pagingOf(search);
     const conn = await this.articles.conn('read');
     // The ICU collation lowers accented letters too, whatever the locale of the database.
     const matches = conn`
@@ -233,21 +239,32 @@ export class ArticleService {
 
   async delete(userId: string, slug: string): Promise<void> {
     const row = await this.ownedRow(userId, slug);
-    for (const listener of this.deletedListeners) await listener(row.id);
-    await this.articles.delete({ id: row.id });
+    await inTransaction(async () => {
+      // The article goes first: its deletion waits for the favorites being written, which the listeners then see.
+      await this.articles.delete({ id: row.id });
+      for (const listener of this.deletedListeners) await listener(row.id);
+    });
   }
 
   async favorite(userId: string, slug: string): Promise<Article> {
-    const row = await this.rowOf(slug);
-    if (!(await this.favorites.exists({ userId, articleId: row.id }))) {
-      await this.favorites.save({ userId, articleId: row.id });
-    }
+    const article = await this.ref(slug);
+    await inTransaction(async () => {
+      const conn = await this.favorites.conn();
+      const added = await conn`
+        INSERT INTO favorites (user_id, article_id) VALUES (${userId}, ${article.id})
+        ON CONFLICT DO NOTHING RETURNING article_id
+      `;
+      if (added.length > 0) await this.favoriteChanged({ userId, article, favorited: true });
+    });
     return this.get(slug, userId);
   }
 
   async unfavorite(userId: string, slug: string): Promise<Article> {
-    const row = await this.rowOf(slug);
-    await this.favorites.delete({ userId, articleId: row.id });
+    const article = await this.ref(slug);
+    await inTransaction(async () => {
+      const { success } = await this.favorites.delete({ userId, articleId: article.id });
+      if (success) await this.favoriteChanged({ userId, article, favorited: false });
+    });
     return this.get(slug, userId);
   }
 
@@ -277,9 +294,19 @@ export class ArticleService {
     );
   }
 
+  /** The slugs and titles of these article ids, by id. */
+  async titlesOf(ids: readonly string[]): Promise<Map<string, Pick<Article, 'slug' | 'title'>>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.articles.find({ id: { in: [...new Set(ids)] } });
+    return new Map(rows.map(({ id, slug, title }) => [id, { slug, title }]));
+  }
+
+  private async favoriteChanged(change: FavoriteChange): Promise<void> {
+    for (const listener of this.favoriteListeners) await listener(change);
+  }
+
   private async page(filter: Filter, query: ArticleQuery, viewerId?: string): Promise<ArticlePage> {
-    const limit = bounded(query.limit, DEFAULT_LIMIT, 100);
-    const offset = bounded(query.offset, 0, Number.MAX_SAFE_INTEGER);
+    const { limit, offset } = pagingOf(query);
     const rows = await this.articles.find(filter, { orderBy: 'createdAt DESC', limit, offset });
     return { articles: await this.items(rows, viewerId), articlesCount: await this.count(filter) };
   }
