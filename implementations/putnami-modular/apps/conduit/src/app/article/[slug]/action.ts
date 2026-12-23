@@ -21,32 +21,32 @@ export default action()
     if (!userId) return toLogin();
     const slug = ctx.params['slug'] as string;
     const form = (await ctx.body<ArticleForm>()) ?? {};
-    const here = redirect(`/article/${encodeURIComponent(slug)}`, 303);
+    const here = () => redirect(`/article/${encodeURIComponent(slug)}`, 303);
     try {
       switch (form.intent) {
         case 'favorite':
           await articles.favorite(userId, slug);
-          return here;
+          return here();
         case 'unfavorite':
           await articles.unfavorite(userId, slug);
-          return here;
+          return here();
         case 'follow':
           await profiles.follow(userId, form.username ?? '');
-          return here;
+          return here();
         case 'unfollow':
           await profiles.unfollow(userId, form.username ?? '');
-          return here;
+          return here();
         case 'delete':
           await articles.delete(userId, slug);
           return redirect('/', 303);
         case 'comment':
           await comments.add(userId, slug, form.body);
-          return here;
+          return here();
         case 'delete-comment':
           await comments.remove(userId, slug, Number(form.commentId));
-          return here;
+          return here();
         default:
-          return here;
+          return here();
       }
     } catch (error) {
       return failed(error, { body: form.body ?? '' });

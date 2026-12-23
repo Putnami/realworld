@@ -84,7 +84,13 @@ export class ArticleService {
     const rows = await conn<{ id: string }[]>`
       SELECT a.id FROM articles a WHERE ${where(conn)}
       ORDER BY a.created_at DESC, a.id LIMIT ${page.limit} OFFSET ${page.offset}`;
-    return { articles: await this.summaries(rows.map((r) => r.id), viewerId), articlesCount: count?.n ?? 0 };
+    return {
+      articles: await this.summaries(
+        rows.map((r) => r.id),
+        viewerId,
+      ),
+      articlesCount: count?.n ?? 0,
+    };
   }
 
   async feed(viewerId: string, page: PageRequest): Promise<ArticleList> {
@@ -97,7 +103,13 @@ export class ArticleService {
     const rows = await conn<{ id: string }[]>`
       SELECT id FROM articles WHERE author_id = ANY(string_to_array(${ids}, ',')::uuid[])
       ORDER BY created_at DESC, id LIMIT ${page.limit} OFFSET ${page.offset}`;
-    return { articles: await this.summaries(rows.map((r) => r.id), viewerId), articlesCount: count?.n ?? 0 };
+    return {
+      articles: await this.summaries(
+        rows.map((r) => r.id),
+        viewerId,
+      ),
+      articlesCount: count?.n ?? 0,
+    };
   }
 
   async get(slug: string, viewerId?: string): Promise<Article> {
@@ -108,7 +120,8 @@ export class ArticleService {
     if (isBlank(input.title)) throw invalid('title', "can't be blank");
     if (isBlank(input.description)) throw invalid('description', "can't be blank");
     if (isBlank(input.body)) throw invalid('body', "can't be blank");
-    if (input.tagList !== undefined && input.tagList !== null && !Array.isArray(input.tagList)) throw invalid('tagList', 'must be a list');
+    if (input.tagList !== undefined && input.tagList !== null && !Array.isArray(input.tagList))
+      throw invalid('tagList', 'must be a list');
     const title = (input.title as string).trim();
     const row = await this.articles.save({
       id: crypto.randomUUID(),

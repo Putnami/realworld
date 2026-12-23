@@ -18,13 +18,30 @@ export default page().render(function RegisterPage() {
             <Form method='post'>
               <CsrfInput />
               <fieldset className='form-group'>
-                <input className='form-control form-control-lg' type='text' name='username' placeholder='Username' defaultValue={failure?.values?.['username']} />
+                <input
+                  className='form-control form-control-lg'
+                  type='text'
+                  name='username'
+                  placeholder='Username'
+                  defaultValue={failure?.values?.['username']}
+                />
               </fieldset>
               <fieldset className='form-group'>
-                <input className='form-control form-control-lg' type='email' name='email' placeholder='Email' defaultValue={failure?.values?.['email']} />
+                <input
+                  className='form-control form-control-lg'
+                  type='email'
+                  name='email'
+                  placeholder='Email'
+                  defaultValue={failure?.values?.['email']}
+                />
               </fieldset>
               <fieldset className='form-group'>
-                <input className='form-control form-control-lg' type='password' name='password' placeholder='Password' />
+                <input
+                  className='form-control form-control-lg'
+                  type='password'
+                  name='password'
+                  placeholder='Password'
+                />
               </fieldset>
               <button className='btn btn-lg btn-primary pull-xs-right' type='submit'>
                 Sign up

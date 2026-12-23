@@ -44,6 +44,9 @@
         "kernel": "workspace:*",
         "profiles": "workspace:*",
       },
+      "devDependencies": {
+        "identity": "workspace:*",
+      },
     },
     "libs/comments": {
       "name": "comments",
@@ -54,6 +57,9 @@
         "articles": "workspace:*",
         "kernel": "workspace:*",
         "profiles": "workspace:*",
+      },
+      "devDependencies": {
+        "identity": "workspace:*",
       },
     },
     "libs/identity": {

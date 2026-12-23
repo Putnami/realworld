@@ -11,5 +11,8 @@
     "@putnami/database": "catalog:",
     "kernel": "workspace:*",
     "profiles": "workspace:*"
+  },
+  "devDependencies": {
+    "identity": "workspace:*"
   }
 }

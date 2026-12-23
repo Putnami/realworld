@@ -13,7 +13,11 @@ export interface HomeData extends ArticleList {
 }
 
 /** The data of the home page: the global feed, the user's feed or a tag, a page of it, and the tags. */
-export async function homeData(articles: ArticleService, ctx: { req: Request; user?: unknown }, tag: string | null): Promise<HomeData> {
+export async function homeData(
+  articles: ArticleService,
+  ctx: { req: Request; user?: unknown },
+  tag: string | null,
+): Promise<HomeData> {
   const q = queryOf(ctx);
   const userId = userIdOf(ctx);
   const following = !tag && q.get('feed') === 'following';

@@ -14,7 +14,10 @@ export const requireUserId = (ctx: { user?: unknown }): string => userIdOf(ctx) 
  * Reads the `{ "<wrapper>": { ... } }` body of a RealWorld request. A body
  * that does not parse or lacks the wrapper answers 422.
  */
-export async function wrapped<T extends object>(ctx: { req: HttpRequestContext['req'] }, wrapper: string): Promise<Partial<T>> {
+export async function wrapped<T extends object>(
+  ctx: { req: HttpRequestContext['req'] },
+  wrapper: string,
+): Promise<Partial<T>> {
   let body: unknown;
   try {
     body = await ctx.req.json();

@@ -1,6 +1,6 @@
 import { action } from '@putnami/web';
 import { ArticleService } from 'articles';
-import { toArticle, editorInput } from '../../server/editor';
+import { editorInput, toArticle } from '../../server/editor';
 import { failed, toLogin } from '../../server/forms';
 import { userIdOf } from '../../server/request';
 

@@ -10,5 +10,7 @@ export default loader()
     const userId = userIdOf(ctx);
     if (!userId) throw redirect('/login', 302);
     const article = await orNotFound(articles.get(ctx.params['slug'] as string, userId));
-    return { article: { title: article.title, description: article.description, body: article.body, tagList: article.tagList } };
+    return {
+      article: { title: article.title, description: article.description, body: article.body, tagList: article.tagList },
+    };
   });

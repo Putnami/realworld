@@ -7,7 +7,8 @@ const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 const secret = () => process.env['JWT_SECRET'] || 'conduit-development-secret-change-me';
 
-export const signToken = (userId: string) => signHmacJwt({ secret: secret(), claims: { sub: userId }, expiresIn: TOKEN_TTL_SECONDS });
+export const signToken = (userId: string) =>
+  signHmacJwt({ secret: secret(), claims: { sub: userId }, expiresIn: TOKEN_TTL_SECONDS });
 
 export const userIdOfToken = (token: string): string | undefined => {
   const sub = verifyHmacJwt(token, { secret: secret() })?.['sub'];

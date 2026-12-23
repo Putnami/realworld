@@ -37,8 +37,14 @@ export interface UserChanges {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
-const summary = (u: UserRow): UserSummary => ({ id: u.id, username: u.username, bio: u.bio ?? null, image: u.image ?? null });
-const emptyToNull = (value: string | null | undefined) => (value === undefined ? undefined : value === null || value.trim() === '' ? null : value);
+const summary = (u: UserRow): UserSummary => ({
+  id: u.id,
+  username: u.username,
+  bio: u.bio ?? null,
+  image: u.image ?? null,
+});
+const emptyToNull = (value: string | null | undefined) =>
+  value === undefined ? undefined : value === null || value.trim() === '' ? null : value;
 
 /** Registration, login and the user's own account. */
 export class IdentityService {
@@ -100,12 +106,16 @@ export class IdentityService {
     if ('password' in changes) {
       const password = changes.password ?? '';
       if (isBlank(password)) throw invalid('password', "can't be blank");
-      if (password.length < MIN_PASSWORD) throw invalid('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
+      if (password.length < MIN_PASSWORD)
+        throw invalid('password', `is too short (minimum is ${MIN_PASSWORD} characters)`);
       next.passwordHash = await Bun.password.hash(password, { algorithm: 'bcrypt', cost: 6 });
     }
     if ('bio' in changes) next.bio = emptyToNull(changes.bio) ?? null;
     if ('image' in changes) next.image = emptyToNull(changes.image) ?? null;
-    await this.assertFree(next.username !== user.username ? next.username : undefined, next.email.toLowerCase() !== user.email.toLowerCase() ? next.email : undefined);
+    await this.assertFree(
+      next.username !== user.username ? next.username : undefined,
+      next.email.toLowerCase() !== user.email.toLowerCase() ? next.email : undefined,
+    );
     return this.authenticated(await this.save(next));
   }
 
@@ -127,7 +137,13 @@ export class IdentityService {
   }
 
   private authenticated(user: UserRow): AuthenticatedUser {
-    return { email: user.email, token: signToken(user.id), username: user.username, bio: user.bio ?? null, image: user.image ?? null };
+    return {
+      email: user.email,
+      token: signToken(user.id),
+      username: user.username,
+      bio: user.bio ?? null,
+      image: user.image ?? null,
+    };
   }
 
   private async byEmail(email: string): Promise<UserRow | undefined> {

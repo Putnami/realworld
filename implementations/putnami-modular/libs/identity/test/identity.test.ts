@@ -36,7 +36,10 @@ it('registers a user, signs a token for them and logs them in', async () => {
   const id = userIdOfToken(user.token);
   expect(id).toBeString();
   expect((await identity.login('ADA@example.com', 'password123')).username).toBe('ada');
-  expect(await errorOf(identity.login('ada@example.com', 'nope-nope'))).toEqual({ status: 401, errors: { credentials: ['invalid'] } });
+  expect(await errorOf(identity.login('ada@example.com', 'nope-nope'))).toEqual({
+    status: 401,
+    errors: { credentials: ['invalid'] },
+  });
 });
 
 it('refuses blank, malformed and taken values', async () => {
@@ -44,13 +47,17 @@ it('refuses blank, malformed and taken values', async () => {
     status: 422,
     errors: { username: ["can't be blank"] },
   });
-  expect((await errorOf(identity.register({ username: 'x', email: 'not-an-email', password: 'p' }))).errors).toEqual({ email: ['is invalid'] });
+  expect((await errorOf(identity.register({ username: 'x', email: 'not-an-email', password: 'p' }))).errors).toEqual({
+    email: ['is invalid'],
+  });
   await identity.register({ username: 'grace', email: 'grace@example.com', password: 'password123' });
   expect(await errorOf(identity.register({ username: 'grace', email: 'g2@example.com', password: 'p' }))).toEqual({
     status: 409,
     errors: { username: ['has already been taken'] },
   });
-  expect((await errorOf(identity.register({ username: 'g2', email: 'GRACE@example.com', password: 'p' }))).errors).toEqual({
+  expect(
+    (await errorOf(identity.register({ username: 'g2', email: 'GRACE@example.com', password: 'p' }))).errors,
+  ).toEqual({
     email: ['has already been taken'],
   });
 });

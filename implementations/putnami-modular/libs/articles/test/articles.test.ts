@@ -3,7 +3,7 @@ import { application } from '@putnami/application';
 import { createTestApp, type TestApp } from '@putnami/application/testing';
 import { provision, sql } from '@putnami/database';
 import { IdentityService, userIdOfToken } from 'identity';
-import { DomainError, pageOf } from 'kernel';
+import { type DomainError, pageOf } from 'kernel';
 import { ProfileService } from 'profiles';
 import { ArticleService, articlesModule } from '../src';
 
@@ -27,11 +27,18 @@ afterAll(async () => {
 });
 
 const register = async (username: string) =>
-  userIdOfToken((await identity.register({ username, email: `${username}@example.com`, password: 'password123' })).token) as string;
+  userIdOfToken(
+    (await identity.register({ username, email: `${username}@example.com`, password: 'password123' })).token,
+  ) as string;
 
 it('creates, updates and deletes an article with its tags', async () => {
   const author = await register('author');
-  const created = await articles.create(author, { title: 'Hello World', description: 'd', body: 'b', tagList: ['b', 'a', 'b'] });
+  const created = await articles.create(author, {
+    title: 'Hello World',
+    description: 'd',
+    body: 'b',
+    tagList: ['b', 'a', 'b'],
+  });
   expect(created.slug).toStartWith('hello-world-');
   expect(created.tagList).toEqual(['b', 'a']);
   const updated = await articles.update(author, created.slug, { body: 'new body' });
@@ -77,6 +84,8 @@ it('lists by tag, author and favorites, and builds the feed', async () => {
 
 it('refuses blank fields', async () => {
   const author = await register('blank');
-  const error = (await articles.create(author, { title: ' ', description: 'd', body: 'b' }).catch((e: unknown) => e)) as DomainError;
+  const error = (await articles
+    .create(author, { title: ' ', description: 'd', body: 'b' })
+    .catch((e: unknown) => e)) as DomainError;
   expect(error.errors).toEqual({ title: ["can't be blank"] });
 });

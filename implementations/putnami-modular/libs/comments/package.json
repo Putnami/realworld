@@ -12,5 +12,8 @@
     "articles": "workspace:*",
     "kernel": "workspace:*",
     "profiles": "workspace:*"
+  },
+  "devDependencies": {
+    "identity": "workspace:*"
   }
 }

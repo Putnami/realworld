@@ -25,7 +25,9 @@ afterAll(async () => {
 });
 
 const register = async (username: string) =>
-  userIdOfToken((await identity.register({ username, email: `${username}@example.com`, password: 'password123' })).token) as string;
+  userIdOfToken(
+    (await identity.register({ username, email: `${username}@example.com`, password: 'password123' })).token,
+  ) as string;
 
 it('follows and unfollows a user', async () => {
   const reader = await register('reader');

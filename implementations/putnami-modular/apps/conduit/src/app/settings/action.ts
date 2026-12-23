@@ -32,6 +32,11 @@ export default action()
       const user = await identity.update(userId, changes);
       return redirect(`/profile/${encodeURIComponent(user.username)}`, 303);
     } catch (error) {
-      return failed(error, { image: form.image ?? '', username: form.username ?? '', bio: form.bio ?? '', email: form.email ?? '' });
+      return failed(error, {
+        image: form.image ?? '',
+        username: form.username ?? '',
+        bio: form.bio ?? '',
+        email: form.email ?? '',
+      });
     }
   });

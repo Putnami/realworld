@@ -10,7 +10,8 @@ export interface FormFailure {
 
 /** Turns a domain error into the page's failure (422), and re-throws anything else. */
 export function failed(error: unknown, values?: Record<string, string>) {
-  if (error instanceof DomainError) return invalid<FormFailure>(values ? { errors: error.errors, values } : { errors: error.errors });
+  if (error instanceof DomainError)
+    return invalid<FormFailure>(values ? { errors: error.errors, values } : { errors: error.errors });
   throw error;
 }
 

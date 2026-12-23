@@ -27,7 +27,9 @@ afterAll(async () => {
 });
 
 const register = async (username: string) =>
-  userIdOfToken((await identity.register({ username, email: `${username}@example.com`, password: 'password123' })).token) as string;
+  userIdOfToken(
+    (await identity.register({ username, email: `${username}@example.com`, password: 'password123' })).token,
+  ) as string;
 
 it('adds, lists and deletes comments; only their author deletes them', async () => {
   const author = await register('author');
@@ -39,7 +41,9 @@ it('adds, lists and deletes comments; only their author deletes them', async () 
   expect(((await comments.remove(author, slug, comment.id).catch((e: unknown) => e)) as DomainError).status).toBe(403);
   await comments.remove(reader, slug, comment.id);
   expect(await comments.list(slug)).toEqual([]);
-  expect(((await comments.add(reader, slug, ' ').catch((e: unknown) => e)) as DomainError).errors).toEqual({ body: ["can't be blank"] });
+  expect(((await comments.add(reader, slug, ' ').catch((e: unknown) => e)) as DomainError).errors).toEqual({
+    body: ["can't be blank"],
+  });
 });
 
 it('removes the comments of a deleted article', async () => {

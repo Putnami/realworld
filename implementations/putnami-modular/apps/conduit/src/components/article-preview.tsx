@@ -1,5 +1,5 @@
-import type { ArticleSummary } from 'articles';
 import { CsrfInput, Form, Link } from '@putnami/web';
+import type { ArticleSummary } from 'articles';
 import { avatarOf, formatDate, PAGE_SIZE } from '../lib/format';
 
 export function ArticleMeta({ article }: { article: ArticleSummary }) {

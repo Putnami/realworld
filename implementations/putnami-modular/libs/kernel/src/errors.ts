@@ -8,7 +8,11 @@ export class DomainError extends Error {
     readonly status: number,
     readonly errors: Record<string, string[]>,
   ) {
-    super(Object.entries(errors).map(([field, messages]) => `${field} ${messages.join(', ')}`).join('; '));
+    super(
+      Object.entries(errors)
+        .map(([field, messages]) => `${field} ${messages.join(', ')}`)
+        .join('; '),
+    );
     this.name = 'DomainError';
   }
 
@@ -28,4 +32,5 @@ export const taken = (field: string) => DomainError.field(409, field, 'has alrea
 /** 401: credentials that do not match. */
 export const unauthorized = (field: string, message: string) => DomainError.field(401, field, message);
 
-export const isBlank = (value: string | null | undefined) => value === undefined || value === null || value.trim() === '';
+export const isBlank = (value: string | null | undefined) =>
+  value === undefined || value === null || value.trim() === '';

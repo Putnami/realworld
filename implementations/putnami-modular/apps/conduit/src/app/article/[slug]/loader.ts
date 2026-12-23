@@ -10,6 +10,8 @@ export default loader()
   .handle(async ({ articles, comments }, ctx) => {
     const slug = ctx.params['slug'] as string;
     const viewerId = userIdOf(ctx);
-    const [article, list] = await orNotFound(Promise.all([articles.get(slug, viewerId), comments.list(slug, viewerId)]));
+    const [article, list] = await orNotFound(
+      Promise.all([articles.get(slug, viewerId), comments.list(slug, viewerId)]),
+    );
     return { article, html: renderMarkdown(article.body), comments: list };
   });

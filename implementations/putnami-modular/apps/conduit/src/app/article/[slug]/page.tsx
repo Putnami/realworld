@@ -1,6 +1,6 @@
+import { CsrfInput, Form, Link, page, useActionData, useLoaderData, useRouteLoaderData } from '@putnami/web';
 import type { Article } from 'articles';
 import type { Comment } from 'comments';
-import { CsrfInput, Form, Link, page, useActionData, useLoaderData, useRouteLoaderData } from '@putnami/web';
 import { ArticleMeta } from '../../../components/article-preview';
 import { ErrorMessages } from '../../../components/errors';
 import { avatarOf, formatDate, type LayoutData } from '../../../lib/format';
@@ -35,7 +35,12 @@ function Actions({ article, mine, signedIn }: { article: Article; mine: boolean;
       <Form method='post' style={{ display: 'inline' }}>
         <CsrfInput />
         <input type='hidden' name='username' value={article.author.username} />
-        <button type='submit' name='intent' value={article.author.following ? 'unfollow' : 'follow'} className='btn btn-sm btn-outline-secondary'>
+        <button
+          type='submit'
+          name='intent'
+          value={article.author.following ? 'unfollow' : 'follow'}
+          className='btn btn-sm btn-outline-secondary'
+        >
           <i className='ion-plus-round' />
           &nbsp; {`${article.author.following ? 'Unfollow' : 'Follow'} ${article.author.username}`}
         </button>
@@ -50,7 +55,8 @@ function Actions({ article, mine, signedIn }: { article: Article; mine: boolean;
           className={`btn btn-sm ${article.favorited ? 'btn-primary' : 'btn-outline-primary'}`}
         >
           <i className='ion-heart' />
-          &nbsp; {article.favorited ? 'Unfavorite Article' : 'Favorite Article'} <span className='counter'>{`(${article.favoritesCount})`}</span>
+          &nbsp; {article.favorited ? 'Unfavorite Article' : 'Favorite Article'}{' '}
+          <span className='counter'>{`(${article.favoritesCount})`}</span>
         </button>
       </Form>
     </>
@@ -77,7 +83,7 @@ export default page().render(function ArticlePage() {
       <div className='container page'>
         <div className='row article-content'>
           <div className='col-md-12'>
-            {/* The renderer escapes the source before it adds any tag. */}
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: renderMarkdown escapes the source before it adds any tag. */}
             <div dangerouslySetInnerHTML={{ __html: html }} />
             <ul className='tag-list'>
               {article.tagList.map((tag) => (
@@ -113,7 +119,7 @@ export default page().render(function ArticlePage() {
               </Form>
             ) : (
               <p>
-                <Link to='/login'>Sign in</Link> or <Link to='/register'>sign up</Link> to add comments on this article.
+                <Link to='/register'>Sign up</Link> to add comments on this article (or sign in from the menu).
               </p>
             )}
             {comments.map((comment) => (
@@ -135,7 +141,12 @@ export default page().render(function ArticlePage() {
                       <Form method='post' style={{ display: 'inline' }}>
                         <CsrfInput />
                         <input type='hidden' name='commentId' value={String(comment.id)} />
-                        <button type='submit' name='intent' value='delete-comment' style={{ border: 0, background: 'none', padding: 0 }}>
+                        <button
+                          type='submit'
+                          name='intent'
+                          value='delete-comment'
+                          style={{ border: 0, background: 'none', padding: 0 }}
+                        >
                           <i className='ion-trash-a' />
                         </button>
                       </Form>

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'bun:test';
 import { createTestApp, type TestApp } from '@putnami/application/testing';
 import { provision } from '@putnami/database';
-import { app } from '../src/main';
 import { renderMarkdown } from '../src/lib/markdown';
+import { app } from '../src/main';
 
 let db: Awaited<ReturnType<typeof provision>>;
 let testApp: TestApp;
@@ -24,7 +24,10 @@ const json = (body: unknown, token?: string): RequestInit => ({
 });
 
 it('composes the modules: registers through the API and lists the demo articles', async () => {
-  const registered = await testApp.fetch('/api/users', json({ user: { username: 'alice', email: 'alice@example.com', password: 'password123' } }));
+  const registered = await testApp.fetch(
+    '/api/users',
+    json({ user: { username: 'alice', email: 'alice@example.com', password: 'password123' } }),
+  );
   expect(registered.status).toBe(201);
   const { user } = (await registered.json()) as { user: { token: string } };
 
