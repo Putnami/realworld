@@ -1,4 +1,4 @@
-import { Int, Optional } from '@putnami/application';
+import { Int, Optional, redirect } from '@putnami/application';
 import { loader } from '@putnami/web';
 import { ArticleService } from '../articles';
 import { userIdOf } from '../auth';
@@ -11,6 +11,7 @@ export default loader()
   .handle(async ({ articles }, ctx) => {
     const { feed, page: requested } = ctx.queryParams();
     const viewer = userIdOf(ctx.user);
+    if (feed === 'following' && viewer === undefined) return redirect('/login', 303);
     const page = Math.max(requested ?? 1, 1);
     const following = feed === 'following' && viewer !== undefined;
     const filters = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, ...(following ? { feedOf: viewer } : {}) };

@@ -27,7 +27,7 @@ export function ProfileView({ data }: { data: ProfileData }) {
             <div className='col-xs-12 col-md-10 offset-md-1'>
               <img src={avatar(profile.image)} className='user-img' alt={profile.username} />
               <h4>{profile.username}</h4>
-              {profile.bio ? <p>{profile.bio}</p> : null}
+              <p>{profile.bio ?? ''}</p>
               {data.viewer === profile.username ? (
                 <Link to='/settings' className='btn btn-sm btn-outline-secondary action-btn'>
                   <i className='ion-gear-a' />

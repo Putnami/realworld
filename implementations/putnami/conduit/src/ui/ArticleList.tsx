@@ -60,15 +60,18 @@ export function ArticleList({
   page,
   pageHref,
   returnTo,
+  empty,
 }: {
   articles: ArticlePreview[];
   articlesCount: number;
   page: number;
   pageHref: (page: number) => string;
   returnTo: string;
+  /** What an empty list says, instead of the default message. */
+  empty?: React.ReactNode;
 }) {
   if (articles.length === 0) {
-    return <div className='article-preview empty-feed-message'>No articles are here... yet.</div>;
+    return <div className='article-preview empty-feed-message'>{empty ?? 'No articles are here... yet.'}</div>;
   }
   const pages = Math.ceil(articlesCount / PAGE_SIZE);
   return (

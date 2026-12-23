@@ -55,9 +55,7 @@ export default page().render(function ArticlePage() {
                 </div>
               </Form>
             ) : (
-              <p>
-                <Link to='/login'>Sign in</Link> or <Link to='/register'>sign up</Link> to add comments on this article.
-              </p>
+              <p>Sign in or sign up to add comments on this article.</p>
             )}
             {comments.map((comment) => {
               const profile = `/profile/${encodeURIComponent(comment.author.username)}`;

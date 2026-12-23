@@ -62,6 +62,13 @@ export function Home({ data }: { data: HomeData }) {
               page={data.page}
               pageHref={pageHref}
               returnTo={pageHref(data.page)}
+              empty={
+                data.feed === 'following' ? (
+                  <>
+                    Your feed is empty. Follow some authors, or browse the <Link to='/'>Global Feed</Link>.
+                  </>
+                ) : undefined
+              }
             />
           </div>
           <div className='col-md-3'>
