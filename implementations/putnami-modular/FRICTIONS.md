@@ -55,6 +55,20 @@ friction, written when it happened. Times are UTC, on 2026-12-23.
 - Suggested fix: none needed in the framework; the lint was right. The message could
   suggest wrapping the element in a `<button>`.
 
+## F4: A second `a[href="/login"]` on the article page broke the suite's strict locator
+- When: 11:52 (turn ~100)
+- Category: spec
+- What happened: under a signed-out article, I wrote "Sign in or sign up to add
+  comments" with links to `/login` and `/register`, as the RealWorld apps do.
+  `comments.spec.ts` "should require login to post comment" asserts
+  `expect(page2.locator('a[href="/login"]')).toBeVisible()`, a strict locator: with
+  the navbar's link it matched two elements and failed. The selector contract does
+  not say that the navbar's sign-in link must be the only one on a page.
+- Cost: 1 full E2E run, about 3 minutes.
+- Workaround: the hint under the article links to `/register` only.
+- Suggested fix (spec): scope the locator to the navbar (`nav.navbar a[href="/login"]`),
+  as `auth.spec.ts` already does, or say in `SELECTORS.md` that the link is unique.
+
 ## E1: `putnami test --e2e` runs `playwright.config.ts` only; a second suite needs a switch in it
 - When: 12:01 (evolution, turn ~10)
 - Category: missing-feature

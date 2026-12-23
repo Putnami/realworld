@@ -285,3 +285,120 @@ brief's suite ran again in 2.4 minutes, the bookmarks suite in 4.5 seconds.
 
 None. Every existing test, Hurl request and E2E test passed on the first run after
 the change.
+
+## Compared with earlier runs
+
+The five earlier modular runs, read with `git show` once this run's brief and
+evolution were done: `implementations/putnami-modular/FRICTIONS.md` and `REPORT.md`
+on `work/adoring-thompson-4y8k45-putnami-modular` (0.7.1, 12-17) and its
+`-canary` (0.7.2 canary, 12-18), `-canary-2` (12-19), `-canary-3` (12-21) and
+`-canary-4` (12-22) siblings. Same brief, addendum, evolution and oracles; this
+run (12-23) used `0.8.0-20261223100606-584b16fd7`. All six runs chose the same cut
+(identity, profiles, articles, comments, a shared kernel in most, and a
+`bookmarks` domain for the evolution).
+
+### Frictions: gone, still there, new
+
+The last run's frictions (canary 12-22, its numbering):
+
+| Canary-4 friction | This run |
+|---|---|
+| F1 `putnami upgrade --channel canary` exits 2 after a successful run | **Gone**: exit 0 |
+| F2 `@playwright/test` cannot be resolved by the shared suite from a workspace project | **Gone**: `putnami test --e2e` sets `NODE_PATH`; the config lives in `apps/conduit` and the suite in `specs/e2e` resolves the project's `@playwright/test` |
+| F3 a signed-out link to `/login` broke the suite's strict `a[href="/login"]` | **Still there** (F4 here, a spec friction): a different link, the same locator |
+| F4 the default page CSP blocks the theme's CDN stylesheets | **Gone for me**: the task pack (`build-a-web-app.md`, "Allow a stylesheet, a font, an image or a script from elsewhere") gives the whole policy, which I set before the first page |
+| F5 an enhanced `<Form>` keeps its textarea after redirecting to the same page | **Gone**: "should clear comment form after posting" passed on the first run; `forms-and-actions.md` documents the reset |
+| F6 a refused deep import names the wrong cause | **Gone**: "imports ./src/articles.table, which articles does not export; import what its package.json exports declare" |
+| E1 `createTestApp({ modules })` resolves a dependency's dependencies from the library under test | **Gone**: `bookmarks`' test got `ProfileService` (required by `articles`, not a dependency of `bookmarks`) through the chain |
+
+Earlier frictions that came back or stayed:
+
+| Earlier friction | This run |
+|---|---|
+| `redirect()` throws (12-18 F7) | **Back** (F2 here): a redirect built before a `switch` cancelled 13 E2E tests' worth of actions, silently |
+| `declared_edge` warning on every command (12-18 F4, 12-21 F1) | **Still there, not logged** (no turn lost): one warning per command until the imports existed |
+| The test type-check reads `playwright.config.ts` (12-18 F10, 12-21 F5) | **Still there, not logged**: met once, and the failure now names the fix (add the file to the project's `tsconfig.json` `exclude`), one turn |
+| `--impacted` without a baseline on a work branch (12-17 F17, 12-18 E2, 12-19 E1, 12-21 E1) | **Still there**: it compares with the branch this one forked from, says so, and selects all 7 projects; `--baseline HEAD` is right |
+| The dry run cannot say what the cache will serve (12-18 E3, 12-21 E1) | **Improved**: 12 of 36 jobs predicted (10 hit, 2 miss), 20 unknown, 4 no cache |
+| Root files rewritten by a new project re-key every project (12-17 evolution) | **Gone**: `bun.lock`, `package.json` and `putnami.workspace.json` select only the projects whose share moved |
+| Boundaries hold for imports, not for tables (12-21 F6) | **Gone at the application's build**, as in 12-22; the library's own build lets a migration on another module's table through (checked; not a friction entry, no turn lost) |
+| `putnami serve` restarts on files Playwright writes (12-17 E3, 12-21 F4) | **Not met**: `--e2e` writes under `.putnami/out/e2e/` |
+| The compiled executable is not self-contained (12-18 F9) | **Still the design, now said**: the build prints "Start it from apps/conduit, its project root, where it finds its public files"; no turn lost |
+
+New in this run: F1 (raw SQL rows are camelCased while the row type parameter
+accepts snake_case keys), F3 (the lint's a11y rules against the contract's
+clickable `<i>`; the lint was right) and E1 (`--e2e` cannot run a second Playwright
+config). No friction of this run is in dependency injection or module composition,
+for the second run in a row.
+
+| Count | 0.7.1 | Canary 12-18 | Canary 12-19 | Canary 12-21 | Canary 12-22 | Canary 12-23 (this run) |
+|---|---|---|---|---|---|---|
+| Friction entries, brief | 15 (+2 withdrawn) | 12 | 6 | 6 | 6 | 4 (1 of them `spec`) |
+| Friction entries, evolution | 2 (+1 withdrawn) | 3 | 1 | 2 | 1 | 1 |
+| Turns lost, as logged (brief) | ~39 | ~25 | ~8 | ~9 | ~9 | ~12 |
+| Minutes lost, as logged (brief) | ~61 | ~34 | ~19 | ~18 | ~15 | ~13 |
+| Frictions in DI and module composition | 4, ~17 min | 0 | 2, ~7 min | 2, ~3 min; +1 in the evolution | 0; +1 in the evolution | 0; 0 in the evolution |
+
+### Cost and timeline
+
+Turns are my estimates; the session records are authoritative.
+
+| | 0.7.1 | Canary 12-18 | Canary 12-19 | Canary 12-21 | Canary 12-22 | Canary 12-23 (this run) |
+|---|---|---|---|---|---|---|
+| Wall time, brief (start to report) | 32 min | 31 min | 30 min | 37 min | 28 min | **30 min** (11:29:43 to 12:00) |
+| First source file | +2 min | +4 min | +4 min | +5 min | +3 min | +3 min |
+| First request / page served | +9 min | +10 min | +8 min | +10 min | +9 min | +10 min (home page and the API, same minute) |
+| Hurl fully green | +10 min, first run | +10 min, first run | +9 min, first run | +11 min, first run | +10 min, first run | +11 min, second run (11/13 on the first, F1) |
+| First full E2E run | not recorded | +18 min, 16 failed | +16 min, 3 failed | +14 min, aborted | +15 min, 30 failed | +17 min, 13 failed (F2) |
+| E2E fully green | +29 min (executable) | +26.5 min (executable) | +21.5 min (executable) | +35 min (executable) | +26 min (executable) | +27 min (`putnami test --e2e`, the app served by Bun); executable checked with Hurl at +28 min |
+| Turns, brief | 255 with the evolution (session records) | ~160 | ~125 | ~105 | ~95 | ~120 |
+| Wall time, evolution | ~10 min | 5.3 min | 4.4 min | 5.4 min | 5.6 min | **5.0 min** (11:59:48 to 12:04:48) |
+| Turns, evolution | in the 255 | ~20 | ~15 | ~17 | ~20 | ~20 |
+| Evolution: bookmarks Hurl / E2E green | +2 / +2 min, first run | +1.6 / +1.8 min, first run | +1.4 / +1.5 min, first run | +1.5 / +1.6 min, first run | +1.9 / +2 min, first run | +1.2 / +1.8 min, first run |
+| Evolution: projects touched | 3 (one new) | 2 (one new) | 2 (one new) | 2 (one new) | 3 (one new) | 2 (one new; no existing domain changed) |
+| Evolution: files edited or created by hand | not counted | not counted | not counted | 17, plus 4 CLI-written root files | 15, plus a Playwright config and 4 CLI-written root files | 14 (4 in `bookmarks`, 10 in `conduit`), plus 3 Playwright configs and `tsconfig.json` (E1), and 4 CLI-written files |
+| Evolution: hand-written lines | ~450 added, 12 removed | ~364 added, 7 removed | ~365 added, 11 removed | ~316 added, 7 removed | ~328 added, 7 removed | ~330 added, 24 removed (113 domain, 65 domain test, 117 application, 35 config; 17 of the removed lines are the config split of E1) |
+| Evolution: what `--impacted` re-ran | missed `articles` and `comments`; `--all` re-ran 65, 7 cached | `--baseline HEAD`: 2 selected, 28 ran, 5 cached | 2 selected, 24 ran, 7 cached | 2 selected, 23 ran, 8 cached | 4 selected + 2 dependency builds; 32 ran, 15 cached | `--baseline HEAD`: 2 selected (`conduit`, `bookmarks`) + 5 dependency builds; 22 ran, 12 cached; no untouched domain's tests re-ran |
+| Hand-written lines, brief (non-blank) | ~3,390 (402 of tests) | ~3,140 (402 of tests) | ~3,300 (513 of tests) | ~2,790 (362 of tests) | ~2,670 (300 of tests) | ~2,770 (327 of tests) |
+
+### Tests
+
+| Project | 0.7.1 (brief → evolution) | Canary 12-18 | Canary 12-19 | Canary 12-21 | Canary 12-22 | Canary 12-23 (this run) |
+|---|---|---|---|---|---|---|
+| kernel | 2 | 2 | – | – | – | 3 |
+| identity | 3 | 4 | 5 | 4 | 3 | 3 |
+| profiles | 2 | 2 | 4 | 3 | 2 | 2 |
+| articles | 3 → 4 | 5 | 6 | 5 | 2 | 3 |
+| comments | 2 | 3 | 4 | 3 | 1 | 2 |
+| bookmarks | – → 2 | – → 2 | – → 4 | – → 3 | – → 1 | – → 2 |
+| conduit | 6 | 9 → 10 | 8 | 6 | 3 | 5 |
+| Total | 18 → 21 | 25 → 28 | 27 → 31 | 21 → 24 | 11 → 12 | 18 → 20 |
+| Hurl | 157 / 157; bookmarks 22 / 22 | same | same | same | same | same, also against the executable |
+| E2E `ssr` | 92 / 0 / 48; bookmarks 2 / 2 | same | same | same | same | same |
+
+### Reading
+
+- The module story held from the first line: five libraries that `.require()`
+  each other's public services as siblings, private repositories, `ownTables`, a
+  test database per library that holds the tables of the domains it requires, and
+  `createTestApp({ modules })` that assembles the chain. Every domain suite passed
+  on its first run, and so did the new `bookmarks` domain in the evolution. Two runs
+  in a row now without a single friction in DI or composition.
+- The frictions that cost this run time were ordinary application mistakes the
+  framework could have caught: a raw query typed with snake_case keys that come
+  back camelCase (F1), and a `redirect()` that throws where it reads like a return
+  (F2, the second time in six runs). Both were silent: wrong data, no error.
+- The oracle's tools now fit the workspace: the shared Playwright suite runs from
+  the project with `putnami test --e2e`, on a fresh database, without `NODE_PATH`
+  or a root config (the fifth-run-in-a-row F2 is gone), and the CSP no longer
+  surprises (the task pack carries the policy). What is left there is a missing
+  option, a second Playwright config (E1), and a spec locator that wants a unique
+  sign-in link (F4, as in 12-22).
+- The evolution was the cheapest so far: 5 minutes, no existing domain touched
+  (`ArticleService` already had `idOf`, `summaries` and `onDelete`), and
+  `--impacted --baseline HEAD` ran only `bookmarks` and `conduit`, the five other
+  domains served from the cache, root files included. Without `--baseline` it still
+  compares with the parent branch, where the workspace does not exist.
+- The brief cost about the same as the last three canary runs (30 minutes against
+  28 to 37). With one run per version, the differences in time and turns are
+  anecdotes; the friction list is the robust output.
