@@ -206,3 +206,82 @@ Nothing of the brief. Known limits: the Markdown renderer is a small hand-writte
 one (escape first, then a subset of Markdown) rather than a full CommonMark
 library; `window.__conduit_debug__.getToken()` answers `null`, as the token lives
 in an httpOnly cookie.
+
+## Evolution: article bookmarks
+
+### Timeline (UTC)
+
+| Checkpoint | Time | From the task's start |
+|---|---|---|
+| Start of the task (read `EVOLUTION.md` and its oracle) | 11:59:48 | 0 |
+| First file edited (`putnami projects create bookmarks`) | 11:59:59 | +0.2 min |
+| Bookmarks domain tests green (first run) | 12:00:40 | +1 min |
+| Hurl `bookmarks.hurl` green (first run) | 12:01:01 | +1.2 min |
+| Bookmarks E2E green (first run, 2/2) | 12:01:35 | +1.8 min |
+| All suites green again (brief E2E 92/0/48, Hurl 157/157 and bookmarks 22/22 against the production executable, lint, tests, build) | 12:04:48 | +5 min |
+
+### The change
+
+A new domain library, `bookmarks`, that owns the `bookmarks` table and reaches
+articles only through `ArticleService`'s existing public methods: `idOf(slug)`
+(404 for an unknown slug), `summaries(ids, viewerId)` (the list item shape, in the
+order given) and `onDelete(listener)` (deleting an article removes its bookmarks,
+as it already removed its comments). No existing domain changed: `articles`,
+`comments`, `profiles`, `identity` and `kernel` are untouched. Its migration's
+basename, `20260101000500-create-bookmarks`, sorts after the others.
+
+Files, with lines added / removed (`git diff --numstat`):
+
+| Project or folder | File | + / − |
+|---|---|---|
+| `libs/bookmarks` (new) | `src/bookmarks.table.ts` | 39 |
+| | `src/bookmark.service.ts` | 58 |
+| | `src/index.ts` | 16 |
+| | `test/bookmarks.test.ts` | 65 |
+| | `package.json`, `putnami.json`, `tsconfig.json`, `README.md` (from the template and `putnami deps add`) | 49 |
+| | `infra/requirements.json` (generated) | 11 |
+| `apps/conduit/src/api` | `articles/[slug]/bookmark/route.ts`, `user/bookmarks/get.ts` | 29 |
+| `apps/conduit/src/app` | `bookmarks/page.tsx`, `loader.ts`, `action.ts` | 41 |
+| | `article/[slug]/page.tsx`, `loader.ts`, `action.ts` | +41 / −7 |
+| | `layout.tsx` (the navbar link) | 4 |
+| `apps/conduit` | `src/main.ts` (`.use(bookmarksModule)`), `package.json` | 3 |
+| | `playwright.config.ts`, `playwright.brief.config.ts`, `playwright.evolution.config.ts`, `tsconfig.json` (E1) | +35 / −17 |
+| | `schema/http-routes.json` (generated) | 59 |
+| Workspace root | `package.json`, `putnami.workspace.json`, `bun.lock` (from `putnami projects create` and `putnami deps add`) | +19 / −1 |
+
+Hand-written: about 300 lines, 178 of them in the new domain (65 of tests). Two
+projects touched (`bookmarks`, new, and `conduit`), none of the existing domains.
+
+### What the tooling re-ran
+
+`putnami lint,test,build --impacted --dry-run` before the commit, without a
+baseline, resolved it to `origin/work/adoring-thompson-4y8k45`, the branch this one
+forked from, where the workspace does not exist yet: it selected all 7 projects,
+84 jobs. Against the end of the brief, `--baseline HEAD`:
+
+```
+--impacted: diffs against HEAD at be6cf0a (from --baseline).
+--impacted: FRICTIONS.md changed at the workspace root and belong to no project — they select nothing on their own.
+--impacted: bun.lock changed: @putnami/typescript finds the share of 2 of the 7 project(s) it watches it for moved, 1 of them read the whole file (bun.lock lists no workspace at libs/bookmarks).
+--impacted: package.json changed: @putnami/typescript finds the share of 1 of the 7 project(s) it watches it for moved.
+--impacted: putnami.workspace.json changed: @putnami/typescript finds the share of 1 of the 7 project(s) it watches it for moved.
+36 jobs · 106 edges · 7 projects (2 selected · 5 dependency builds)
+cache: 2 miss · 10 hit · 20 unknown until an upstream task runs · 4 no cache
+by command: build 13, lint 6, test 17
+```
+
+The real run, `putnami lint,test,build --impacted --baseline HEAD --enforce-coverage`:
+22 tasks ran (lint, tests and build of `bookmarks` and `conduit`), 12 were served
+from the cache (the generate steps of the five untouched domains, which the two
+selected projects build on, and `bookmarks lint~imports`). No test of an untouched
+domain re-ran. The root files a new project rewrites (`package.json`, `bun.lock`,
+`putnami.workspace.json`) no longer select every project: the extension reads which
+projects' share of each file moved.
+
+The E2E suites are outside the task graph's cache (`--e2e` is never cached): the
+brief's suite ran again in 2.4 minutes, the bookmarks suite in 4.5 seconds.
+
+### Tests that broke
+
+None. Every existing test, Hurl request and E2E test passed on the first run after
+the change.

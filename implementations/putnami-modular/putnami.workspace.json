@@ -16,7 +16,8 @@
     "libs/profiles",
     "libs/articles",
     "libs/comments",
-    "libs/kernel"
+    "libs/kernel",
+    "libs/bookmarks"
   ],
   "agentArtifacts": ["extension:@putnami/typescript"]
 }

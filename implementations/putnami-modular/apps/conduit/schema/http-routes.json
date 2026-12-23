@@ -81,6 +81,21 @@
     },
     {
       "match": "template",
+      "path": "/api/articles/{slug}/bookmark",
+      "methods": [
+        "DELETE",
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/articles/[slug]/bookmark/route.ts"
+      }
+    },
+    {
+      "match": "template",
       "path": "/api/articles/{slug}/comments",
       "methods": [
         "GET",
@@ -187,6 +202,21 @@
     },
     {
       "match": "exact",
+      "path": "/api/user/bookmarks",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/application",
+        "sourceKind": "typed-api",
+        "evidencePath": "src/api/user/bookmarks/get.ts"
+      }
+    },
+    {
+      "match": "exact",
       "path": "/api/users",
       "methods": [
         "POST"
@@ -240,6 +270,35 @@
         "package": "@putnami/web",
         "sourceKind": "file-route",
         "evidencePath": "src/app/article/[slug]/action.ts"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/bookmarks",
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/bookmarks/page.tsx"
+      }
+    },
+    {
+      "match": "exact",
+      "path": "/bookmarks",
+      "methods": [
+        "POST"
+      ],
+      "publicEdge": true,
+      "provenance": {
+        "project": "conduit",
+        "package": "@putnami/web",
+        "sourceKind": "file-route",
+        "evidencePath": "src/app/bookmarks/action.ts"
       }
     },
     {

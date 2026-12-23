@@ -1,6 +1,7 @@
 import { redirect } from '@putnami/application';
 import { action } from '@putnami/web';
 import { ArticleService } from 'articles';
+import { BookmarkService } from 'bookmarks';
 import { CommentService } from 'comments';
 import { ProfileService } from 'profiles';
 import { failed, toLogin } from '../../../server/forms';
@@ -13,10 +14,10 @@ interface ArticleForm {
   username?: string;
 }
 
-/** Every form of the article page: favorite, follow, delete, comment. */
+/** Every form of the article page: favorite, follow, bookmark, delete, comment. */
 export default action()
-  .inject({ articles: ArticleService, comments: CommentService, profiles: ProfileService })
-  .handle(async ({ articles, comments, profiles }, ctx) => {
+  .inject({ articles: ArticleService, comments: CommentService, profiles: ProfileService, bookmarks: BookmarkService })
+  .handle(async ({ articles, comments, profiles, bookmarks }, ctx) => {
     const userId = userIdOf(ctx);
     if (!userId) return toLogin();
     const slug = ctx.params['slug'] as string;
@@ -35,6 +36,12 @@ export default action()
           return here();
         case 'unfollow':
           await profiles.unfollow(userId, form.username ?? '');
+          return here();
+        case 'bookmark':
+          await bookmarks.add(userId, slug);
+          return here();
+        case 'unbookmark':
+          await bookmarks.remove(userId, slug);
           return here();
         case 'delete':
           await articles.delete(userId, slug);

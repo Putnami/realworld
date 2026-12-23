@@ -10,6 +10,25 @@ interface ArticleData {
   article: Article;
   html: string;
   comments: Comment[];
+  bookmarked: boolean;
+}
+
+/** The private bookmark toggle, shown once, to a signed-in reader. */
+function BookmarkButton({ bookmarked }: { bookmarked: boolean }) {
+  return (
+    <Form method='post' style={{ display: 'inline' }}>
+      <CsrfInput />
+      <button
+        type='submit'
+        name='intent'
+        value={bookmarked ? 'unbookmark' : 'bookmark'}
+        data-testid='bookmark-button'
+        className='btn btn-sm btn-outline-secondary'
+      >
+        {bookmarked ? 'Unbookmark' : 'Bookmark'}
+      </button>
+    </Form>
+  );
 }
 
 function Actions({ article, mine, signedIn }: { article: Article; mine: boolean; signedIn: boolean }) {
@@ -64,7 +83,7 @@ function Actions({ article, mine, signedIn }: { article: Article; mine: boolean;
 }
 
 export default page().render(function ArticlePage() {
-  const { article, html, comments } = useLoaderData<ArticleData>();
+  const { article, html, comments, bookmarked } = useLoaderData<ArticleData>();
   const { user } = useRouteLoaderData<LayoutData>('root-layout');
   const result = useActionData<unknown, FormFailure>();
   const failure = result && !result.ok ? result : undefined;
@@ -77,6 +96,12 @@ export default page().render(function ArticlePage() {
           <div className='article-meta'>
             <ArticleMeta article={article} />
             <Actions article={article} mine={mine} signedIn={!!user} />
+            {user && (
+              <>
+                &nbsp;&nbsp;
+                <BookmarkButton bookmarked={bookmarked} />
+              </>
+            )}
           </div>
         </div>
       </div>

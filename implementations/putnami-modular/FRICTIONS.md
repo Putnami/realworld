@@ -54,3 +54,21 @@ friction, written when it happened. Times are UTC, on 2026-12-23.
   bubbles to the button, and the lint is clean.
 - Suggested fix: none needed in the framework; the lint was right. The message could
   suggest wrapping the element in a `<button>`.
+
+## E1: `putnami test --e2e` runs `playwright.config.ts` only; a second suite needs a switch in it
+- When: 12:01 (evolution, turn ~10)
+- Category: missing-feature
+- What happened: the evolution task asks for a `playwright.evolution.config.ts`
+  beside `playwright.config.ts`. `putnami test --e2e` runs the project's
+  `node_modules/.bin/playwright test` from the project directory with no `--config`,
+  and neither `putnami test --help` nor the extension's `doc/03-test.md` (found under
+  `~/.putnami/artifacts`) names a way to pick another config. AGENTS.md says never to
+  start Playwright by hand.
+- Cost: 2 turns, about 2 minutes.
+- Workaround: the brief's settings moved to `playwright.brief.config.ts`;
+  `playwright.evolution.config.ts` extends them with the evolution `testDir`;
+  `playwright.config.ts` exports one or the other on `CONDUIT_E2E=evolution`, and
+  `CONDUIT_E2E=evolution putnami test --projects conduit --e2e` runs the bookmarks
+  suite (the environment reaches the Playwright process).
+- Suggested fix: `putnami test --e2e --e2e-config <file>` (or an `e2e.configs` list in
+  the project's options, each run as its own step).

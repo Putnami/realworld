@@ -2,6 +2,7 @@ import { api, application, http, json, logger, staticFiles, UnauthorizedExceptio
 import { sql } from '@putnami/database';
 import { react } from '@putnami/web';
 import { articlesModule } from 'articles';
+import { bookmarksModule } from 'bookmarks';
 import { commentsModule } from 'comments';
 import { identityAuthentication, identityModule } from 'identity';
 import { DomainError } from 'kernel';
@@ -36,6 +37,7 @@ export const app = () =>
     .use(profilesModule)
     .use(articlesModule)
     .use(commentsModule)
+    .use(bookmarksModule)
     .use(demoSeed())
     .use(staticFiles())
     .use(api({ prefix: '/api' }))
