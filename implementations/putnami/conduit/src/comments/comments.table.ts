@@ -1,5 +1,5 @@
-import { Column, DateIso, Int, Key, sqlSourceInline, Table } from '@putnami/database';
 import type { InferTable } from '@putnami/database';
+import { Column, DateIso, Int, Key, sqlSourceInline, Table } from '@putnami/database';
 
 export const CommentsTable = Table('comments', {
   id: Key(Int),

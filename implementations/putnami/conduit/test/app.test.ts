@@ -23,27 +23,40 @@ const json = (method: string, body: unknown, token?: string): RequestInit => ({
 });
 
 it('registers a user, then creates and lists an article through the API', async () => {
-  const registered = await testApp.fetch('/api/users', json('POST', { user: { username: 'ada', email: 'ada@example.com', password: 'password123' } }));
+  const registered = await testApp.fetch(
+    '/api/users',
+    json('POST', { user: { username: 'ada', email: 'ada@example.com', password: 'password123' } }),
+  );
   expect(registered.status).toBe(201);
   const { user } = (await registered.json()) as { user: { token: string; username: string } };
   expect(user.username).toBe('ada');
 
   const created = await testApp.fetch(
     '/api/articles',
-    json('POST', { article: { title: 'Hello World', description: 'First', body: 'Body', tagList: ['intro'] } }, user.token),
+    json(
+      'POST',
+      { article: { title: 'Hello World', description: 'First', body: 'Body', tagList: ['intro'] } },
+      user.token,
+    ),
   );
   expect(created.status).toBe(201);
   const { article } = (await created.json()) as { article: { slug: string; tagList: string[] } };
   expect(article.slug).toBe('hello-world');
   expect(article.tagList).toEqual(['intro']);
 
-  const listed = (await (await testApp.fetch('/api/articles?author=ada')).json()) as { articlesCount: number; articles: object[] };
+  const listed = (await (await testApp.fetch('/api/articles?author=ada')).json()) as {
+    articlesCount: number;
+    articles: object[];
+  };
   expect(listed.articlesCount).toBe(1);
   expect(listed.articles[0]).not.toHaveProperty('body');
 });
 
 it('answers the RealWorld error bodies', async () => {
-  const blank = await testApp.fetch('/api/users', json('POST', { user: { username: '', email: 'x@example.com', password: 'password123' } }));
+  const blank = await testApp.fetch(
+    '/api/users',
+    json('POST', { user: { username: '', email: 'x@example.com', password: 'password123' } }),
+  );
   expect(blank.status).toBe(422);
   expect(await blank.json()).toEqual({ errors: { username: ["can't be blank"] } });
 
@@ -65,7 +78,11 @@ it('renders the home page with the seeded articles and the theme', async () => {
 });
 
 it('signs up through the register form and keeps the session in an httpOnly cookie', async () => {
-  const response = await testApp.submitForm('/register', { username: 'grace', email: 'grace@example.com', password: 'password123' });
+  const response = await testApp.submitForm('/register', {
+    username: 'grace',
+    email: 'grace@example.com',
+    password: 'password123',
+  });
   expect(response.status).toBe(303);
   expect(response.headers.get('set-cookie') ?? '').toContain('HttpOnly');
 });

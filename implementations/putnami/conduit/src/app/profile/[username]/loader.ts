@@ -15,6 +15,9 @@ export default loader()
     const page = Math.max(ctx.queryParams().page ?? 1, 1);
     const profile = await users.profile(ctx.params.username, viewerId);
     const filters = { author: profile.username, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
-    const [list, viewer] = await Promise.all([articles.list(filters, viewerId), viewerId ? users.get(viewerId) : undefined]);
+    const [list, viewer] = await Promise.all([
+      articles.list(filters, viewerId),
+      viewerId ? users.get(viewerId) : undefined,
+    ]);
     return { profile, ...list, page, tab: 'articles', viewer: viewer?.username ?? null };
   });

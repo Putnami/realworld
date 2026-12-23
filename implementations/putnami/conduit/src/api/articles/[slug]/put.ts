@@ -8,5 +8,9 @@ export default endpoint()
   .secure()
   .inject({ articles: ArticleService })
   .handle(async (ctx) => ({
-    article: await ctx.deps.articles.update(ctx.params.slug, userIdOf(ctx.user) ?? 0, await section(ctx.body(), 'article')),
+    article: await ctx.deps.articles.update(
+      ctx.params.slug,
+      userIdOf(ctx.user) ?? 0,
+      await section(ctx.body(), 'article'),
+    ),
   }));

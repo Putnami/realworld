@@ -24,7 +24,7 @@ export default page().render(function ArticlePage() {
       <div className='container page'>
         <div className='row article-content'>
           <div className='col-md-12'>
-            {/* The HTML comes from renderMarkdown, which escapes raw HTML and unsafe URLs. */}
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: renderMarkdown escapes raw HTML and drops unsafe URLs */}
             <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
             <ul className='tag-list'>
               {article.tagList.map((tag) => (
@@ -78,7 +78,12 @@ export default page().render(function ArticlePage() {
                         <CsrfInput />
                         <input type='hidden' name='commentId' value={String(comment.id)} />
                         <span className='mod-options'>
-                          <button type='submit' name='intent' value='deleteComment' style={{ border: 0, background: 'none', padding: 0 }}>
+                          <button
+                            type='submit'
+                            name='intent'
+                            value='deleteComment'
+                            style={{ border: 0, background: 'none', padding: 0 }}
+                          >
                             <i className='ion-trash-a' />
                           </button>
                         </span>

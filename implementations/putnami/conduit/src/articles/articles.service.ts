@@ -85,7 +85,8 @@ function toPreview(row: ArticleViewRow): ArticlePreview {
 
 function tagsOf(value: unknown): string[] {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value) || value.some((tag) => typeof tag !== 'string')) throw invalidField('tagList', 'is invalid');
+  if (!Array.isArray(value) || value.some((tag) => typeof tag !== 'string'))
+    throw invalidField('tagList', 'is invalid');
   const tags = (value as string[]).map((tag) => tag.trim()).filter(Boolean);
   return [...new Set(tags)];
 }
@@ -108,7 +109,10 @@ export class ArticleService {
       EXISTS (SELECT 1 FROM follows fo WHERE fo.followee_id = a.author_id AND fo.follower_id = ${viewer}) AS following`;
   }
 
-  async list(filters: ArticleFilters, viewerId?: number): Promise<{ articles: ArticlePreview[]; articlesCount: number }> {
+  async list(
+    filters: ArticleFilters,
+    viewerId?: number,
+  ): Promise<{ articles: ArticlePreview[]; articlesCount: number }> {
     const sql = this.articles.sql;
     const viewer = viewerId ?? 0;
     const limit = Math.min(Math.max(Math.trunc(filters.limit ?? 20), 0), 100);

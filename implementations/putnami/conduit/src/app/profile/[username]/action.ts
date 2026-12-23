@@ -13,6 +13,9 @@ export default action()
     if (!id) return redirect('/login', 303);
     const { intent, returnTo } = await ctx.body();
     const profile = await users.follow(ctx.params.username, id, intent === 'follow');
-    const back = returnTo?.startsWith('/') && !returnTo.startsWith('//') ? returnTo : `/profile/${encodeURIComponent(profile.username)}`;
+    const back =
+      returnTo?.startsWith('/') && !returnTo.startsWith('//')
+        ? returnTo
+        : `/profile/${encodeURIComponent(profile.username)}`;
     return redirect(back, 303);
   });

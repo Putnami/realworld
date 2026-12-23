@@ -1,1 +1,1 @@
-export { seedMigrations } from "./seed.migrations";
+export { seedMigrations } from './seed.migrations';

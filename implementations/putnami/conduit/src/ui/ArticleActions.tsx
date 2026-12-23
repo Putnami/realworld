@@ -55,7 +55,8 @@ export function ArticleActions({ article, viewer }: { article: Article; viewer: 
               value={article.favorited ? 'unfavorite' : 'favorite'}
             >
               <i className='ion-heart' />
-              &nbsp; {article.favorited ? 'Unfavorite' : 'Favorite'} Article <span className='counter'>({article.favoritesCount})</span>
+              &nbsp; {article.favorited ? 'Unfavorite' : 'Favorite'} Article{' '}
+              <span className='counter'>({article.favoritesCount})</span>
             </button>
           </Form>
         </span>
