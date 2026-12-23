@@ -1,0 +1,21 @@
+# kernel
+
+A TypeScript library, created from Putnami's `typescript-library` template.
+
+## Commands
+
+```bash
+putnami lint,test,build kernel  # check it the way CI does
+```
+
+## Public surface
+
+Other projects import this library through what `package.json` `exports`
+declares: the root, `src/index.ts`, alone. `putnami validate` fails an import
+of any other path. Add a key to `exports` to publish a subpath.
+
+## Documentation
+
+This README is the project's entry point. Put longer pages under `doc/` and
+link them from here: `putnami lint` fails on a relative link or an anchor that
+does not resolve. Putnami itself is documented at <https://putnami.dev/docs>.
